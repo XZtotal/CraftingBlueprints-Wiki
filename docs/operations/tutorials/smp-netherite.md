@@ -145,7 +145,7 @@ singles:
 
 To distribute these blueprints naturally in the world, configure the loot injection engine to populate Nether Bastion chests.
 
-Open `plugins/CraftingBlueprints/loot.yml` and add the pool and table mapping:
+Open `plugins/CraftingBlueprints/loot/loot.yml` (or create a modular file like `plugins/CraftingBlueprints/loot/bastion.yml`) and add the pool and table mapping:
 
 ```yaml
 loot:

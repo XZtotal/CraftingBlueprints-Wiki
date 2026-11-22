@@ -1,6 +1,6 @@
 # World Loot & Chest Injection
 
-CraftingBlueprints features an enterprise-grade, event-driven loot injection engine (`loot.yml`) that naturally distributes blueprint items across your Minecraft world. Rather than forcing players to acquire blueprints exclusively through administrative commands, shops, or quests, server administrators can populate blueprints throughout world dungeons, Nether fortresses, Ancient Cities, 1.21 Trial Chamber Vaults, archaeology brush sites, fishing treasures, and mob drops.
+CraftingBlueprints features an enterprise-grade, event-driven loot injection engine that naturally distributes blueprint items across your Minecraft world. Rather than forcing players to acquire blueprints exclusively through administrative commands, shops, or quests, server administrators can populate blueprints throughout world dungeons, Nether fortresses, Ancient Cities, 1.21 Trial Chamber Vaults, archaeology brush sites, fishing treasures, and mob drops.
 
 ---
 
@@ -48,15 +48,19 @@ CraftingBlueprints supports every loot table registered in Vanilla Minecraft, cu
 
 ---
 
-## Declarative `loot.yml` Configuration Guide
+## Declarative Configuration Architecture (`loot/`)
 
-All world loot injection settings are defined declaratively in `plugins/CraftingBlueprints/loot.yml`.
+All world loot injection settings are defined declaratively within the **`plugins/CraftingBlueprints/loot/`** directory:
 
-### Complete Production Example
+* **Canonical Default (`loot/loot.yml`)**: Ships bundled with pre-calibrated baseline settings, reusable pools, and common vanilla container mappings.
+* **Modular File Ingestion**: The loot loader automatically discovers and aggregates all `.yml` and `.yaml` files in `loot/` (such as `loot/dungeons.yml`, `loot/trial_chambers.yml`, or `loot/bosses.yml`), merging settings, pools, and table mappings into memory via set-union logic.
+* **Isolated & Clean**: Loot files reside strictly in `<dataFolder>/loot/`, keeping your root directory clean and manageable.
+
+### Complete Production Example (`loot/loot.yml`)
 
 ```yaml
 # ==============================================================================
-# CraftingBlueprints - World Loot Generation Engine (loot.yml)
+# CraftingBlueprints - World Loot Generation Engine (loot/loot.yml)
 # ==============================================================================
 
 loot:
@@ -283,7 +287,7 @@ Administrators can simulate, inspect, calibrate, and reload the loot engine in r
 
 | Command | Permission | Sender | Description |
 | :--- | :--- | :---: | :--- |
-| `/cb loot reload` | `craftingblueprints.admin.loot` | Any | Reloads `loot.yml`, validates entries against `ItemDB`, and recompiles CDF arrays and regex matchers. |
+| `/cb loot reload` | `craftingblueprints.admin.loot` | Any | Reloads all `.yml` tables in `loot/`, validates entries, and recompiles CDF arrays and regex matchers. |
 | `/cb loot test <table_key> [iterations] [luck]` | `craftingblueprints.admin.loot` | Any | Runs an asynchronous Monte Carlo simulation of loot rolls without modifying world blocks. |
 | `/cb loot roll <pool_id> [player]` | `craftingblueprints.admin.loot` | Any | Samples a pool and awards the rolled blueprint item directly to a player. |
 
@@ -328,10 +332,10 @@ The engine samples the specified pool using CDF random selection and places the 
 
 1. **Blueprints Never Appear in Containers**:
     - Check `/cb loot test <table_key>`: If the simulation reports $0$ blueprints generated, ensure the table key pattern matches the target container.
-    - Verify that `loot.enabled: true` is set in `plugins/CraftingBlueprints/loot.yml`.
+    - Verify that `loot.enabled: true` is set in `plugins/CraftingBlueprints/loot/loot.yml`.
     - Run `/cb loot reload` and verify that the console outputs `Configuración de loot recargada con éxito`.
 2. **"Unknown Blueprint ID" Warnings in Console**:
-    - Verify that the `blueprint:` ID in `loot.yml` exactly matches a registered blueprint ID in `blueprints/` or `ItemDB`.
+    - Verify that the `blueprint:` ID in your loot file exactly matches a registered blueprint ID in `blueprints/`.
     - Check casing: blueprint IDs in CraftingBlueprints are lowercase.
 3. **Containers Losing Items**:
     - Ensure `replace-trash-if-full: true` only contains disposable items (`ROTTEN_FLESH`, `BONE`, `GRAVEL`) in `trash-materials`. Never add diamonds, enchanted books, or armor templates to `trash-materials`.

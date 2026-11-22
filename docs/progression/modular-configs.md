@@ -144,6 +144,17 @@ If you delete a modular file from `configs/` (or remove an applied preset with `
 
 ---
 
+## Multi-Server Network Synchronization (`configs/_cluster_master.yml`)
+
+In multi-server networks operating with the [Cluster File Distribution Bus](../storage/cluster-file-bus.md), modular configuration files in `configs/` automatically synchronize across all server instances.
+
+Furthermore, CraftingBlueprints solves the configuration asymmetry between Master and Worker nodes:
+- Each node's `config.yml` remains protected locally (holding node-specific database credentials and cluster roles).
+- If an administrator configures permission `groups:` or `restrictions.restricted-items:` directly in the Master node's `config.yml`, the Master node automatically compiles these sections into a virtual cluster file: `configs/_cluster_master.yml`.
+- Worker nodes download `_cluster_master.yml` and merge it into runtime memory alongside their local modular configs using mathematical set union, ensuring 100% network-wide rule parity.
+
+---
+
 ## Next Steps
 
 * **Explore Recipe Restrictions**: Learn about category prefixes and pattern matching in [Recipe Restrictions](recipe-restrictions.md).

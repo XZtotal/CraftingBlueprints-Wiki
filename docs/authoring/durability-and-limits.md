@@ -223,13 +223,13 @@ flowchart TD
 ```
 
 1. **In-Memory Cache & Storage Update**:
-    - The blueprint is marked expired in `PlayerDB.cache` in $\mathcal{O}(1)$.
+    - The blueprint is marked expired in player storage cache in $\mathcal{O}(1)$.
     - Storage synchronization persists the updated state asynchronously.
 2. **Vanilla Recipe Book Packet Diff**:
     - The server dispatches a `ClientboundUpdateRecipesPacket` / recipe removal packet to the client.
     - The recipe is visibly locked or removed from the player's vanilla recipe book without requiring a relog.
 3. **Player Notification Message**:
-    - A configurable MiniMessage notification is dispatched to the player (configured in `messages.yml`):
+    - A configurable MiniMessage notification is dispatched to the player (configured in `lang/en_us.yml` or active locale):
      ```
      <prefix><red>Your blueprint license for <white>Diamond Pickaxe</white> has expired!</red>
      ```

@@ -61,10 +61,10 @@ Reloads specific subsystems of the plugin in real time without requiring a serve
 # Reload only config.yml and recipe book sync:
 /cb reload config
 
-# Reload translation locale files in messages_*.yml:
+# Reload translation locale files in lang/*.yml:
 /cb reload lang
 
-# Reload world chest loot injection in loot.yml:
+# Reload world chest loot tables in loot/:
 /cb reload loot
 
 # Regenerate diagnostic reports in exports/:

@@ -69,9 +69,12 @@ Upon first launch, CraftingBlueprints provisions an organized directory structur
 ```text
 plugins/CraftingBlueprints/
 ├── config.yml                  # Primary server configuration (database, restrictions, workstations)
-├── messages_en.yml             # Localized MiniMessage text strings (English default)
-├── messages_es.yml             # Localized MiniMessage text strings (Spanish)
 ├── blueprint.schema.json       # JSON Schema definition for real-time IDE autocompletion
+├── lang/                       # Localized MiniMessage language files
+│   ├── en_us.yml               # English locale (1:1 key parity)
+│   └── es_es.yml               # Spanish locale (canonical default)
+├── loot/                       # World chest loot tables and natural injection rules
+│   └── loot.yml                # Default world loot configuration and reusable pools
 ├── blueprints/                 # Active declarative YAML blueprint definition files
 │   ├── blueprint.schema.json   # Local copy for relative YAML schema referencing
 │   └── example_blueprints.yml  # Reference definitions with detailed syntax comments
@@ -90,6 +93,8 @@ plugins/CraftingBlueprints/
 ### Directory Roles & Functions
 
 * **`config.yml`**: The central configuration file. Defines database credentials (`sqlite` or `mysql`), base recipe restriction rules (`restrictions.restricted-items`), global group hierarchies (`groups:`), workstation interception toggles, and performance settings.
+* **`lang/`**: The localization directory. Stores all MiniMessage translation files (`en_us.yml`, `es_es.yml`, or custom community locales). The engine dynamically scans this directory and resolves messages per-player based on client locale with automatic fallback.
+* **`loot/`**: The world loot generation directory. Houses default (`loot.yml`) and modular chest injection tables. Discovers and merges all `.yml` files in this directory to inject blueprints into dungeon chests, trial chambers, and archaeology sites.
 * **`blueprints/`**: The directory scanned by the declarative blueprint loader. Place all `.yml` files defining single blueprints (`singles:`), packages (`packages:`), and mystery scrolls (`mysteries:`) here. Files can be organized into arbitrary subfolders (e.g. `blueprints/weapons/`, `blueprints/armor/`).
 * **`configs/`**: Modular configuration directory. Any YAML file placed in this folder containing a `groups:` or `restrictions:` section is parsed and merged into server memory via mathematical set union without modifying `config.yml`.
 * **`presets/`**: Inactive preset pack repository. Downloaded or custom `.zip` and folder preset archives reside here safely without affecting the live server until applied via `/cb preset apply`.

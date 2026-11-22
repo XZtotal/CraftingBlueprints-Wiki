@@ -43,8 +43,25 @@ The Master node automatically mirrors only these four asset directories into `cb
 | :--- | :---: | :--- |
 | `blueprints/` | `BLUEPRINT` / `TEMPLATE` | All YAML blueprint definitions, crafting recipes, mixin templates (`blueprints/templates/`), and deployed presets (`blueprints/presets/<id>/`). |
 | `images/` | `IMAGE` | Custom 128×128 map backgrounds (`images/backgrounds/`), frames, rosettes, wax stamps, and preset textures. |
-| `configs/` | `CONFIG` | Modular preset configuration overrides (`configs/presets/<id>/`), including `groups.yml` and `restrictions.yml`. |
-| `loot/` & `loot.yml` | `LOOT` | Modular chest injection tables (`loot/**/*.yml`) and global world loot mappings (`loot.yml`). |
+| `configs/` | `CONFIG` | Modular preset configuration overrides (`configs/presets/<id>/...`), custom modular YAML files, and the Master Virtual Config (`configs/_cluster_master.yml`). |
+| `loot/` | `LOOT` | Modular chest injection tables (`loot/**/*.yml`) and default world loot configuration (`loot/loot.yml`). |
+
+### Virtual Master Configuration Distribution (`configs/_cluster_master.yml`)
+
+In distributed Minecraft networks, server administrators often face an **operational asymmetry problem**:
+
+1. **The Asymmetry Problem**:
+    * Each server node's `config.yml` is protected locally (`CANONICAL_PROTECTED_PATTERNS`) because it contains node-specific parameters: local database credentials, node identifiers, and server cluster roles (`is-master: true/false`).
+    * Consequently, when administrators define permission `groups:` or recipe `restrictions.restricted-items:` directly in the Master node's `config.yml`, Worker nodes would never receive those rules via raw file sync without overwriting their own local credentials.
+2. **The Virtual Asset Solution**:
+    * The Master node inspects its local `config.yml` on startup and on `/cb reload`.
+    * If `groups` or `restrictions.restricted-items` are defined and non-empty in Master's `config.yml`, the Master node automatically compiles these sections into an in-memory **Virtual Cluster File**:
+        * **Database Path**: `configs/_cluster_master.yml`
+        * **Category**: `CONFIG`
+        * **Header**: `# CLUSTER MASTER VIRTUAL CONFIGURATION (_cluster_master.yml)`
+    * Master upserts this virtual file into `cb_cluster_files` alongside physical assets.
+    * **Pruning Protection**: During cluster file cleanup passes, `configs/_cluster_master.yml` is recognized as an active virtual asset. It is preserved in the database as long as Master's `config.yml` defines groups or restrictions. If Master clears these sections, the virtual file is cleanly pruned.
+    * **Worker Node Reception**: Worker nodes download `configs/_cluster_master.yml` into `plugins/CraftingBlueprints/configs/_cluster_master.yml`. When Worker nodes aggregate `configs/`, `_cluster_master.yml` is parsed automatically, seamlessly merging the Master's groups and restrictions into the Worker's active runtime memory via mathematical set union.
 
 ### Protected Local Paths (`CANONICAL_PROTECTED_PATTERNS`)
 
@@ -102,7 +119,7 @@ Once files are mirrored to disk, Worker nodes do not execute a crude full-plugin
 | :--- | :--- | :--- |
 | **`images/**/*.png`** | `LazyImageLoader.clear()`, `AsyncCompositorPipeline.invalidateAll()`, `BlueprintMapRegistry.refreshAllRenderers()` | Flushes texture cache; active map items render new graphics on the next player frame. |
 | **`blueprints/**/*.yml`** | `ItemDB.initializeItems()`, refresh recipe book bindings | Reloads recipe matching and crafting permissions in RAM without kicking players. |
-| **`loot.yml`, `loot/**/*.yml`** | `LootRulePipeline.reload()` | Refreshes world chest injection and drop rules. |
+| **`loot/loot.yml`, `loot/**/*.yml`** | Reloads loot rules and CDF distributions | Refreshes world chest injection and drop rules without server restart. |
 | **`configs/**/*.yml`** | `GroupInheritanceResolver.reload()`, `RestrictionEngine.reload()` | Updates permission DAG and crafting restrictions. |
 
 ---

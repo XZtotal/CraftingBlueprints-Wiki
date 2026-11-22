@@ -19,7 +19,7 @@ All player subcommands are executed using the root `/cb` or `/craftingblueprints
 | **`/cb owner`** | None | `craftingblueprints.owner` | `true` | Displays the original author, creator, or bound owner of the blueprint item held in hand. |
 
 !!! note
-    All player commands adapt to the server's configured localization language (`lang: en` or `lang: es` in `config.yml`) and render via Kyori Adventure MiniMessage typography.
+    All player commands adapt dynamically to each player's client language (e.g. `en_us` or `es_es`) or fall back to the server default locale, rendering via Kyori Adventure MiniMessage typography.
 
 ---
 
@@ -222,7 +222,7 @@ Inspects the original author, crafter, or owner bound to the blueprint item in y
 
 ## Command Feedback & MiniMessage Localization
 
-All command responses render through the plugin's localization engine (`plugins/CraftingBlueprints/messages_en.yml`). Server administrators can customize message text, sound effects, and color themes using Kyori Adventure MiniMessage formatting tags:
+All command responses render through the plugin's localization files located in `plugins/CraftingBlueprints/lang/` (such as `lang/en_us.yml` and `lang/es_es.yml`). Server administrators can customize message text, sound effects, and color themes using Kyori Adventure MiniMessage formatting tags:
 
 ```yaml
 messages:

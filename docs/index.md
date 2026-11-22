@@ -126,7 +126,7 @@ Explore the comprehensive customer manual structured across the 7 Core Pillars:
 
     ---
 
-    Natural chest loot injection (`loot.yml`), comprehensive command & LuckPerms permission references, Vault economy, PlaceholderAPI identifiers, step-by-step tutorials, and diagnostic tools (`/cb status`, `/cb validate`).
+    Natural chest loot injection (`loot/loot.yml`), comprehensive command & LuckPerms permission references, Vault economy, PlaceholderAPI identifiers, step-by-step tutorials, and diagnostic tools (`/cb status`, `/cb validate`).
 
 </div>
 

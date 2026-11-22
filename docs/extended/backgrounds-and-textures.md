@@ -15,23 +15,21 @@ You can activate any texture by setting `map.theme: "<name>"` or `map.background
 
 | Theme Identifier | Visual Tone & Body Color | Key Visual Characteristics | Best Used For |
 | :--- | :--- | :--- | :--- |
-| `technical` / `blueprint` | Classic Naval Navy (`#122a54`) | Isometric drafting grid, vernier measurement ticks, clean white Cartesian linework. | Engineering schematics, vanilla utility tools, Crafter automation. |
-| `technical_slate` | Gunmetal Charcoal (`#1e293b`) | Dual-frequency micrometer grid, sub-pixel registration ticks, archival paper grain. | Modern SMP gear, iron and diamond weapons. |
-| `forge` / `dwarven` | Volcanic Basalt Slate (`#1e1e24`) | Dark masonry pavers, cooled volcanic basalt, molten bronze accent guidelines. | Weapons, heavy tools, smithing table templates. |
-| `crimson` / `blood_forge` | Netherite Crimson (`#361618`) | Heated ruby accents, netherrack charcoal texture, ancient debris ember veins. | Netherite armor, high-damage weapons, boss gear. |
-| `royal` / `imperial_gold` | 24k Imperial Amber (`#28200c`) | Twin banknote Guilloché rosettes, continuous gold filigree pedestal, 32-ray radiant sunburst. | End-game milestone schematics, server rank kits. |
+| `technical` | Classic Naval Navy (`#122a54`) | Isometric drafting grid, vernier measurement ticks, clean white Cartesian linework. | Engineering schematics, vanilla utility tools, Crafter automation. |
+| `steel` | Gunmetal Charcoal (`#1e293b`) | Dual-frequency micrometer grid, sub-pixel registration ticks, archival paper grain. | Modern SMP gear, iron and diamond weapons. |
+| `forge` | Volcanic Basalt Slate (`#1e1e24`) | Dark masonry pavers, cooled volcanic basalt, molten bronze accent guidelines. | Weapons, heavy tools, smithing table templates. |
+| `crimson` | Netherite Crimson (`#361618`) | Heated ruby accents, netherrack charcoal texture, ancient debris ember veins. | Netherite armor, high-damage weapons, boss gear. |
+| `royal` | 24k Imperial Amber (`#28200c`) | Twin banknote Guilloché rosettes, continuous gold filigree pedestal, 32-ray radiant sunburst. | End-game milestone schematics, server rank kits. |
 | `simple_royal` | Amber Gold (`#2b280d`) | Clean drafting grid with amber-gold guidelines and luminous item outline halos. | Gold-tier weapons, trade guild licenses. |
-| `desert` / `parchment` | Warm Aged Papyrus (`#bcac84`) | Interlocking cellulose paper fibers, warm papyrus tone, antique explorer map aesthetic. | Archaeology rewards, ancient scrolls, desert temples. |
-| `antique` / `cartography` | Weathered Sandstone (`#a8956e`) | Aged cartographic coordinate lines, perimeter latitude hash marks, weathered edges. | Treasure maps, quest exploration schematics. |
-| `amethyst` / `void_grimoire`| Deep Void Amethyst (`#1c183c`) | Gothic grimoire filigree, interlocking alchemical chains, ethereal amethyst backlighting. | Enchanting table recipes, spell tomes, magic armor. |
-| `runic` / `arcane` | Twilight Violet (`#360647`) | Clean drafting grid in mystical violet with glowing runic corner geometry. | Anvil enchantment blueprints, arcane scrolls. |
-| `emerald` / `botanical` | Deep Forest Jade (`#122e1c`) | Logarithmic spiral acanthus vines, mint green drafting lines, botanical copper inlays. | Potion brewing recipes, farming tools, ranger gear. |
-| `verdigris_botanical` | Patinated Bronze (`#0d3326`) | Oxidized bronze sheen, geometric diamond mesh accents, muted forest surface. | Druid weapons, rare herbalism schematics. |
-| `frost` / `glacial` | Arctic Polar Teal (`#103542`) | Diamond cyan trim, frosted crystal lattice lines, icy polar vignette. | Frost walker boots, trident recipes, ice realm kits. |
-| `lapis` / `nautical_astrolabe`| Oceanic Sapphire (`#0e1c3a`) | 16-point nautical compass rose, trigonometric orbital rings, celestial latitude arcs. | Maritime navigation tools, fishing gear, conduits. |
-| `dark` / `obsidian` | Deep Carbon Obsidian (`#14151a`) | Sleek netherite carbon slate, brushed steel hairline rules, minimal aesthetic. | Assassin blades, stealth gear, hardcore SMP. |
-| `steel` | Tempered Steel (`#101010`) | Utilitarian carbon surface, brushed steel corner brackets, white technical typography. | Common Tier I starter tools and basic survival weapons. |
-| `astral` / `rainbow_astral` | Celestial Singularity (`#05141c`) | Deep star chart background, 4-point nexus stars, cyan iridescent pedestal rail. | Mythic gear, ender dragon rewards. |
+| `desert` | Warm Aged Papyrus (`#bcac84`) | Interlocking cellulose paper fibers, warm papyrus tone, explorer map aesthetic. | Archaeology rewards, ancient scrolls, desert temples. |
+| `amethyst` | Deep Void Amethyst (`#1c183c`) | Gothic grimoire filigree, interlocking alchemical chains, ethereal amethyst backlighting. | Enchanting table recipes, spell tomes, magic armor. |
+| `simple_amethyst` | Twilight Violet (`#360647`) | Clean drafting grid in mystical violet with glowing runic corner geometry. | Anvil enchantment blueprints, arcane scrolls. |
+| `emerald` | Deep Forest Jade (`#122e1c`) | Logarithmic spiral acanthus vines, mint green drafting lines, botanical copper inlays. | Potion brewing recipes, farming tools, ranger gear. |
+| `verdigris` | Patinated Bronze (`#0d3326`) | Oxidized bronze sheen, geometric diamond mesh accents, muted forest surface. | Druid weapons, rare herbalism schematics. |
+| `frost` | Arctic Polar Teal (`#103542`) | Diamond cyan trim, frosted crystal lattice lines, icy polar vignette. | Frost walker boots, trident recipes, ice realm kits. |
+| `lapis` | Oceanic Sapphire (`#0e1c3a`) | 16-point nautical compass rose, trigonometric orbital rings, celestial latitude arcs. | Maritime navigation tools, fishing gear, conduits. |
+| `dark` | Deep Carbon Obsidian (`#14151a`) | Sleek netherite carbon slate, brushed steel hairline rules, minimal aesthetic. | Assassin blades, stealth gear, hardcore SMP. |
+| `astral` | Celestial Singularity (`#05141c`) | Deep star chart background, 4-point nexus stars, cyan iridescent pedestal rail. | Mythic gear, ender dragon rewards. |
 
 ---
 
