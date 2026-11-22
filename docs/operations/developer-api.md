@@ -69,12 +69,14 @@ flowchart TD
     Use["<b>BlueprintUseEvent</b> (Cancellable)"]
     Buy["<b>BlueprintBuyEvent</b> (Cancellable)"]
     Sell["<b>BlueprintSellEvent</b> (Cancellable)"]
+    Shared["<b>BlueprintSharedAccessEvent</b> (Cancellable)"]
     Expire["<b>BlueprintExpireEvent</b> (Non-cancellable)"]
 
     Event --> Unlock
     Event --> Use
     Event --> Buy
     Event --> Sell
+    Event --> Shared
     Event --> Expire
 ```
 
@@ -169,6 +171,50 @@ Fired inside `SellSubCommand` when a player issues `/cb sell`, immediately befor
 | `getSellPrice()` | `double` | The Vault currency amount about to be deposited. |
 | `getItem()` | `ItemStack` | The exact physical item held in the player's main hand. |
 | `isCancelled()` / `setCancelled(boolean)` | `boolean` | If set to `true`, the sale is rejected, and the physical item is kept. |
+
+---
+
+### 6. `BlueprintSharedAccessEvent`
+
+Fired when a player accesses a shared blueprint belonging to a teammate or claim owner during crafting, smelting, or brewing.
+
+- **Class**: `me.xztotal.plugins.craftingblueprints.api.event.BlueprintSharedAccessEvent`
+- **Interfaces**: `org.bukkit.event.Cancellable`
+- **Thread**: Primary Server Thread (`Bukkit.isPrimaryThread()`)
+
+| Method / Field | Return Type | Description |
+| :--- | :---: | :--- |
+| `getCrafter()` | `Player` | The player performing the craft using shared knowledge. |
+| `getOwnerUuid()` | `UUID` | The UUID of the teammate or claim owner who owns the blueprint. |
+| `getBlueprintId()` | `String` | The unique identifier of the shared blueprint being used. |
+| `getBlueprintType()` | `int` | Blueprint station type (`0` = Craft, `1` = Enchant, `2` = Potion, `3` = Smelt, `4` = Stonecut). |
+| `isCancelled()` / `setCancelled(boolean)` | `boolean` | If set to `true`, access to the shared blueprint is blocked for this craft. |
+
+---
+
+### 7. Custom Team Hook Interface (`TeamHookProvider`)
+
+Developers creating bespoke guild, faction, or clan management plugins can register custom team hook providers:
+
+- **Interface**: `me.xztotal.plugins.craftingblueprints.api.team.TeamHookProvider`
+
+```java
+package me.xztotal.plugins.craftingblueprints.api.team;
+
+import java.util.Set;
+import java.util.UUID;
+
+public interface TeamHookProvider {
+    String getIdentifier();
+    boolean isAvailable();
+    Set<UUID> getTeammates(UUID playerUuid);
+    String getTeamId(UUID playerUuid);
+}
+```
+
+* **`getIdentifier()`**: Returns the provider key (e.g., `"factions"`, `"custom_clans"`).
+* **`getTeammates(UUID)`**: Returns the set of teammate UUIDs excluding the player.
+* **`getTeamId(UUID)`**: Returns the unique team/guild identifier string, or `null` if unteamed.
 
 ---
 

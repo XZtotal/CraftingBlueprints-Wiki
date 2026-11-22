@@ -31,6 +31,7 @@ Players open their personal progression dashboard by running:
     * **Timed Unlocks**: Shows a live countdown timer until expiration (e.g., `Expires in: 2d 14h`).
     * **Finite Uses**: Displays remaining craft iterations (e.g., `Remaining Uses: 4`).
 3. **Interactive Inspection**: Left-clicking any blueprint item opens the detailed recipe view, showing the crafting matrix ingredients and the target station required.
+4. **Team Sharing Controls**: When team sharing is active, players can manage whether their unlocked knowledge is accessible to party members using `/cb share` (see [Claim Stations & Team Sharing](../operations/integrations-claims-parties.md)).
 
 ---
 

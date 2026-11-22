@@ -20,6 +20,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
     /lp group default permission set craftingblueprints.buy true
     /lp group default permission set craftingblueprints.sell true
     /lp group default permission set craftingblueprints.owner true
+    /lp group default permission set craftingblueprints.share true
     /lp group default permission set craftingblueprints.group.default true
 
     # --------------------------------------------------------------------------
@@ -62,6 +63,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
       - craftingblueprints.buy: true
       - craftingblueprints.sell: true
       - craftingblueprints.owner: true
+      - craftingblueprints.share: true
       - craftingblueprints.group.default: true
 
     # 2. vip.yml
@@ -112,6 +114,7 @@ The following table documents every permission node registered by CraftingBluepr
 | **`craftingblueprints.buy`** | `true` | Allows purchasing blueprint access or physical items via `/cb buy`. | None |
 | **`craftingblueprints.sell`** | `true` | Allows selling physical blueprint items held in hand via `/cb sell`. | None |
 | **`craftingblueprints.owner`** | `true` | Allows inspecting who created/owns a blueprint via `/cb owner`. | None |
+| **`craftingblueprints.share`** | `true` | Allows toggling blueprint sharing with party members via `/cb share`. | None |
 | **`craftingblueprints.give`** | `op` | Allows spawning physical blueprint items via `/cb give`. | None |
 | **`craftingblueprints.reload`** | `false` | Allows executing `/cb reload [target]` subsystem reloads. | None |
 | **`craftingblueprints.status`** | `op` | Allows viewing server health & cluster metrics via `/cb status`. | None |

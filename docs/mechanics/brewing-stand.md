@@ -51,7 +51,9 @@ To guarantee that brewing stand ownership survives chunk unloads, player logouts
 
 1. **Block Placement (`BlockPlaceEvent`)**: When a player places a `BREWING_STAND`, their UUID is recorded as the initial owner.
 2. **Ingredient Insertion**: When a player modifies the top ingredient slot (slot 3) or shift-clicks an ingredient into the stand while the machine is idle (`brewingTime == 0`), ownership automatically transfers to the initiating player.
-3. **Completion Verification (`BrewEvent`)**: When brewing completes, `BrewingRulePipeline` queries `BrewingStandTracker.getOwner(block)`. If the owner possesses the blueprint, the brew succeeds; if the owner is offline, unranked, or missing the blueprint, the brew is cancelled.
+3. **Completion Verification (`BrewEvent`)**: When brewing completes, `BrewingRulePipeline` queries `BrewingStandTracker.getOwner(block)`. If the owner possesses the blueprint (or inherits access via party team sharing), the brew succeeds.
+4. **WorldGuard Claim Inheritance**: If the stand lacks a direct player owner or the owner is missing the blueprint, the engine checks for registered WorldGuard region owners. If any claim owner possesses the blueprint permanently or temporally, automated brewing proceeds.
+5. **Strict Limited-Use Automation Prohibition**: If a potion recipe requires a blueprint with finite charges (`uses > 0`) and the brewing stand is unattended or automated via hoppers, the brew is cancelled and ingredients refunded to prevent unintended charge consumption. Finite recipes must be initiated manually by the blueprint owner.
 
 ---
 

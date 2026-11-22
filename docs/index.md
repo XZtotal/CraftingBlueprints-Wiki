@@ -37,6 +37,7 @@ The **Extended Edition** exists exclusively for server administrators and commun
 | **Multi-Server MySQL Synchronization & Cluster File Bus** | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Custom Items SPI** (ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Vault Economy & PlaceholderAPI Integration** | :white_check_mark: 100% Free | :white_check_mark: Included |
+| **WorldGuard Claims & Party Sharing Hooks** (Multi-owner stations & `/cb share`) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **In-Game Map Rendering** (`Material.FILLED_MAP` via `images-on-maps`) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Theme Presets Registry** (All built-in themes: Steel, Verdigris, Technical, Royal, etc.) | :white_check_mark: 100% Free (`map: theme`) | :white_check_mark: Included |
 | **Granular Layer-by-Layer Customization** (Custom frames, stamps, contours) | :x: *(Preset themes only)* | :white_check_mark: Supporter Feature |
@@ -126,7 +127,7 @@ Explore the comprehensive customer manual structured across the 7 Core Pillars:
 
     ---
 
-    Natural chest loot injection (`loot/loot.yml`), comprehensive command & LuckPerms permission references, Vault economy, PlaceholderAPI identifiers, step-by-step tutorials, and diagnostic tools (`/cb status`, `/cb validate`).
+    Natural chest loot injection (`loot/loot.yml`), comprehensive command & LuckPerms permission references, Vault economy, PlaceholderAPI identifiers, WorldGuard claim stations, party sharing (`/cb share`), step-by-step tutorials, and diagnostic tools (`/cb status`, `/cb validate`).
 
 </div>
 

@@ -72,6 +72,14 @@ This guarantees seamless, zero-configuration interoperability with land claim an
 !!! important "Zero Resource Loss on Claim Denials"
     If a player attempts to craft, smelt, or enchant in an area protected by a region management plugin where they lack build or interaction trust, the claim plugin cancels the Bukkit event. Because CraftingBlueprints listens at `HIGHEST` with `ignoreCancelled = true`, it immediately ignores the cancelled event. **No blueprint uses are consumed, and no error messages are dispatched.**
 
+### Claim Stations & Team Sharing Integrations
+
+CraftingBlueprints provides specialized hooks for advanced collaborative environments:
+
+* **WorldGuard Claim Stations**: Automated stations (Furnaces, Crafter blocks, Brewing Stands) located within WorldGuard regions inherit blueprint knowledge from any registered claim owner, while enforcing a strict prohibition on automated limited-use crafting (`uses > 0`).
+* **Party Knowledge Sharing**: Integrations with party systems (such as Parties by AlessioDP and Scoreboard teams) allow players to share permanent and timed blueprint unlocks with active teammates.
+* For complete configuration options, flags, and commands, see [Claim Stations & Team Sharing](../operations/integrations-claims-parties.md).
+
 ### Double-Barrier Extraction Guards
 
 For multi-step workstations (such as Furnaces, Stonecutters, and Brewing Stands), CraftingBlueprints implements double-barrier verification:

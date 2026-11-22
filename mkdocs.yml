@@ -123,6 +123,7 @@ nav:
       - LuckPerms Guide & OP Isolation: operations/luckperms-permissions.md
       - Diagnostics & Recipe Exports: operations/diagnostics-and-exports.md
       - Economy, Placeholders & PDC Tags: operations/integrations-papi-pdc.md
+      - Claim Stations & Team Sharing (Hooks): operations/integrations-claims-parties.md
       - Developer API & Bukkit Events: operations/developer-api.md
       - Production Tutorials:
           - Gating Netherite Gear (SMP): operations/tutorials/smp-netherite.md

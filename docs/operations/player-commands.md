@@ -17,6 +17,7 @@ All player subcommands are executed using the root `/cb` or `/craftingblueprints
 | **`/cb buy`** | `<id> [--item]` | `craftingblueprints.buy` | `true` | Purchases blueprint access (or a physical voucher item with `--item`) via Vault economy. |
 | **`/cb sell`** | None | `craftingblueprints.sell` | `true` | Sells the physical blueprint item held in your main hand for Vault currency. |
 | **`/cb owner`** | None | `craftingblueprints.owner` | `true` | Displays the original author, creator, or bound owner of the blueprint item held in hand. |
+| **`/cb share`** | `[on\|off\|toggle\|status]` | `craftingblueprints.share` | `true` | Toggles or queries blueprint sharing with party or team members. |
 
 !!! note
     All player commands adapt dynamically to each player's client language (e.g. `en_us` or `es_es`) or fall back to the server default locale, rendering via Kyori Adventure MiniMessage typography.
@@ -217,6 +218,29 @@ Inspects the original author, crafter, or owner bound to the blueprint item in y
 
 - **Natural World Loot / Unbound Blueprint**:
   `<gray>This blueprint has no bound owner and can be claimed by anyone.</gray>`
+
+---
+
+### 8. Party Blueprint Sharing Toggle (`/cb share`)
+
+Toggles or queries whether your unlocked permanent and timed blueprints are shared with members of your party or team.
+
+```bash
+/cb share [on|off|toggle|status]
+```
+
+- **Permission**: `craftingblueprints.share` (granted by default).
+- **Supported Arguments**:
+    - `on` (or `enable`, `true`): Enables sharing your unlocked blueprints with your team members.
+    - `off` (or `disable`, `false`): Disables sharing, immediately evicting your blueprints from the team cache.
+    - `toggle`: Inverts your current sharing preference state.
+    - `status` (or no arguments): Queries your active sharing state without changing it.
+
+#### Sharing Rules & Protections:
+- **Shareable Blueprints**: Only **permanent** (`permanent: true`) or **active temporal** (`finishDate > now`) blueprints can be shared.
+- **Strict Finite Uses Protection**: Blueprints with finite craft charges (`uses > 0`) are **strictly non-shareable** under all circumstances. Your party members cannot consume or use your limited craft charges.
+- **Offline Members**: If `integrations.team-sharing.require-owner-online: false` (default), teammates can utilize your unlocked blueprints even when you are logged out.
+- For architectural details and supported team plugins, see [Claim Stations & Team Sharing](integrations-claims-parties.md).
 
 ---
 

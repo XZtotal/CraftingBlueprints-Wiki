@@ -78,6 +78,10 @@ Because an inanimate Crafter block cannot authenticate as a player or hold bluep
 3. **Universal Unlocks (Allowed)**:  
    If a recipe is configured in `default-unlocked-blueprints` (recipes unlocked for all players by default), Crafters are permitted to assemble it automatically.
 
+4. **WorldGuard Claim Inheritance (Allowed for Claim Owners)**:  
+   When `integrations.worldguard.claim-station-automation: true` is enabled, Crafter blocks residing within a registered WorldGuard region can automatically assemble restricted recipes if **any claim owner** has unlocked the required blueprint.  
+   * **Limited-Use Protection**: If the blueprint has finite charges (`uses > 0`), automation is **strictly forbidden**. The Crafter emits smoke particles and clicks, ensuring that rare blueprints are never drained by redstone clocks while players are offline.
+
 ### Audio & Visual Feedback (`fail-effect`)
 
 When a Crafter attempts to assemble a restricted recipe, it provides immediate physical feedback in the game world:
