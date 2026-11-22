@@ -95,9 +95,9 @@ nav:
 
   - 4. Extended Edition (Map Drafting):
       - Drafting Engine Overview: extended/drafting-overview.md
-      - Textures, Gradients & Custom PNGs: extended/backgrounds-and-textures.md
-      - Frames, Rosettes & Status Stamps: extended/frames-and-stamps.md
-      - Typography & Item Contours: extended/typography-and-contours.md
+      - Backgrounds, Overlays & Grid: extended/backgrounds-and-textures.md
+      - Frames, Badges & Status Stamps: extended/frames-and-stamps.md
+      - Typography, Scaling & Contours: extended/typography-and-contours.md
 
   - 5. Workstations & Mechanics:
       - Workstations Interception Matrix: mechanics/workstations-matrix.md

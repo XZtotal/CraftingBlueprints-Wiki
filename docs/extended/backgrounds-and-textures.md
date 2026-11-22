@@ -1,145 +1,203 @@
 !!! tip "Supporter Feature (Extended Edition)"
-    Custom 128x128 PNG backgrounds, bespoke procedural background generation, and direct color tint overrides are exclusive to **CraftingBlueprints Extended** (Supporter Edition). On the free base edition, blueprints render maps cleanly using built-in theme presets (`map: { theme: <name> }`). See [Map Blueprints & Themes](../authoring/map-themes.md).
+    Custom 128x128 PNG backgrounds, underlay color tinting, procedural overlays, and custom grid styling are exclusive to **CraftingBlueprints Extended** (Supporter Edition). On the free base edition, blueprints render maps cleanly using built-in theme presets (`map: { theme: <name> }`). See [Map Blueprints & Themes](../authoring/map-themes.md).
 
-# Textures, Gradients & Custom 128x128 PNGs
+# Backgrounds, Overlays & Grid Configuration
 
-The background canvas (Layer 1) establishes the atmosphere and prestige of a blueprint. CraftingBlueprints Extended ships with **25 pre-calibrated procedural textures**, **5 fine-art rainbow masterpieces**, and support for importing your own custom $128\times128$ pixel PNG graphics.
-
----
-
-## The 25 Pre-Calibrated Procedural Textures
-
-All procedural textures are pre-calibrated against Minecraft's native 128-color map palette using ordered Bayer matrix stippling. This eliminates visual noise, muddy compression artifacts, and color banding.
-
-You can activate any texture by setting `map.theme: "<name>"` or `map.background_image: "texture_<name>.png"`:
-
-| Theme Identifier | Visual Tone & Body Color | Key Visual Characteristics | Best Used For |
-| :--- | :--- | :--- | :--- |
-| `technical` | Classic Naval Navy (`#122a54`) | Isometric drafting grid, vernier measurement ticks, clean white Cartesian linework. | Engineering schematics, vanilla utility tools, Crafter automation. |
-| `steel` | Gunmetal Charcoal (`#1e293b`) | Dual-frequency micrometer grid, sub-pixel registration ticks, archival paper grain. | Modern SMP gear, iron and diamond weapons. |
-| `forge` | Volcanic Basalt Slate (`#1e1e24`) | Dark masonry pavers, cooled volcanic basalt, molten bronze accent guidelines. | Weapons, heavy tools, smithing table templates. |
-| `crimson` | Netherite Crimson (`#361618`) | Heated ruby accents, netherrack charcoal texture, ancient debris ember veins. | Netherite armor, high-damage weapons, boss gear. |
-| `royal` | 24k Imperial Amber (`#28200c`) | Twin banknote Guilloché rosettes, continuous gold filigree pedestal, 32-ray radiant sunburst. | End-game milestone schematics, server rank kits. |
-| `simple_royal` | Amber Gold (`#2b280d`) | Clean drafting grid with amber-gold guidelines and luminous item outline halos. | Gold-tier weapons, trade guild licenses. |
-| `desert` | Warm Aged Papyrus (`#bcac84`) | Interlocking cellulose paper fibers, warm papyrus tone, explorer map aesthetic. | Archaeology rewards, ancient scrolls, desert temples. |
-| `amethyst` | Deep Void Amethyst (`#1c183c`) | Gothic grimoire filigree, interlocking alchemical chains, ethereal amethyst backlighting. | Enchanting table recipes, spell tomes, magic armor. |
-| `simple_amethyst` | Twilight Violet (`#360647`) | Clean drafting grid in mystical violet with glowing runic corner geometry. | Anvil enchantment blueprints, arcane scrolls. |
-| `emerald` | Deep Forest Jade (`#122e1c`) | Logarithmic spiral acanthus vines, mint green drafting lines, botanical copper inlays. | Potion brewing recipes, farming tools, ranger gear. |
-| `verdigris` | Patinated Bronze (`#0d3326`) | Oxidized bronze sheen, geometric diamond mesh accents, muted forest surface. | Druid weapons, rare herbalism schematics. |
-| `frost` | Arctic Polar Teal (`#103542`) | Diamond cyan trim, frosted crystal lattice lines, icy polar vignette. | Frost walker boots, trident recipes, ice realm kits. |
-| `lapis` | Oceanic Sapphire (`#0e1c3a`) | 16-point nautical compass rose, trigonometric orbital rings, celestial latitude arcs. | Maritime navigation tools, fishing gear, conduits. |
-| `dark` | Deep Carbon Obsidian (`#14151a`) | Sleek netherite carbon slate, brushed steel hairline rules, minimal aesthetic. | Assassin blades, stealth gear, hardcore SMP. |
-| `astral` | Celestial Singularity (`#05141c`) | Deep star chart background, 4-point nexus stars, cyan iridescent pedestal rail. | Mythic gear, ender dragon rewards. |
+The background canvas (Layer 1) establishes the atmosphere and foundation of a blueprint schematic. While the base edition includes 26 pre-calibrated themes, **CraftingBlueprints Extended** gives you total creative control: import your own custom 128x128 pixel PNG graphics, blend colors through transparent channels, stack procedural overlay filters, and customize the technical drafting grid.
 
 ---
 
-## The 5 Rainbow Masterpieces (Fine-Art Generative Meshes)
+## 1. Custom 128x128 PNG Backgrounds (`background_image`)
 
-For server milestones, mythic crate jackpots, and supreme seasonal rewards, CraftingBlueprints Extended includes **5 Fine-Art Rainbow Masterpieces**.
+You can import any custom background texture, server logo watermark, guild emblem, or hand-drawn pixel artwork directly onto map blueprints.
 
-These canvases are generated using **2D Continuous Gradient Meshes** emitting a full spectral rainbow that transitions smoothly into a velvety, pitch-free obsidian focal socket ($r \le 22\text{ px}$) to ensure central item sprites remain razor-sharp:
-
-```mermaid
-flowchart LR
-    subgraph Arch["Rainbow Gradient Architecture"]
-        direction LR
-        P["<b>Outer Perimeter</b><br/>16 Chromatic Spectral Control Nodes<br/><i>(Gold → Rose → Magenta → Violet → Cyan → Lime)</i>"]
-        M["<b>Mid-Field</b><br/>Saturated Jewel Tones"]
-        C["<b>Central Socket Sanctuary</b><br/>Deep Velvety Obsidian Void<br/><i>(Zero Noise / Zero Grid / Supreme Sprite Contrast)</i>"]
-
-        P -->|Early Darkening d ≈ 50| M
-        M -->|Smootherstep Attenuation| C
-    end
-```
-
-1. **Holographic Foil (`rainbow_holofoil`)**:  
-   Physical $45^\circ$ trading-card *Secret Rare* holographic diffraction sheen with micro-stardust glitter flecks, transitioning from brilliant metallic rainbow reflection to dark iridescent titanium.
-
-2. **Deep Astral Nebula (`rainbow_nebula`)**:  
-   Multi-octave cosmic gas clouds, interstellar dust filaments, and naturally twinkling star constellations.
-
-3. **Celestial Aurora (`rainbow_aurora`)**:  
-   Fluid, undulating curtains of atmospheric rainbow light flowing inward from all four canvas borders.
-
-4. **Guilloché Moiré (`rainbow_moire`)**:  
-   Banknote-grade wave interference ribbons flowing across the canvas in silky rainbow harmonics.
-
-5. **Prismatic Bismuth (`rainbow_bismuth`)**:  
-   Natural gemstone crystal growth facets radiating multi-color bismuth iridescence.
-
----
-
-## Custom 128x128 PNG Backgrounds
-
-You can import any custom image, server logo, clan watermark, or hand-painted artwork:
-
-### Directory Structure & Resolution
+### Image Requirements & Directory
 Place custom PNG images in:
 ```
 plugins/CraftingBlueprints/images/backgrounds/
 ```
 
 - **Format**: PNG (Portable Network Graphics).
-- **Dimensions**: **Exactly $128 \times 128$ pixels**.
-- **Color Depth**: 8-bit RGBA (supports transparent and semi-transparent alpha channels).
+- **Dimensions**: **Exactly 128x128 pixels**.
+- **Color Depth**: 8-bit or 32-bit RGBA (supports full alpha transparency).
 
-### Configuring a Custom Background
+### Blueprint Configuration Example
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
 singles:
-  custom_guild_broadsword:
-    blueprint: NETHERITE_SWORD
+  guild_broadsword:
+    blueprint: DIAMOND_SWORD
     name: "<gold><bold>Guild Champion Broadsword</bold></gold>"
     map:
       enabled: true
-      background_image: "backgrounds/guild_crest_canvas.png"
-      background_color: "#163a70"    # Shines through transparent regions of the PNG
-      frame: rosette
-      frame_color: "gold"
-      stamp:
-        style: wax_seal
-        text: "GUILD"
-        border_color: "gold"
+      background_image: "texture_blueprint_grid.png"
+      background_color: "#1e1e24"
+      frame: "chamfer"
 ```
 
-### Transparency & Underlay Color Tinting
-When your custom PNG contains transparent or semi-transparent pixels:
+### Visual Comparison: Custom PNG vs. Underlay Tinting
 
-1. The canvas is filled with `background_color` (hex or named color).
-2. The PNG is alpha-composited on top.
-3. The configured color shines naturally through transparent areas, allowing a single PNG stencil to be reused across different server tiers (e.g. Blue for Rare, Gold for Legendary).
+<div class="theme-grid">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/bg_custom_png.png" alt="Custom PNG Background" />
+    <h4>Custom 128x128 PNG Canvas</h4>
+    <code>background_image: "texture_blueprint_grid.png"</code>
+    <p>Renders a custom 128x128 PNG graphic directly onto the map canvas with full pixel fidelity.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/bg_color_tint.png" alt="Underlay Color Tinting" />
+    <h4>Underlay Color Tinting</h4>
+    <code>background_color: "#163a70"</code>
+    <p>When the custom PNG contains transparent pixels, <code>background_color</code> shines through the transparent regions.</p>
+  </div>
+
+</div>
+
+### Transparency & Reusable Stencils
+When your custom PNG contains transparent or semi-transparent areas:
+1. The canvas is pre-filled with `background_color` (hex color like `#163a70` or named color like `navy`).
+2. The PNG image is composited on top.
+3. The background color shines through the transparent cutouts. This allows a single grayscale stencil or watermark PNG to be reused across different server tiers simply by altering `background_color` (e.g. Blue for Rare, Gold for Legendary).
 
 ---
 
-## Procedural Overlays Stack (`overlays:`)
+## 2. Procedural Overlays Stack (`overlays:`)
 
-To create infinite visual depth without duplicating image files, you can stack procedural filter layers on Layer 1.5:
+To add atmospheric depth without duplicating image files, CraftingBlueprints Extended supports an ordered stack of procedural overlay filters applied over the background canvas.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
-map:
-  theme: "forge"
-  overlays:
-    # Layer A: Vignette darkening along outer edges
-    - image: "backgrounds/vignette_dark.png"
-      mode: "multiply"
-      opacity: 0.65
+singles:
+  ancient_relic_blade:
+    blueprint: DIAMOND_SWORD
+    name: "<gold><bold>Ancient Relic Blade</bold></gold>"
+    map:
+      theme: "forge"
+      overlays:
+        # Layer 1: Dark edge vignette
+        - image: "gradient_radial_vignette.png"
+          mode: "multiply"
+          opacity: 0.75
 
-    # Layer B: Gold alchemical transmutation ring stencil
-    - image: "backgrounds/arcane_circle_stencil.png"
-      mode: "mask"
-      color: "#ffd700"
-      opacity: 0.80
-      invert: false
+        # Layer 2: Gold alchemical stencil
+        - image: "gradient_linear_drafting.png"
+          mode: "mask"
+          color: "#ffd700"
+          opacity: 0.85
+          invert: false
 ```
 
-### Supported Filter Modes:
+### Visual Comparison: Overlay Blend Modes
 
-| Mode | Filter Operation | Visual Result |
+<div class="theme-grid">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/overlay_multiply.png" alt="Multiply Vignette Overlay" />
+    <h4>Multiply Blend Mode</h4>
+    <code>mode: "multiply"</code>
+    <p>Darkens pixels proportionally across edges and corners. Ideal for edge vignettes, ambient occlusion, and aged paper grunge.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/overlay_mask.png" alt="Luminance Mask Overlay" />
+    <h4>Luminance Mask Mode</h4>
+    <code>mode: "mask"</code>
+    <p>Extracts brightness from the image and replaces white pixels with the configured color (e.g. gold). Perfect for alchemical circles and glowing runes.</p>
+  </div>
+
+</div>
+
+### Supported Overlay Blend Modes
+
+| Blend Mode | Operation | Visual Result & Best Use Case |
 | :--- | :--- | :--- |
-| `mask` | Extracts ITU-R BT.601 pixel luminance ($L$). White applies color; black is transparent. | Transforms grayscale sketches or stencils into colored glowing runes. |
-| `alpha_mask` | Uses the source alpha channel to apply a flat solid color. | Recountours silhouette shapes into solid badges. |
-| `tint` / `colorize` | Modulates source RGB channels with the target color. | Preserves texture bevels and highlights while shifting hue. |
-| `multiply` | Mathematical pixel multiplication: $\frac{A \times B}{255}$. | Ambient occlusion, corner vignettes, and paper grunge. |
-| `normal` | Standard Porter-Duff source-over alpha blending. | Direct overlay of icons, crests, or decals. |
+| **`multiply`** | Multiplies pixel brightness with background. | Ambient edge vignettes, corner shadows, and parchment grunge. |
+| **`mask`** | Uses image brightness to apply the configured `color`. | Turns grayscale sketches or stencils into colored glowing runes. |
+| **`alpha_mask`** | Uses image alpha transparency to apply a flat solid color. | Recountours silhouette shapes into solid badges. |
+| **`tint`** | Modulates RGB channels toward the target color. | Preserves texture highlights while shifting overall hue. |
+| **`normal`** | Standard alpha compositing. | Overlays logos, guild crests, or icons directly. |
+
+### Overlay Properties Reference
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `image` | String | *(Required)* | File path relative to `plugins/CraftingBlueprints/images/`. |
+| `mode` | String | `"normal"` | Blend mode: `multiply`, `mask`, `alpha_mask`, `tint`, or `normal`. |
+| `color` | String | `"white"` | Target tint or mask color (hex `#ffd700` or named color). |
+| `opacity` | Number | `1.0` | Opacity multiplier from `0.0` (invisible) to `1.0` (fully opaque). |
+| `invert` | Boolean | `false` | Inverts mask luminance (white becomes transparent, black becomes colored). |
+
+---
+
+## 3. Cartesian Drafting Grid (`grid:`)
+
+The technical grid (Layer 2) provides the authentic engineering blueprint appearance. You can toggle coordinate grid lines, margin ruler measurement ticks, and the central circular reticle independently.
+
+```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
+singles:
+  precision_machined_pickaxe:
+    blueprint: DIAMOND_PICKAXE
+    name: "<aqua><bold>Precision Machined Pickaxe</bold></aqua>"
+    map:
+      theme: "technical"
+      grid:
+        show: true             # Draw Cartesian grid lines
+        color: "#22c55e"       # Custom grid line color
+        ticks: true            # Draw top and left margin ruler ticks
+        reticle: true          # Draw circular central drafting reticle
+```
+
+### Visual Comparison: Grid Configurations
+
+<div class="theme-grid">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/grid_full.png" alt="Full Technical Grid" />
+    <h4>Full Technical Grid</h4>
+    <code>ticks: true, reticle: true</code>
+    <p>Complete Cartesian grid with coordinate lines, margin ruler ticks, and central drafting reticle.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/grid_no_ticks.png" alt="Grid Without Ticks" />
+    <h4>Grid Without Ruler Ticks</h4>
+    <code>ticks: false, reticle: false</code>
+    <p>Clean Cartesian grid lines without border ruler ticks or center crosshairs.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/grid_custom_color.png" alt="Custom Colored Grid" />
+    <h4>Custom Colored Grid</h4>
+    <code>color: "#22c55e"</code>
+    <p>Overrides the default grid color with a custom hex color (e.g. Emerald green) on any background.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/grid_hidden.png" alt="Hidden Grid" />
+    <h4>Hidden Grid (Smooth Canvas)</h4>
+    <code>grid.show: false</code>
+    <p>Completely disables the grid overlay, leaving a clean, smooth procedural background.</p>
+  </div>
+
+</div>
+
+### Grid Properties Reference
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `show` | Boolean | `true` | Whether Cartesian grid lines are drawn across the canvas. |
+| `color` | String | `"default"` | Grid line color (hex `#22c55e` or named color). Inherits from theme preset if `"default"`. |
+| `ticks` | Boolean | `true` | Whether ruler measurement calibration ticks are drawn along the top and left margins. |
+| `ticks_color` | String | `"default"` | Ruler measurement tick mark color. |
+| `reticle` | Boolean | `true` | Whether the central circular drafting reticle and crosshairs are rendered. |
+| `reticle_color` | String | `"default"` | Drafting reticle color. |
+
+---
+
+## Built-In Themes Reference
+
+If you prefer to use pre-calibrated themes rather than custom PNGs or granular grid overrides, visit the **[Map Blueprints & Theme Presets Gallery](../authoring/map-themes.md)** to explore all 26 built-in themes (such as Steel, Verdigris, Technical, Royal, Amethyst, and Rainbow variants).

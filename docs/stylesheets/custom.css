@@ -39,7 +39,7 @@ div.mermaid > svg {
     ry: 6px !important;
 }
 
-/* 3. Theme Gallery 2-Column Responsive Grid */
+/* 3. Theme & Feature Gallery Responsive Grids */
 .theme-grid {
     display: grid !important;
     grid-template-columns: repeat(2, 1fr) !important;
@@ -49,6 +49,44 @@ div.mermaid > svg {
 
 @media (max-width: 680px) {
     .theme-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+.theme-grid-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 1.25rem !important;
+    margin: 1.5rem 0 2rem 0 !important;
+}
+
+@media (max-width: 900px) {
+    .theme-grid-3 {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+
+@media (max-width: 600px) {
+    .theme-grid-3 {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+.theme-grid-4 {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 1rem !important;
+    margin: 1.5rem 0 2rem 0 !important;
+}
+
+@media (max-width: 1000px) {
+    .theme-grid-4 {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+
+@media (max-width: 550px) {
+    .theme-grid-4 {
         grid-template-columns: 1fr !important;
     }
 }
