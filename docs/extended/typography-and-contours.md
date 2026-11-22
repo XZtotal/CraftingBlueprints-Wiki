@@ -36,42 +36,42 @@ singles:
     <img src="../assets/images/extended/title_solid.png" alt="Solid Gold Typography" />
     <h4>Solid Palette Color</h4>
     <code>color: "gold"</code>
-    <p>Renders crisp, high-contrast text using a single solid hex or named palette color.</p>
+    <p>High-contrast single hex or named palette color across all glyphs.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/title_gradient_h.png" alt="Horizontal Gradient Typography" />
     <h4>Horizontal Linear Gradient</h4>
     <code>color: "gradient:#00AAFF:#00FFAA"</code>
-    <p>Smooth color transition melting horizontally from Cyan to Mint across letter glyphs.</p>
+    <p>Bayer-dithered horizontal color transition across the title text span.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/title_gradient_diag.png" alt="Diagonal Gradient Typography" />
     <h4>Diagonal Gradient & Spread</h4>
     <code>color: "gradient:#FF0077:#7700FF:45:1.2"</code>
-    <p>Directional 45-degree diagonal gradient with 1.2 dispersion spread for smooth, soft color fusion.</p>
+    <p>Custom 45° angle with 1.2 dispersion spread for a wide, soft color blend.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/title_rainbow.png" alt="Rainbow Typography" />
     <h4>Continuous Chromatic Rainbow</h4>
     <code>color: "rainbow"</code>
-    <p>Vibrant 8-stop chromatic rainbow sweep applied dynamically across the entire title string.</p>
+    <p>8-stop chromatic rainbow sweep dynamically mapped across letter glyphs.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/title_no_banner.png" alt="Frameless Typography" />
     <h4>Frameless (No Backing Banner)</h4>
     <code>banner: false</code>
-    <p>Disables the semi-transparent dark backing plaque, rendering typography directly over the canvas.</p>
+    <p>Removes the dark backing plaque, rendering text directly on the canvas.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/title_shadow_off.png" alt="Unshadowed Typography" />
     <h4>Flat Typography (No Shadow)</h4>
     <code>shadow: false</code>
-    <p>Disables the 1px text drop shadow for a clean, flat minimalist appearance.</p>
+    <p>Disables the 1px text drop shadow for a completely flat typography style.</p>
   </div>
 
 </div>
@@ -123,28 +123,28 @@ map:
     <img src="../assets/images/extended/scale_1x.png" alt="Icon Scale 1x" />
     <h4>Scale 1 (16x16)</h4>
     <code>icon_scale: 1</code>
-    <p>1:1 native pixel miniature. Leaves maximum room for background art.</p>
+    <p>16×16 1:1 pixel miniature, preserving maximum background canvas space.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/scale_2x.png" alt="Icon Scale 2x" />
     <h4>Scale 2 (32x32)</h4>
     <code>icon_scale: 2</code>
-    <p>Standard compact sprite with crisp pixel edges.</p>
+    <p>32×32 compact sprite with clean nearest-neighbor scaling.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/scale_3x.png" alt="Icon Scale 3x" />
     <h4>Scale 3 (48x48)</h4>
     <code>icon_scale: 3</code>
-    <p>Balanced default scale for most weapon and armor schematics.</p>
+    <p>48×48 balanced default size for weapons, tools, and armor.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/scale_4x.png" alt="Icon Scale 4x" />
     <h4>Scale 4 (64x64)</h4>
     <code>icon_scale: 4</code>
-    <p>Oversized hero focal sprite for legendary and mythic rewards.</p>
+    <p>64×64 oversized focal hero display for legendary and mythic items.</p>
   </div>
 
 </div>
@@ -181,35 +181,35 @@ singles:
     <img src="../assets/images/extended/outline_none.png" alt="Without Contour" />
     <h4>Without Contour (Low Contrast)</h4>
     <code>enabled: false</code>
-    <p>Dark item sprites blend into dark slate or carbon backgrounds, reducing legibility.</p>
+    <p>Default without contour; dark items can blend into dark canvas backgrounds.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/outline_solid_gold.png" alt="Solid Gold Contour" />
     <h4>Solid Gold 2px Contour</h4>
     <code>width: 2, attenuation: 0.0</code>
-    <p>Crisp 2px solid border providing maximum contrast and sharp pixel-art definition.</p>
+    <p>Solid 2px border providing maximum contrast definition on dark canvases.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/outline_feathered_cyan.png" alt="Feathered Cyan Glow" />
     <h4>Feathered Cyan 3px Glow</h4>
     <code>width: 3, attenuation: 0.8</code>
-    <p>Soft procedural radial glow where outer pixels smoothly fade into the background.</p>
+    <p>Soft radial aura where outer contour pixels fade smoothly into the background.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/outline_gradient.png" alt="Gradient Contour" />
     <h4>Directional Linear Gradient</h4>
     <code>color: "gradient:#FF0077:#7700FF:45"</code>
-    <p>Wraps the item silhouette in a continuous multi-stop color gradient.</p>
+    <p>Directional multi-color gradient wrapped around the item silhouette.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/outline_rainbow.png" alt="Polar Rainbow Halo" />
     <h4>Polar Rainbow Halo</h4>
     <code>color: "rainbow"</code>
-    <p>Surrounds the item in an 8-stop circular rainbow halo (cyan, gold, rose, violet).</p>
+    <p>Continuous 8-stop polar angular rainbow aura circling the item.</p>
   </div>
 
 </div>

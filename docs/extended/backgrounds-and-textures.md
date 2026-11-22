@@ -44,14 +44,14 @@ singles:
     <img src="../assets/images/extended/bg_custom_png.png" alt="Custom PNG Background" />
     <h4>Custom 128x128 PNG Canvas</h4>
     <code>background_image: "texture_blueprint_grid.png"</code>
-    <p>Renders a custom 128x128 PNG graphic directly onto the map canvas with full pixel fidelity.</p>
+    <p>Loads any 128×128 PNG image directly from <code>plugins/CraftingBlueprints/images/backgrounds/</code>.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/bg_color_tint.png" alt="Underlay Color Tinting" />
     <h4>Underlay Color Tinting</h4>
     <code>background_color: "#163a70"</code>
-    <p>When the custom PNG contains transparent pixels, <code>background_color</code> shines through the transparent regions.</p>
+    <p>Fills transparent areas of the PNG with <code>background_color</code>, enabling reusable stencils across server tiers.</p>
   </div>
 
 </div>
@@ -98,14 +98,14 @@ singles:
     <img src="../assets/images/extended/overlay_multiply.png" alt="Multiply Vignette Overlay" />
     <h4>Multiply Blend Mode</h4>
     <code>mode: "multiply"</code>
-    <p>Darkens pixels proportionally across edges and corners. Ideal for edge vignettes, ambient occlusion, and aged paper grunge.</p>
+    <p>Darkens outer edges and corners proportionally; ideal for vignettes and parchment wear.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/overlay_mask.png" alt="Luminance Mask Overlay" />
     <h4>Luminance Mask Mode</h4>
     <code>mode: "mask"</code>
-    <p>Extracts brightness from the image and replaces white pixels with the configured color (e.g. gold). Perfect for alchemical circles and glowing runes.</p>
+    <p>Transforms white areas into glowing tinted runes (e.g. <code>#ffd700</code>) while leaving black areas transparent.</p>
   </div>
 
 </div>
@@ -159,28 +159,28 @@ singles:
     <img src="../assets/images/extended/grid_full.png" alt="Full Technical Grid" />
     <h4>Full Technical Grid</h4>
     <code>ticks: true, reticle: true</code>
-    <p>Complete Cartesian grid with coordinate lines, margin ruler ticks, and central drafting reticle.</p>
+    <p>Enables full drafting linework, margin measurement ticks, and center coordinate crosshairs.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/grid_no_ticks.png" alt="Grid Without Ticks" />
     <h4>Grid Without Ruler Ticks</h4>
     <code>ticks: false, reticle: false</code>
-    <p>Clean Cartesian grid lines without border ruler ticks or center crosshairs.</p>
+    <p>Retains Cartesian grid lines while removing margin ruler marks and center reticle.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/grid_custom_color.png" alt="Custom Colored Grid" />
     <h4>Custom Colored Grid</h4>
     <code>color: "#22c55e"</code>
-    <p>Overrides the default grid color with a custom hex color (e.g. Emerald green) on any background.</p>
+    <p>Overrides grid line colors with any hex or named palette color (e.g. emerald <code>#22c55e</code>).</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/grid_hidden.png" alt="Hidden Grid" />
     <h4>Hidden Grid (Smooth Canvas)</h4>
     <code>grid.show: false</code>
-    <p>Completely disables the grid overlay, leaving a clean, smooth procedural background.</p>
+    <p>Completely disables the grid layer for a clean, uninterrupted background texture.</p>
   </div>
 
 </div>

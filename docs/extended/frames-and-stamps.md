@@ -31,49 +31,49 @@ singles:
     <img src="../assets/images/extended/frame_bracket.png" alt="Bracket Frame" />
     <h4>Bracket</h4>
     <code>frame: "bracket"</code>
-    <p>Hairline L-bracket with a single vertex stud. Clean, modern, minimalist industrial drafting aesthetic.</p>
+    <p>Clean, minimalist corner brackets for modern SMP utilities and Crafter automation schematics.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_chamfer.png" alt="Chamfer Frame" />
     <h4>Chamfer</h4>
     <code>frame: "chamfer"</code>
-    <p>Precision 45-degree angled corner cut eliminating harsh right angles. Classic engineering blueprint style.</p>
+    <p>Classic 45° beveled engineering cuts for survival tools, weapons, and exploration gear.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_diamond.png" alt="Diamond Frame" />
     <h4>Diamond</h4>
     <code>frame: "diamond"</code>
-    <p>Elegant border featuring a faceted rhombus jewel stud nestled in each corner with specular highlights.</p>
+    <p>Faceted corner rhombus studs for rare weapons, tier progression, and economy items.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_runic.png" alt="Runic Frame" />
     <h4>Runic</h4>
     <code>frame: "runic"</code>
-    <p>Gothic alchemical lozenge notch with apex relief inspired by ancient spell grimoires and arcane tomes.</p>
+    <p>Gothic alchemical relief for enchanted gear, spell tomes, and dark fantasy recipes.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_rosette.png" alt="Rosette Frame" />
     <h4>Rosette</h4>
     <code>frame: "rosette"</code>
-    <p>Banknote-grade twin vector rosettes in the upper corners with an integrated lower architectural pedestal rail.</p>
+    <p>Banknote-grade rosettes with lower pedestal rail for legendary weapons and boss gear.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_star.png" alt="Star Frame" />
     <h4>Star</h4>
     <code>frame: "star"</code>
-    <p>Radiant 4-point starlight nexus stars in top corners with a continuous border rail. Ideal for mythic items.</p>
+    <p>Radiant 4-point celestial star corners for mythic and seasonal event rewards.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_none.png" alt="Borderless Frame" />
     <h4>Borderless (None)</h4>
     <code>frame: "none"</code>
-    <p>Completely disables corner frames and border insets for clean, edge-to-edge panoramic art.</p>
+    <p>Removes all border elements for unobstructed edge-to-edge custom pixel art.</p>
   </div>
 
 </div>
@@ -111,28 +111,28 @@ map:
     <img src="../assets/images/extended/frame_color_hex.png" alt="Hex Color Frame" />
     <h4>Solid Hex / Named Color</h4>
     <code>frame_color: "#facc15"</code>
-    <p>Applies a solid color tint (hex or named color like <code>gold</code> or <code>cyan</code>) across all frame linework.</p>
+    <p>Single hex (<code>#facc15</code>) or named color (<code>gold</code>, <code>cyan</code>) applied to all border linework.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_color_gradient.png" alt="Gradient Frame" />
     <h4>Continuous Perimeter Gradient</h4>
     <code>frame_color: "gradient:#00AAFF:#00FFAA"</code>
-    <p>Renders a smooth multi-color transition along the entire perimeter border of the schematic.</p>
+    <p>Smooth color transition along outer border rules between two or more hex colors.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_color_rainbow.png" alt="Rainbow Frame" />
     <h4>Chromatic Rainbow Sweep</h4>
     <code>frame_color: "rainbow"</code>
-    <p>Wraps a vibrant 8-stop chromatic rainbow around the entire outer frame and corner ornaments.</p>
+    <p>Dynamic 8-stop chromatic rainbow sweep mapped continuously around the outer frame.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/border_custom_colors.png" alt="Bespoke Border Colors" />
     <h4>Bespoke Inner & Outer Borders</h4>
     <code>border.outer_color: "#38bdf8"</code>
-    <p>Customize the outer and inner hairline rules independently via the <code>border:</code> block.</p>
+    <p>Customize outer and inner hairline rule colors independently via <code>border:</code>.</p>
   </div>
 
 </div>
@@ -158,54 +158,45 @@ map:
     <img src="../assets/images/extended/badge_crafting.png" alt="Crafting Table Badge" />
     <h4>Crafting Table</h4>
     <code>badge: "crafting"</code>
-    <p>Engraved plaque with 3x3 Crafting Table icon.</p>
+    <p>Marks standard 3×3 Crafting Table recipes.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/badge_smithing.png" alt="Smithing Table Badge" />
     <h4>Smithing Table</h4>
     <code>badge: "smithing"</code>
-    <p>Engraved plaque with Smithing Table icon.</p>
+    <p>Marks Netherite upgrades and armor trim recipes.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/badge_furnace.png" alt="Furnace Badge" />
     <h4>Smelting Furnace</h4>
     <code>badge: "furnace"</code>
-    <p>Engraved plaque with Smelting Furnace icon.</p>
+    <p>Marks furnace, smoker, blast furnace, and campfire recipes.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/badge_brewing.png" alt="Brewing Stand Badge" />
     <h4>Brewing Stand</h4>
     <code>badge: "brewing"</code>
-    <p>Engraved plaque with Brewing Stand icon.</p>
+    <p>Marks brewing stand alchemy and potion recipes.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/badge_anvil.png" alt="Anvil Badge" />
     <h4>Anvil & Repair</h4>
     <code>badge: "anvil"</code>
-    <p>Engraved plaque with Anvil icon.</p>
+    <p>Marks anvil repair, renaming, and combination recipes.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/badge_none.png" alt="Badge None" />
     <h4>Disabled (None)</h4>
     <code>badge: "none"</code>
-    <p>Disables the plaque for a clean corner.</p>
+    <p>Leaves the top-left corner completely clear.</p>
   </div>
 
 </div>
-
-### Supported Badge Identifiers
-
-- `crafting`: Standard 3x3 Crafting Table.
-- `smithing`: Smithing Table netherite and armor trim upgrades.
-- `furnace`: Smelting Furnaces, Smokers, Blast Furnaces, or Campfires.
-- `brewing`: Brewing Stand potion alchemy.
-- `anvil`: Anvils and repair operations.
-- `none`: Disables the top-left badge.
 
 ---
 
@@ -243,56 +234,56 @@ singles:
     <img src="../assets/images/extended/stamp_wax_seal.png" alt="Wax Seal Stamp" />
     <h4>Imperial Wax Seal</h4>
     <code>style: "wax_seal"</code>
-    <p>Tactile circular wax seal with beveled rim, drop shadow, and customizable 1 to 4 letter text.</p>
+    <p>Authenticates physical blueprints with customizable text (up to 4 characters).</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_infinity.png" alt="Infinity Lemniscate Stamp" />
     <h4>Infinity Lemniscate Badge</h4>
     <code>text: "inf2"</code>
-    <p>Carved 3D wax relief displaying the mathematical infinity symbol. Standard for permanent blueprints.</p>
+    <p>Triggers automatically on permanent blueprints (<code>permanent: true</code>), or manually via <code>text: "inf2"</code>.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_clock.png" alt="Temporal Clock Stamp" />
     <h4>Temporal Clock Capsule</h4>
     <code>style: "clock"</code>
-    <p>Rounded stadium pill with miniature pocket-watch icon and formatted duration (e.g. <code>24h</code>, <code>7d</code>).</p>
+    <p>Triggers automatically on timed blueprints (<code>time &gt; 0</code>), displaying remaining duration.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_box.png" alt="Limited Uses Box Stamp" />
     <h4>Limited Uses Box</h4>
     <code>style: "box"</code>
-    <p>High-contrast slate badge displaying remaining craft uses (e.g. <code>+10</code>, <code>+5</code>, <code>+1</code>).</p>
+    <p>Displays remaining craft charges for use-limited blueprints (<code>uses &gt; 0</code>).</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_plaque.png" alt="Metallic Plaque Stamp" />
     <h4>Metallic Plaque</h4>
     <code>style: "plaque"</code>
-    <p>Crisp 1px bordered slate plaque backing with custom authentication text.</p>
+    <p>Alternative rectangular badge for server tier labels, VIP tags, or guild insignias.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_uses_seal.png" alt="Craft Limited Wax Seal" />
     <h4>Craft-Limited Wax Seal</h4>
     <code>style: "uses_seal"</code>
-    <p>Circular wax seal displaying craft usage count (e.g. <code>3x</code>, <code>1x</code>).</p>
+    <p>Circular wax seal alternative for craft-limited recipes.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_repositioned.png" alt="Repositioned Stamp" />
     <h4>Custom Coordinates Anchor</h4>
     <code>x: 8, y: 8</code>
-    <p>Override the default top-right anchor by specifying exact <code>x</code> and <code>y</code> pixel coordinates (0 to 128).</p>
+    <p>Anchors the stamp at custom canvas pixel coordinates (<code>x</code>, <code>y</code>) instead of top-right.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_outline_glow.png" alt="Stamp Glowing Contour" />
     <h4>Glowing Stamp Contour</h4>
     <code>outline.enabled: true</code>
-    <p>Surrounds the stamp badge with a procedural colored contour outline and radial falloff glow.</p>
+    <p>Adds an illuminated aura or border around the stamp badge with radial falloff.</p>
   </div>
 
 </div>
