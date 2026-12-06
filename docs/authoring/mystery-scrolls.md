@@ -1,6 +1,6 @@
 # Arcane Mystery Scrolls & Crate Rolls
 
-Mystery scrolls (`mysteries:`, domain type 2 / `MYSTERY_TYPE`) are rollable items that grant a random blueprint from a weighted probability pool when right-clicked by a player.
+Mystery scrolls (`mysteries:`, type `MYSTERY`) are rollable items that grant a random reward (a single blueprint, a blueprint package, or a nested mystery scroll) from a weighted probability pool when right-clicked by a player.
 
 Unlike static packages that unlock fixed items, mystery scrolls introduce excitement, RNG risk-reward loops, and jackpot mechanics. They are designed for dungeon loot chests, trial chambers, world boss drops, seasonal crate keys, and vote rewards.
 
@@ -118,8 +118,8 @@ pool:
     station: CRAFTING_TABLE
 ```
 
-!!! note "Packages Inside Mystery Rolls"
-    If a mystery roll lands on a referenced package item (such as `blacksmith_master_pack` above), the player unlocks all blueprints bundled within that package simultaneously!
+!!! note "Packages & Nested Scrolls Inside Mystery Rolls"
+    If a mystery roll lands on a referenced **package** (such as `blacksmith_master_pack` above), the player unlocks all blueprints bundled within that package simultaneously. Mystery pools can also reference another **mystery scroll** to build multi-tier rarity tables (nested scrolls automatically unwrap up to a safety depth of 8 rolls to prevent infinite loops).
 
 ---
 
@@ -132,14 +132,14 @@ flowchart TD
     Hold["<b>1. Player Holds Scroll</b><br/>Held in main hand with active mystery scroll PDC"]
     Click["<b>2. Right-Click Trigger</b><br/>Decrements 1 scroll &amp; cancels block placement"]
     Roll["<b>3. CDF Random Sampling</b><br/>Fast binary search in $\mathcal{O}(\log N)$"]
-    Unlock["<b>4. Atomic Reward Unlock</b><br/>Writes to <code>PlayerDB</code>, syncs recipe book, plays chime"]
+    Unlock["<b>4. Atomic Reward Unlock</b><br/>Saves to player profile, syncs recipe book, plays chime"]
 
     Hold --> Click
     Click --> Roll
     Roll --> Unlock
 ```
 
-1. **Anti-Dupe Validation**: CraftingBlueprints verifies that the item in hand carries the persistent NBT identifier `MYSTERY_TYPE` and consumes exactly 1 item before triggering the roll.
+1. **Anti-Dupe Validation**: CraftingBlueprints verifies that the item in hand carries the persistent NBT identifier `MYSTERY` (`craftingblueprints:blueprint`) and consumes exactly 1 item before triggering the roll.
 2. **Audio-Visual Feedback**: Upon redemption, the player hears an experience orb / dragon breath chime, accompanied by magical enchantment particle rings.
 3. **Chat Announcement**: The player receives a formatted MiniMessage announcement displaying the exact schematic won.
 

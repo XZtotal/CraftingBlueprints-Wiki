@@ -153,7 +153,8 @@ The item matching SPI behavior can be tuned in `plugins/CraftingBlueprints/confi
 # ITEM MATCHER & CUSTOM ITEMS (SPI)
 # ==============================================================================
 item-matching:
-  # Master toggle for custom item inspection
+  # Master toggle for custom item inspection.
+  # When false, custom item provider hooks are bypassed and only vanilla materials are evaluated.
   enabled: true
 
   # Fallback policy: if a custom item (e.g. ItemsAdder/Nexo weapon) does NOT have
@@ -164,7 +165,7 @@ item-matching:
   # - false: Custom items without explicit blueprints are freely craftable.
   fallback-to-vanilla: true
 
-  # Enable or disable individual provider hooks
+  # Enable, disable, or reprioritize individual provider hooks
   providers:
     itemsadder:
       enabled: true
@@ -179,6 +180,19 @@ item-matching:
       enabled: true
       priority: 100
 ```
+
+---
+
+## Registering Custom External Providers (Developers)
+
+Third-party plugins with proprietary item systems can register their own `ItemIdentifierProvider` implementation via the public Java API:
+
+```java
+CraftingBlueprintsApi api = CraftingBlueprintsProvider.get();
+api.providers().registerItemIdentifierProvider(myPlugin, myCustomProvider);
+```
+
+External providers remain active across `/cb reload` and are automatically unregistered when the owning plugin disables. See the [Developer API Guide](../operations/developer-api.md) for the full contract.
 
 ---
 

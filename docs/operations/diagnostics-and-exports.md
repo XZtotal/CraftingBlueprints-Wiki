@@ -20,7 +20,8 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 | :--- | :--- | :--- |
 | **Server ID** | `e89f2a1b-4cd3-49fa-9871-38290f84ac12` | Unique node cluster instance |
 | **Node Role** | `Master` (`is-master: true`) | Primary file watcher &amp; signal coordinator |
-| **DB Engine** | `MySQL` (Ping: 3ms \| Pool: 2/10) | Low-latency cluster pool |
+| **DB Engine** | `MySQL` / `MariaDB` / `SQLite` (Ping: 3ms \| Pool: 2/10) | Low-latency storage pool & active table prefix (`cb_`) |
+| **Schema & Config** | `Schema V16 (Up to date)` \| `config-version: 5` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
 | **File Watcher** | `Enabled` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `148 total` (142 file-managed, 6 manual) | Fast $\mathcal{O}(1)$ in-memory index |
 | **In-Game Export** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
@@ -41,12 +42,13 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 
 ---
 
-### 2. Dry-Run Schema Validator (`/cb validate`)
+### 2. Dry-Run Schema Validator & Auto-Fix (`/cb validate [--fix]`)
 
-Before deploying changes or following a configuration reload, `/cb validate` scans all `.yml` files in `blueprints/` and `configs/` to detect syntax errors, unresolved items, and duplicate IDs.
+Before deploying changes or following a configuration reload, `/cb validate` scans all `.yml` files in `blueprints/` and `configs/` to detect syntax errors, unresolved items, and duplicate IDs. Passing `--fix` safely auto-migrates deprecated map visual keys and legacy frame aliases while preserving YAML comments and saving backups to `backups/blueprints/`.
 
 ```bash
 /cb validate
+/cb validate --fix
 ```
 
 #### Types of Issues Identified:
@@ -64,7 +66,18 @@ Before deploying changes or following a configuration reload, `/cb validate` sca
    Uses Levenshtein edit-distance algorithms to suggest corrections for misspelled frame styles, badge types, or background themes (e.g. suggesting `rosette` for `roseta`).
 
 !!! note
-    `/cb validate` runs strictly in-memory. It makes **zero modifications to your database** and does not alter loaded blueprints.
+    `/cb validate` (without `--fix`) runs strictly in-memory. It makes **zero modifications to your database** and does not alter loaded blueprints.
+
+---
+
+### 3. Database Diagnostics & Schema Audits (`/cb db`)
+
+Use the `/cb db` diagnostic commands (`craftingblueprints.admin.db`) to audit storage health independently of blueprint YAML validation:
+
+* **`/cb db status`**: Reports engine type (`SQLite`, `MySQL`, `MariaDB`), active table prefix, pool connections, ping latency, global & node-local schema versions, distributed lock state (`cb_schema_lock`), `config-version`, and table row counts (`player_data`, `items`, `cluster_files`).
+* **`/cb db history [limit]`**: Lists applied schema versions from `cb_schema_version` ordered newest-first with plugin version, duration in ms, installer node ID, and UTC timestamp.
+* **`/cb db validate`**: Asynchronously audits downgrade protection, migration checksums, schema version gaps, failed audit rows, required tables, and SQLite `PRAGMA integrity_check` + `PRAGMA foreign_key_check`.
+* **`/cb db backup`**: Creates an on-demand `VACUUM INTO` snapshot on SQLite in `plugins/CraftingBlueprints/backups/` (on MySQL/MariaDB, advises using `mysqldump` or `mariadb-dump`).
 
 ---
 

@@ -28,11 +28,18 @@ The storage configuration is defined in `plugins/CraftingBlueprints/config.yml`:
 # DATABASE STORAGE CONFIGURATION
 # ------------------------------------------------------------ #
 
-# Storage engine backend: sqlite or mysql (default: sqlite)
+# Storage engine backend: sqlite, mysql, or mariadb (default: sqlite)
 database-type: sqlite
 
-# Database filename (default: crafting_blueprints or craftingblueprints)
+# Database name (default: craftingblueprints)
 database-name: craftingblueprints
+
+# Table name prefix (default: "cb_", allowed: [a-zA-Z0-9_], max 32 chars)
+database-table-prefix: "cb_"
+
+# Preventive SQLite pre-migration backup policy
+database-migration-max-backups: 10
+database-migration-abort-on-backup-failure: true
 
 # ------------------------------------------------------------ #
 # CLUSTER & NETWORK ROLES
@@ -42,8 +49,8 @@ database-name: craftingblueprints
 is-master: false
 ```
 
-!!! note "Automatic Schema Provisioning"
-    On the first startup, CraftingBlueprints automatically applies all initial database migrations ($V_1 \dots V_5$), generating player data tables (`cb_player_data`), blueprint registries (`ITEM_BLUEPRINTS`), and version ledgers (`cb_schema_version`). No manual `.sql` script execution is ever needed.
+!!! note "Automatic Direct Baseline & Schema Migrations"
+    On a fresh installation, CraftingBlueprints installs the complete canonical schema (`V16` direct baseline) automatically—creating player profiles (`cb_player_data`), blueprint catalog (`cb_items`), and schema ledgers (`cb_schema_version`) without replaying legacy scripts. Existing databases upgrade seamlessly through sequential idempotent migrations, and every upgrade creates a preventive `VACUUM INTO` snapshot in `backups/` first. No manual `.sql` execution is ever needed.
 
 ---
 
@@ -73,12 +80,13 @@ flowchart TD
 
 ### Automated PRAGMA Settings
 
-During pool initialization in `HikariConnectionProvider`, CraftingBlueprints applies three critical SQLite connection pragmas:
+During pool initialization, CraftingBlueprints applies four critical SQLite connection pragmas:
 
 ```sql
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
 PRAGMA busy_timeout = 5000;
+PRAGMA foreign_keys = ON;
 ```
 
 ### 1. `PRAGMA journal_mode = WAL;` (Write-Ahead Logging)
@@ -97,8 +105,12 @@ PRAGMA busy_timeout = 5000;
 * **Mechanics**: If a transaction encounters a transient lock contention during a WAL checkpoint, SQLite will not immediately throw a `database is locked` exception.
 * **Resolution**: The connection handler pauses and retries automatically for up to **5,000 milliseconds (5 seconds)**. In practice, internal write tasks complete within 1–3 milliseconds, ensuring zero interrupted user transactions.
 
-!!! tip "HikariCP Connection Pool Baseline"
-    Even with SQLite, CraftingBlueprints utilizes a pooled `HikariDataSource` with `maximumPoolSize: 10` and `minimumIdle: 2`. This pool services asynchronous background tasks simultaneously without thread starvation while keeping disk locks fully isolated.
+### 4. `PRAGMA foreign_keys = ON;` (Referential Integrity)
+
+* **Mechanics**: Enforces SQLite foreign key constraints (`ON DELETE CASCADE`) on every connection, guaranteeing strict relational parity with MySQL and MariaDB.
+
+!!! tip "Single-Connection HikariCP Pool for SQLite"
+    In SQLite mode, CraftingBlueprints automatically configures HikariCP with `maximum-pool-size: 1` and `minimum-idle: 1`. Serializing SQLite connections through a single pooled handle paired with WAL mode and `busy_timeout = 5000` completely eliminates `SQLITE_BUSY` write contention while keeping reads non-blocking.
 
 ---
 
@@ -198,32 +210,44 @@ sqlite-database-path: "run/shared/craftingblueprints.db"
 ### Resolution Rules:
 
 * **Absolute Path**: If the path begins with a drive letter (Windows: `C:\...`) or root slash (Linux: `/mnt/storage/...`), CraftingBlueprints uses that exact path.
-* **Relative Path**: If a relative path is provided, it is resolved relative to the server directory (e.g., `run/shared/craftingblueprints.db`), allowing multiple local test servers (1.20.4 and 1.21.x) to test against a unified database file.
+* **Relative Path**: Paths are resolved relative to `plugins/CraftingBlueprints/` by default (while paths starting with `run/` resolve relative to the server root).
 
 ---
 
-## Live Backup & Restore Procedures
+## Live Backup, Restore & Migrating to MySQL / MariaDB
 
 Because SQLite operates in WAL mode with asynchronous transactions, you can safely back up your database while the server is live and players are crafting.
 
-### Live Hot Backup (Server Running)
+### Option 1: Built-in On-Demand Backup (`/cb db backup`) — Recommended
 
-To create a consistent live backup without stopping the server:
+CraftingBlueprints includes a native, transaction-consistent `VACUUM INTO` snapshot command that runs safely while the server is online:
 
-1. **Check Point & Copy**: Ensure you copy all three database files simultaneously:
+```text
+/cb db backup
+```
+
+* Writes a clean, self-contained snapshot to `plugins/CraftingBlueprints/backups/<db>-manual_<yyyyMMdd_HHmmss>.db`.
+* Automatically prunes old snapshots according to `database-migration-max-backups` (default: `10`, set `0` for unlimited).
+* **Automatic Pre-Migration Safety**: Before any schema upgrade on an existing SQLite database, the plugin also creates an automatic snapshot (`backups/<db>-pre-v<target>.db`). With `database-migration-abort-on-backup-failure: true` (default), upgrades safely abort if the disk is full or unwritable.
+
+### Option 2: External Hot Backup (Server Running)
+
+If you use external backup scripts, either use SQLite's `.backup` command or copy all three database files simultaneously:
+
+1. **SQLite CLI Backup Tool**:
+   ```bash
+   sqlite3 plugins/CraftingBlueprints/craftingblueprints.db ".backup 'backups/backup_$(date +%Y%m%d_%H%M%S).db'"
+   ```
+
+2. **Manual File Copy (All 3 Files)**:
    ```bash
    cp craftingblueprints.db /backup/location/
    cp craftingblueprints.db-wal /backup/location/ 2>/dev/null || true
    cp craftingblueprints.db-shm /backup/location/ 2>/dev/null || true
    ```
 
-2. **SQLite CLI Backup Tool (Recommended)**:
-   ```bash
-   sqlite3 plugins/CraftingBlueprints/craftingblueprints.db ".backup 'backups/backup_$(date +%Y%m%d_%H%M%S).db'"
-   ```
-
 !!! warning "Never Copy Only the `.db` File When `.db-wal` Exists!"
-    If `.db-wal` is present on disk, active uncommitted transactions reside in the WAL log. Copying only `craftingblueprints.db` without `craftingblueprints.db-wal` will result in an incomplete or outdated database backup.
+    If `.db-wal` is present on disk, active uncommitted transactions reside in the WAL log. Copying only `craftingblueprints.db` without `craftingblueprints.db-wal` will result in an incomplete or outdated database backup. Prefer `/cb db backup` whenever possible.
 
 ### Restoring from Backup
 
@@ -237,32 +261,39 @@ To create a consistent live backup without stopping the server:
    rm -f craftingblueprints.db-wal craftingblueprints.db-shm
    ```
 
-3. Replace `craftingblueprints.db` with your verified backup `.db` file.
+3. Replace `craftingblueprints.db` with your verified backup `.db` file (e.g., from `plugins/CraftingBlueprints/backups/`).
 4. Start the server. CraftingBlueprints will verify schema integrity on boot and resume operations immediately.
+
+### Scaling Up: Migrating SQLite to MySQL or MariaDB
+
+When your server grows into a multi-server network, you can transfer all player profiles, blueprints, timestamps, and cluster files directly into MySQL or MariaDB from the server console using `/cb db migrate-storage`:
+
+1. Configure your target `database-host`, `database-port`, `database-name`, `database-user`, and `database-password` in `config.yml` (keeping `database-type: sqlite` active while migrating).
+2. Preview the migration safely (dry-run):
+   ```text
+   cb db migrate-storage mysql
+   ```
+   *(Or `cb db migrate-storage mariadb` for native MariaDB.)*
+3. Execute the live migration with verification:
+   ```text
+   cb db migrate-storage mysql --confirm
+   ```
+4. Once verification succeeds, change `database-type: mysql` (or `mariadb`) in `config.yml` and restart your server.
 
 ---
 
-## Diagnostic Verification
+## Diagnostic Verification (`/cb status` & `/cb db`)
 
-To inspect your SQLite storage engine and verify connection pool health from within the game or server console:
+To inspect your SQLite storage engine, schema version, and integrity health:
 
 ```text
 /cb status
+/cb db status
+/cb db validate
+/cb db history 10
 ```
 
-Expected diagnostic output:
-
-```text
---------------------------------------------------
- CraftingBlueprints - Storage Engine Diagnostics
---------------------------------------------------
- Database Engine: SQLITE (Embedded Relational)
- Pool State: ACTIVE (HikariPool-1)
- Active Connections: 1 / 10 (Idle: 2)
- Journal Mode: WAL (Write-Ahead Logging)
- Synchronous Pragma: NORMAL
- Busy Timeout: 5000 ms
- Cached Player Profiles: 42 resident in RAM
- Registered Blueprint Items: 128 loaded
---------------------------------------------------
-```
+* **`/cb status`**: Displays active database engine, schema version (`V16` Baseline / Up to date), table prefix, `config-version`, pool status, and cached blueprint/player counts.
+* **`/cb db status`**: Shows detailed row counts (`cb_player_data`, `cb_items`, `cb_cluster_files`), global/node-local schema versions, and connection latency.
+* **`/cb db validate`**: Verifies migration checksums, required tables, and runs SQLite `PRAGMA integrity_check` and `PRAGMA foreign_key_check` asynchronously.
+* **`/cb db history [limit]`**: Lists applied schema versions with execution times and timestamps.

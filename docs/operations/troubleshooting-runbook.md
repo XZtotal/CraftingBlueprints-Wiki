@@ -27,10 +27,11 @@ This troubleshooting guide is structured as **five incident runbooks** covering 
 
 ### Remediation Workflow
 
-#### Step 1: Run In-Game Syntax Validation
-Execute the built-in validator to isolate the exact file, line, and column of the syntax defect:
+#### Step 1: Run In-Game Syntax Validation (or Auto-Fix)
+Execute the built-in validator to isolate the exact file, line, and column of the syntax defect (or use `--fix` to auto-migrate legacy `map:` keys and frame aliases):
 ```bash
 /cb validate
+/cb validate --fix
 ```
 
 #### Step 2: Interpret the Error Pointer
@@ -78,32 +79,21 @@ Once corrected, reload the engine without restarting the server:
 
 ### Remediation Workflow
 
-#### Step 1: Enable Write-Ahead Logging (WAL Mode)
-Write-Ahead Logging (WAL) is the industry standard for high-concurrency SQLite. It allows multiple simultaneous readers while a background thread writes, eliminating `SQLITE_BUSY` errors.
+#### Step 1: Verify SQLite Engine & Integrity
+CraftingBlueprints automatically configures SQLite with a single-connection HikariCP pool, `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, and `PRAGMA foreign_keys = ON`. Verify database health and integrity directly from in-game or console:
 
-Open `plugins/CraftingBlueprints/database.yml` and ensure WAL mode is configured:
-```yaml
-storage:
-  type: SQLITE
-  sqlite:
-    file: "craftingblueprints.db"
-    # Enable WAL mode and 5000 ms lock timeout
-    journal-mode: "WAL"
-    busy-timeout: 5000
-    synchronous: "NORMAL"
+```bash
+/cb db status
+/cb db validate
 ```
 
-#### Step 2: Manually Activate WAL Mode via SQLite CLI
-If running on an existing database, run the following PRAGMA command using any SQLite tool:
-```sql
-PRAGMA journal_mode = WAL;
-PRAGMA busy_timeout = 5000;
-PRAGMA synchronous = NORMAL;
+To create a safe live backup before troubleshooting further:
+```bash
+/cb db backup
 ```
-Verify the output returns `wal`.
 
-#### Step 3: Local NVMe Storage Verification
-Ensure `plugins/CraftingBlueprints/` is stored on a local high-speed SSD or NVMe drive. Never run SQLite across network file shares. For multi-server networks, switch to **MySQL**. See [Multi-Server MySQL Synchronization](../storage/mysql-network-sync.md).
+#### Step 2: Check External Locks & Storage Media
+Ensure `plugins/CraftingBlueprints/` resides on a local high-speed SSD or NVMe drive and that no external process (antivirus, raw `cp` backup script, or another server instance) holds a lock on `craftingblueprints.db`. Never run SQLite across network file shares (NFS/SMB). For multi-server networks, migrate to **MySQL** or **MariaDB** via `cb db migrate-storage mysql --confirm`. See [Multi-Server MySQL & MariaDB Synchronization](../storage/mysql-network-sync.md).
 
 ---
 
@@ -176,19 +166,20 @@ Inspect the owner of any workstation block:
 3. The chat displays the registered owner UUID and username.
 
 #### Step 2: Enable Hopper Rejection Guards
-Open `plugins/CraftingBlueprints/config.yml` and verify hopper anti-exploit rules:
+Open `plugins/CraftingBlueprints/config.yml` and verify hopper anti-exploit rules under `stations.smelting:`:
 
 ```yaml
-furnaces:
-  # Intercept hoppers inserting items into smelting stations
-  track-hopper-insertions: true
-
-  # If true, hoppers feeding restricted items into a furnace whose owner
-  # lacks the smelting blueprint are rejected and halted.
-  reject-locked-hopper-items: true
-
-  # Action when unowned furnace receives locked item: REJECT, DROP, or LOCK
-  unowned-furnace-action: "REJECT"
+stations:
+  smelting:
+    enabled: true
+    restrict-furnace: true
+    restrict-blast-furnace: true
+    restrict-smoker: true
+    restrict-campfire: true
+    # Track player ownership of hoppers feeding into furnaces.
+    # Unowned hoppers cannot smelt restricted recipes.
+    track-hoppers: true
+    fail-effect: true
 ```
 
 #### Step 3: Test Hopper Enforcement
@@ -217,8 +208,7 @@ furnaces:
 #### Step 1: Verify Master Map Settings
 Open `plugins/CraftingBlueprints/config.yml` and confirm map rendering is active:
 ```yaml
-extended:
-  images-on-maps: true
+images-on-maps: true
 ```
 
 #### Step 2: Verify Image Resolution & Color Space

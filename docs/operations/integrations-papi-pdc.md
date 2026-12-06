@@ -9,7 +9,7 @@ In modern Minecraft networks, CraftingBlueprints is designed to interoperate sea
 ```mermaid
 flowchart LR
     Model["<b>CraftingBlueprints Model</b><br/>ID, Target, Duration, Uses,<br/>Permanence, price, sell_price"]
-    PDC["<b>PDC Serialization</b><br/>Root Tag:<br/><code>craftment-blueprints:craftment-blueprints</code>"]
+    PDC["<b>PDC Serialization</b><br/>Root Tag:<br/><code>craftingblueprints:blueprint</code>"]
     subgraph Targets["Storage &amp; Runtime Entities"]
         direction TB
         Items["<b>In-Game Items</b><br/>Tradeable physical scrolls, bundles &amp; maps"]
@@ -68,11 +68,12 @@ Players purchase blueprints using the `/cb buy` command:
 
 1. Validates that `<blueprint_id>` exists in the blueprint registry.
 2. Reads `price`. If `price <= 0`, aborts: `<red>This blueprint is not available for purchase.</red>`.
-3. Checks if the player already owns the blueprint permanently. If so, aborts: `<red>You already own this blueprint permanently.</red>`.
-4. Validates that `economy.getBalance(player) >= price`. If insufficient, aborts with remaining balance feedback.
-5. Withdraws funds via `economy.withdrawPlayer(player, price)`.
-6. Fires `BlueprintBuyEvent` (see [Developer API](developer-api.md)).
-7. Unlocks knowledge or delivers physical item, plays sound `ENTITY_PLAYER_LEVELUP`, and sends confirmation.
+3. Verifies that the player's profile is fully loaded with no pending background tasks (if still loading on join, aborts cleanly without touching Vault economy or firing events).
+4. Checks if the player already owns the blueprint permanently. If so, aborts: `<red>You already own this blueprint permanently.</red>`.
+5. Validates that `economy.getBalance(player) >= price`. If insufficient, aborts with remaining balance feedback.
+6. Withdraws funds via `economy.withdrawPlayer(player, price)`.
+7. Fires `BlueprintBuyEvent` (see [Developer API](developer-api.md)).
+8. Unlocks knowledge or delivers physical item, plays sound `ENTITY_PLAYER_LEVELUP`, and sends confirmation.
 
 ---
 
@@ -201,24 +202,33 @@ External plugins can authenticate blueprints, inspect remaining durability, and 
 
 ### 1. Root Authentication Tag
 
-Every blueprint item carries the root identification tag:
+Every physical blueprint item carries the canonical root identification tag (with automatic read compatibility for legacy items):
 
-- **Namespace Key**: `craftingblueprints:craftingblueprints`
-- **Data Type**: `PersistentDataType.STRING` (JSON payload)
+- **Namespace Key**: `craftingblueprints:blueprint`
+- **Data Type**: `PersistentDataType.STRING` (Versioned JSON payload `v: 1`)
 - **Payload Structure**:
   ```json
   {
-    "type": 0,
+    "v": 1,
+    "type": "SINGLE",
     "id": "netherite_chestplate_blueprint",
     "uuid": "4f2a8931-18e3-4c59-b1d6-4e58b10e92fa",
-    "mapinfo": 128
+    "visual_key": "cb_map:single:netherite_chestplate_blueprint:perm:technical:bracket:smithing:perm",
+    "extra": {
+      "origin": "quest_reward"
+    }
   }
   ```
 
-    - `type`: Blueprint category integer (`0` = Single, `1` = Package, `2` = Mystery).
-    - `id`: Canonical blueprint identifier.
-    - `uuid`: Bound player UUID (or `null` if unbound tradeable scroll).
-    - `mapinfo`: Extended Edition map ID mapping.
+    - `v`: Payload schema version (`1`).
+    - `type`: Canonical item kind string (`"SINGLE"`, `"PACKAGE"`, `"MYSTERY"`, `"MENU_PROTECTED"`, `"ITEM_RAW_LORE"`, `"LOCKED_PREVIEW"`).
+    - `id`: Authoritative catalog blueprint identifier (physical items always reference catalog definitions rather than embedding inline recipe rules).
+    - `uuid`: Bound owner player UUID (omitted when unbound/tradeable).
+    - `visual_key`: Cross-server map re-linking key (omitted for non-map items).
+    - `extra`: Optional per-instance auxiliary metadata object (omitted when empty).
+
+!!! tip "Prefer the Public Java API in Plugins"
+    Third-party Java/Kotlin plugins should prefer `CraftingBlueprintsProvider.get().items().inspectItem(item)` instead of parsing raw PDC JSON strings directly. See the [Developer API Guide](developer-api.md).
 
 ---
 
@@ -246,7 +256,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 public class BlueprintAuthenticator {
-    private static final NamespacedKey TAG_ROOT = new NamespacedKey("craftingblueprints", "craftingblueprints");
+    private static final NamespacedKey TAG_ROOT = new NamespacedKey("craftingblueprints", "blueprint");
     private static final NamespacedKey TAG_PRICE = new NamespacedKey("craftingblueprints", "price");
     private static final NamespacedKey TAG_TIER = new NamespacedKey("craftingblueprints", "tier");
 
@@ -270,7 +280,7 @@ public class BlueprintAuthenticator {
 #### Skript Integration Example:
 ```applescript
 on rightclick holding paper:
-    set {_pdc} to tag "craftingblueprints:craftingblueprints" of nbt of player's tool
+    set {_pdc} to tag "craftingblueprints:blueprint" of nbt of player's tool
     if {_pdc} is set:
         set {_tier} to tag "craftingblueprints:tier" of nbt of player's tool
         set {_price} to tag "craftingblueprints:price" of nbt of player's tool

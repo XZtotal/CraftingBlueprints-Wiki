@@ -1,45 +1,23 @@
 # Developer API & Bukkit Lifecycle Events
 
-CraftingBlueprints provides a decoupled, lightweight public API artifact—**`crafting-blueprints-api`**—that allows third-party plugin developers to monitor player progression, hook into economy transactions, trigger quest milestones, and enforce custom gameplay rules.
+CraftingBlueprints provides a stable, pure-Java 17 public API artifact—**`crafting-blueprints-api`**—registered through Bukkit's `ServicesManager`. Third-party plugin developers can query player progression, grant or revoke blueprints safely across clusters, inspect and generate physical blueprint items, evaluate workstation restrictions, register custom SPI providers, and listen to strongly-typed Bukkit lifecycle events—with **zero Kotlin, JSON, or JDBC transitive dependencies**.
 
 ---
 
 ## Dependency Installation
 
-To compile against the CraftingBlueprints public event suite, add `crafting-blueprints-api` to your build tool.
-
-=== "Maven (`pom.xml`)"
-
-    ```xml
-    <repositories>
-        <!-- CraftingBlueprints Public Repository -->
-        <repository>
-            <id>xztotal-repo</id>
-            <url>https://repo.xztotal.me/releases</url>
-        </repository>
-    </repositories>
-
-    <dependencies>
-        <!-- CraftingBlueprints Public API -->
-        <dependency>
-            <groupId>me.xztotal.plugins</groupId>
-            <artifactId>crafting-blueprints-api</artifactId>
-            <version>2.0.0</version>
-            <scope>provided</scope>
-        </dependency>
-    </dependencies>
-    ```
+Declare CraftingBlueprints in your `plugin.yml` (`depend: [CraftingBlueprints]` or `softdepend: [CraftingBlueprints]`), and add `crafting-blueprints-api` as a `compileOnly` / `provided` dependency:
 
 === "Gradle Kotlin DSL (`build.gradle.kts`)"
 
     ```kotlin
     repositories {
         mavenCentral()
-        maven("https://repo.xztotal.me/releases")
+        maven("https://jitpack.io")
     }
 
     dependencies {
-        compileOnly("me.xztotal.plugins:crafting-blueprints-api:2.0.0")
+        compileOnly("me.xztotal.plugins:crafting-blueprints-api:<apiVersion>")
     }
     ```
 
@@ -48,185 +26,277 @@ To compile against the CraftingBlueprints public event suite, add `crafting-blue
     ```groovy
     repositories {
         mavenCentral()
-        maven { url 'https://repo.xztotal.me/releases' }
+        maven { url 'https://jitpack.io' }
     }
 
     dependencies {
-        compileOnly 'me.xztotal.plugins:crafting-blueprints-api:2.0.0'
+        compileOnly 'me.xztotal.plugins:crafting-blueprints-api:<apiVersion>'
     }
     ```
 
+=== "Maven (`pom.xml`)"
+
+    ```xml
+    <repositories>
+        <repository>
+            <id>jitpack.io</id>
+            <url>https://jitpack.io</url>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <dependency>
+            <groupId>me.xztotal.plugins</groupId>
+            <artifactId>crafting-blueprints-api</artifactId>
+            <version>${cb.api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+    ```
+
+!!! note "Zero Transitive Pollution & Reload Stability"
+    `crafting-blueprints-api` is compiled with a Java 17 bytecode target and declares `paper-api` as `compileOnly`, so it never forces a specific Paper version onto your plugin. The registered `CraftingBlueprintsApi` service instance stays valid across `/cb reload` without needing re-lookup.
+
 ---
 
-## Event Architecture & Lifecycle
+## Accessing the API (`CraftingBlueprintsProvider`)
 
-Every blueprint interaction fires synchronous, strongly-typed Bukkit events extending `org.bukkit.event.Event`:
+Retrieve the live `CraftingBlueprintsApi` instance via `CraftingBlueprintsProvider` (backed by Bukkit's `ServicesManager`):
+
+```java
+import me.xztotal.plugins.craftingblueprints.api.CraftingBlueprintsApi;
+import me.xztotal.plugins.craftingblueprints.api.CraftingBlueprintsProvider;
+
+if (CraftingBlueprintsProvider.isAvailable()) {
+    CraftingBlueprintsApi api = CraftingBlueprintsProvider.get();
+    // Or safely with Optional:
+    CraftingBlueprintsProvider.find().ifPresent(cb -> {
+        getLogger().info("Hooked into CraftingBlueprints API v" + cb.getApiVersion());
+    });
+}
+```
+
+### Public Sub-Services Overview
+
+`CraftingBlueprintsApi` exposes five decoupled domain services:
+
+| Accessor | Interface | Responsibility |
+| :--- | :--- | :--- |
+| `api.players()` | `PlayerBlueprintService` | Non-blocking O(1) cache reads, async read-only DB queries, and cluster-safe serialized mutations (grant/revoke/share). |
+| `api.catalog()` | `BlueprintCatalogService` | Read-only access to all loaded blueprint definitions (`SINGLE`, `PACKAGE`, `MYSTERY`) and default unlocked targets. |
+| `api.items()` | `BlueprintItemService` | Create physical blueprint `ItemStack`s, inspect item metadata, and resolve custom item identifiers. |
+| `api.stations()` | `StationRestrictionService` | Evaluate whether an item, recipe, or target key is restricted on a specific `CraftingStation`. |
+| `api.providers()` | `ProviderRegistry` | Register/unregister custom external `ItemIdentifierProvider` and `TeamHookProvider` implementations. |
+
+---
+
+## Public Domain Enums (`me.xztotal.plugins.craftingblueprints.api.model`)
+
+The API exposes pure-Java enums so your plugin never depends on magic integers:
+
+- **`BlueprintType`**: `CRAFT`, `ENCHANT`, `POTION`, `SMELT`, `STONECUT`, `ENCHANT_TABLE` (with `getId()` and `fromId(int)`).
+- **`CraftingStation`**: `ANY`, `CRAFTING`, `SMITHING`, `FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE`, `STONECUTTER`, `ANVIL`, `ENCHANT_TABLE`, `BREWING_STAND` (with `getBlueprintType()`, `getAliases()`, `fromString(String)`).
+- **`BlueprintDefinitionKind`**: `SINGLE`, `PACKAGE`, `MYSTERY`.
+- **`PhysicalItemKind`**: `SINGLE`, `PACKAGE`, `MYSTERY`, `MENU_PROTECTED`, `ITEM_RAW_LORE`, `LOCKED_PREVIEW` (with `isRedeemable()`, `isProtectedUiItem()`, `fromName(String)`).
+
+---
+
+## Sub-Service Quick Reference
+
+### 1. Player Progression (`PlayerBlueprintService`)
+
+Strictly separates **main-thread-safe O(1) cache reads** from **asynchronous `CompletableFuture` database operations**:
+
+- **Synchronous Cache Reads (Main-Thread Safe, Zero JDBC)**:
+  - `getProfileStatus(UUID)` → `ProfileLoadStatus` (`LOADED_OWNER`, `READ_ONLY_CACHED`, `LOADING`, `NOT_FOUND`, `NOT_LOADED`)
+  - `getCachedProfile(UUID)` / `getCachedProfile(UUID, boolean preloadAsync)`
+  - `hasBlueprintCached(UUID, BlueprintType, String blueprintKey, boolean includeSharedAndGroups)`
+  - `getBlueprintGrantCached(UUID, BlueprintType, String blueprintKey)`
+  - `getUnlockedBlueprintsCached(UUID)` / `getUnlockedBlueprintsCached(UUID, BlueprintType)`
+- **Asynchronous Read-Only Queries (Never Steals Cluster Locks)**:
+  - `loadProfileAsync(UUID)` → `CompletableFuture<Optional<PlayerBlueprintProfile>>`
+  - `hasBlueprintAsync(UUID, BlueprintType, String blueprintKey, boolean includeSharedAndGroups)`
+  - `getBlueprintGrantAsync(UUID, BlueprintType, String blueprintKey)`
+- **Cluster-Safe Serialized Mutations**:
+  - `grantBlueprint(UUID, BlueprintGrantRequest)` → `CompletableFuture<BlueprintMutationResult>`
+  - `grantBlueprints(UUID, List<BlueprintGrantRequest>)`
+  - `grantDefinedBlueprint(UUID, String definitionId, UnlockSource)`
+  - `revokeBlueprint(UUID, BlueprintType, String blueprintKey)`
+  - `revokeBlueprints(UUID, Collection<String> blueprintKeys)`
+  - `setTeamSharingEnabled(UUID, boolean enabled)`
+
+### 2. Catalog, Items & Stations
+
+- **`BlueprintCatalogService`**: `getDefinition(id)`, `getDefinitions()`, `getDefinitions(BlueprintDefinitionKind)`, `isTargetRegistered(targetKey)`, `getDefaultUnlockedTargets()`.
+- **`BlueprintItemService`**: `createBlueprintItem(definitionId [, ownerUuid])`, `isBlueprintItem(item)`, `inspectItem(item)` → `Optional<PhysicalBlueprintInfo>`, `resolveItemIdentifier(item)`, `resolveIdentifierCandidates(item, recipe)`.
+- **`StationRestrictionService`**: `isBlueprintRequired(targetKey, BlueprintType|CraftingStation)`, `findBindingRequirement(resultItem, recipe, CraftingStation)`, `evaluate(resultItem, recipe, CraftingStation)`.
+
+### 3. Custom External SPI Providers (`ProviderRegistry`)
+
+Third-party plugins can plug into CraftingBlueprints' custom item matcher or team sharing engine. External providers survive `/cb reload` automatically and are cleaned up on `PluginDisableEvent`:
+
+```java
+CraftingBlueprintsApi api = CraftingBlueprintsProvider.get();
+
+// Register a custom ItemIdentifierProvider (me.xztotal.plugins.craftingblueprints.api.item.ItemIdentifierProvider)
+api.providers().registerItemIdentifierProvider(myPlugin, customItemProvider);
+
+// Register a custom TeamHookProvider (me.xztotal.plugins.craftingblueprints.api.team.TeamHookProvider)
+api.providers().registerTeamHookProvider(myPlugin, customClanProvider);
+```
+
+#### `ItemIdentifierProvider` Contract
+```java
+package me.xztotal.plugins.craftingblueprints.api.item;
+
+public interface ItemIdentifierProvider {
+    String getKey();
+    int getPriority();
+    boolean isAvailable();
+    @Nullable String identify(@NotNull ItemStack item);
+    default @NotNull List<String> identifyAll(@NotNull ItemStack item) { ... }
+    default @Nullable String identifyRecipe(@Nullable Recipe recipe) { return null; }
+}
+```
+
+#### `TeamHookProvider` Contract
+```java
+package me.xztotal.plugins.craftingblueprints.api.team;
+
+public interface TeamHookProvider {
+    String getIdentifier();
+    boolean isAvailable();
+    Set<UUID> getTeammates(UUID playerUuid);
+    @Nullable String getTeamId(UUID playerUuid);
+}
+```
+
+---
+
+## Bukkit Lifecycle Events
+
+All events reside in package `me.xztotal.plugins.craftingblueprints.api.event` and extend `org.bukkit.event.Event`:
 
 ```mermaid
 flowchart TD
     Event["<b>org.bukkit.event.Event</b>"]
     Unlock["<b>BlueprintUnlockEvent</b> (Cancellable)"]
     Use["<b>BlueprintUseEvent</b> (Cancellable)"]
+    Revoke["<b>BlueprintRevokeEvent</b> (Cancellable)"]
     Buy["<b>BlueprintBuyEvent</b> (Cancellable)"]
     Sell["<b>BlueprintSellEvent</b> (Cancellable)"]
     Shared["<b>BlueprintSharedAccessEvent</b> (Cancellable)"]
+    Denied["<b>BlueprintCraftDeniedEvent</b> (Non-cancellable)"]
     Expire["<b>BlueprintExpireEvent</b> (Non-cancellable)"]
 
     Event --> Unlock
     Event --> Use
+    Event --> Revoke
     Event --> Buy
     Event --> Sell
     Event --> Shared
+    Event --> Denied
     Event --> Expire
 ```
 
----
+### 1. `BlueprintUnlockEvent` *(Cancellable)*
+Fired immediately before a player learns a blueprint. If cancelled, the blueprint is not learned and any redeemed physical item is preserved.
 
-### 1. `BlueprintUnlockEvent`
-
-Fired immediately before a player learns a blueprint (permanently or temporally) and stores it in their active profile.
-
-- **Class**: `me.xztotal.plugins.craftingblueprints.api.event.BlueprintUnlockEvent`
-- **Interfaces**: `org.bukkit.event.Cancellable`
-- **Thread**: Primary Server Thread (`Bukkit.isPrimaryThread()`)
-
-| Method / Field | Return Type | Description |
+| Method | Return Type | Description |
 | :--- | :---: | :--- |
 | `getPlayer()` | `Player` | The player acquiring the blueprint knowledge. |
-| `getBlueprintId()` | `String` | The unique identifier of the blueprint being unlocked. |
-| `getBlueprintType()` | `int` | Blueprint station type (`0` = Craft, `1` = Enchant, `2` = Potion). |
-| `isPermanent()` | `boolean` | `true` if unlocked indefinitely; `false` if limited by timer. |
+| `getBlueprintId()` | `String` | Target blueprint identifier being unlocked. |
+| `getType()` | `BlueprintType` | Strongly-typed blueprint category (`getBlueprintType()` also available). |
+| `getStation()` | `CraftingStation` | Bound workstation constraint (`ANY` if universal). |
+| `isPermanent()` | `boolean` | `true` if unlocked permanently; `false` if finite/timed. |
 | `getUses()` | `int` | Configured craft usages granted (`0` if unlimited). |
-| `getDurationMs()` | `long` | Temporal duration granted in milliseconds (`0` if permanent). |
-| `getSource()` | `UnlockSource` | The acquisition channel: `COMMAND`, `PHYSICAL_ITEM`, `VAULT_PURCHASE`, or `SYNC`. |
-| `isCancelled()` / `setCancelled(boolean)` | `boolean` | If set to `true`, the blueprint is **not** learned, and any physical voucher item is preserved in the player's inventory. |
+| `getDurationMs()` | `long` | Temporal duration granted in milliseconds (`0` if none). |
+| `getSource()` | `UnlockSource` | Acquisition channel (`COMMAND`, `PHYSICAL_ITEM`, `VAULT_PURCHASE`, `SYNC`, `API`). |
+| `getSourceItem()` | `@Nullable ItemStack` | Defensive copy of the redeemed physical item when `PHYSICAL_ITEM`. |
+| `getPhysicalItemId()` | `@Nullable String` | Catalog blueprint item ID when unlocked from an item, purchase, or defined grant. |
 
----
+### 2. `BlueprintUseEvent` *(Cancellable)*
+Fired right before deducting uses during crafting, smithing, smelting, stonecutting, enchanting, or brewing. If cancelled, the action aborts and uses are preserved.
 
-### 2. `BlueprintUseEvent`
-
-Fired at the exact moment a player uses an unlocked blueprint during workbench crafting, furnace smelting, anvil combination, brewing, or stonecutting, right before a usage count is deducted.
-
-- **Class**: `me.xztotal.plugins.craftingblueprints.api.event.BlueprintUseEvent`
-- **Interfaces**: `org.bukkit.event.Cancellable`
-- **Thread**: Primary Server Thread (`Bukkit.isPrimaryThread()`)
-
-| Method / Field | Return Type | Description |
+| Method | Return Type | Description |
 | :--- | :---: | :--- |
 | `getPlayer()` | `Player` | The player operating the workstation. |
-| `getBlueprintId()` | `String` | The blueprint identifier authorizing the craft. |
-| `getBlueprintType()` | `int` | Workstation type (`0` = Craft, `1` = Enchant, `2` = Potion, `3` = Smelt, `4` = Stonecut). |
-| `getUsesDeducted()` | `int` | Number of uses about to be subtracted (typically `1`, or higher during shift-crafting). |
-| `getRemainingUses()` | `int` | Usages remaining in the player's profile after this deduction. |
-| `isCancelled()` / `setCancelled(boolean)` | `boolean` | If set to `true`, the crafting action is aborted, items remain in the matrix, and usages are preserved. |
+| `getBlueprintId()` | `String` | Blueprint identifier authorizing the craft. |
+| `getType()` | `BlueprintType` | Blueprint category. |
+| `getStation()` | `CraftingStation` | Active workstation where the craft occurred. |
+| `getUsesDeducted()` | `int` | Number of uses about to be subtracted (typically `1`, or more on shift-craft). |
+| `getRemainingUses()` | `int` | Remaining uses after deduction. |
+| `isPermanent()` | `boolean` | Whether the blueprint is permanently unlocked. |
+| `getExpiresAtMillis()` | `long` | Expiration epoch timestamp in milliseconds (`0` if none). |
 
----
+### 3. `BlueprintRevokeEvent` *(Cancellable)*
+Fired immediately before revoking a blueprint from a player profile via `/cb remove` or `PlayerBlueprintService.revoke*`.
 
-### 3. `BlueprintExpireEvent`
-
-Fired when a temporal blueprint's expiration timestamp is reached and the blueprint is evicted from the player's account profile.
-
-- **Class**: `me.xztotal.plugins.craftingblueprints.api.event.BlueprintExpireEvent`
-- **Interfaces**: Non-cancellable
-- **Thread**: Primary Server Thread or Asynchronous Task (when evicted during offline cleanup)
-
-| Method / Field | Return Type | Description |
+| Method | Return Type | Description |
 | :--- | :---: | :--- |
-| `getPlayerUuid()` | `UUID` | The unique UUID of the player whose blueprint expired. |
-| `getBlueprintId()` | `String` | The unique identifier of the expired blueprint. |
-| `getBlueprintType()` | `int` | Blueprint category (`0` = Craft, `1` = Enchant, `2` = Potion). |
+| `getPlayerUuid()` | `UUID` | Target player UUID. |
+| `getPlayer()` | `@Nullable Player` | Live player reference if online on this node. |
+| `getBlueprintId()` | `String` | Target blueprint identifier being revoked. |
+| `getType()` | `BlueprintType` | Blueprint category. |
+| `getSource()` | `RevokeSource` | Origin of revocation (`COMMAND` or `API`). |
 
----
+### 4. `BlueprintCraftDeniedEvent` *(Non-cancellable)*
+Fired when a human player's craft/enchant attempt is denied (never fired on `Prepare*` previews, hoppers, or automated Crafters, with zero overhead when no listeners are registered).
 
-### 4. `BlueprintBuyEvent`
-
-Fired inside `EconomyTransactionService` when a player issues `/cb buy <id>`, immediately before Vault funds are withdrawn.
-
-- **Class**: `me.xztotal.plugins.craftingblueprints.api.event.BlueprintBuyEvent`
-- **Interfaces**: `org.bukkit.event.Cancellable`
-- **Thread**: Primary Server Thread (`Bukkit.isPrimaryThread()`)
-
-| Method / Field | Return Type | Description |
+| Method | Return Type | Description |
 | :--- | :---: | :--- |
-| `getPlayer()` | `Player` | The player purchasing the blueprint. |
-| `getBlueprintId()` | `String` | The blueprint being purchased. |
-| `getPrice()` | `double` | The Vault currency amount about to be deducted. |
-| `isPhysicalItem()` | `boolean` | `true` if purchasing via `/cb buy <id> --item`; `false` if direct knowledge. |
-| `isCancelled()` / `setCancelled(boolean)` | `boolean` | If set to `true`, the purchase is rejected with zero financial penalty. |
+| `getPlayer()` | `Player` | The player whose action was denied. |
+| `getBlueprintId()` | `String` | Required blueprint identifier that was missing or exhausted. |
+| `getType()` | `BlueprintType` | Blueprint category. |
+| `getStation()` | `CraftingStation` | Workstation where the denial occurred. |
+| `getReason()` | `DenialReason` | `MISSING_BLUEPRINT`, `INSUFFICIENT_USES`, `PROFILE_LOADING`, or `USE_CANCELLED`. |
+| `getResultItem()` | `@Nullable ItemStack` | Resulting item stack that was blocked, if applicable. |
 
----
+### 5. `BlueprintExpireEvent` *(Non-cancellable)*
+Fired when a temporal blueprint expires and is evicted from a player's profile (may run async during offline cleanup).
+- Fields: `getPlayerUuid()`, `getBlueprintId()`, `getType()`.
 
-### 5. `BlueprintSellEvent`
+### 6. `BlueprintBuyEvent` *(Cancellable)*
+Fired during `/cb buy <id>` before withdrawing Vault currency.
+- Fields: `getPlayer()`, `getBlueprintId()`, `getPrice()`, `isPhysicalItem()`, `getItemKind()` (`@Nullable BlueprintDefinitionKind`).
 
-Fired inside `SellSubCommand` when a player issues `/cb sell`, immediately before the held physical blueprint item is consumed and currency is deposited.
+### 7. `BlueprintSellEvent` *(Cancellable)*
+Fired during `/cb sell` before consuming the held item and depositing Vault currency.
+- Fields: `getPlayer()`, `getBlueprintId()`, `getSellPrice()`, `getItem()`, `getItemKind()` (`@Nullable BlueprintDefinitionKind`).
 
-- **Class**: `me.xztotal.plugins.craftingblueprints.api.event.BlueprintSellEvent`
-- **Interfaces**: `org.bukkit.event.Cancellable`
-- **Thread**: Primary Server Thread (`Bukkit.isPrimaryThread()`)
-
-| Method / Field | Return Type | Description |
-| :--- | :---: | :--- |
-| `getPlayer()` | `Player` | The player liquidating the blueprint. |
-| `getBlueprintId()` | `String` | The blueprint identifier on the physical scroll. |
-| `getSellPrice()` | `double` | The Vault currency amount about to be deposited. |
-| `getItem()` | `ItemStack` | The exact physical item held in the player's main hand. |
-| `isCancelled()` / `setCancelled(boolean)` | `boolean` | If set to `true`, the sale is rejected, and the physical item is kept. |
-
----
-
-### 6. `BlueprintSharedAccessEvent`
-
-Fired when a player accesses a shared blueprint belonging to a teammate or claim owner during crafting, smelting, or brewing.
-
-- **Class**: `me.xztotal.plugins.craftingblueprints.api.event.BlueprintSharedAccessEvent`
-- **Interfaces**: `org.bukkit.event.Cancellable`
-- **Thread**: Primary Server Thread (`Bukkit.isPrimaryThread()`)
-
-| Method / Field | Return Type | Description |
-| :--- | :---: | :--- |
-| `getCrafter()` | `Player` | The player performing the craft using shared knowledge. |
-| `getOwnerUuid()` | `UUID` | The UUID of the teammate or claim owner who owns the blueprint. |
-| `getBlueprintId()` | `String` | The unique identifier of the shared blueprint being used. |
-| `getBlueprintType()` | `int` | Blueprint station type (`0` = Craft, `1` = Enchant, `2` = Potion, `3` = Smelt, `4` = Stonecut). |
-| `isCancelled()` / `setCancelled(boolean)` | `boolean` | If set to `true`, access to the shared blueprint is blocked for this craft. |
-
----
-
-### 7. Custom Team Hook Interface (`TeamHookProvider`)
-
-Developers creating bespoke guild, faction, or clan management plugins can register custom team hook providers:
-
-- **Interface**: `me.xztotal.plugins.craftingblueprints.api.team.TeamHookProvider`
-
-```java
-package me.xztotal.plugins.craftingblueprints.api.team;
-
-import java.util.Set;
-import java.util.UUID;
-
-public interface TeamHookProvider {
-    String getIdentifier();
-    boolean isAvailable();
-    Set<UUID> getTeammates(UUID playerUuid);
-    String getTeamId(UUID playerUuid);
-}
-```
-
-* **`getIdentifier()`**: Returns the provider key (e.g., `"factions"`, `"custom_clans"`).
-* **`getTeammates(UUID)`**: Returns the set of teammate UUIDs excluding the player.
-* **`getTeamId(UUID)`**: Returns the unique team/guild identifier string, or `null` if unteamed.
+### 8. `BlueprintSharedAccessEvent` *(Cancellable)*
+Fired when a player crafts using a teammate's or claim owner's shared blueprint.
+- Fields: `getCrafter()`, `getOwnerUuid()`, `getBlueprintId()`, `getType()`, `getStation()`.
 
 ---
 
 ## Copy-Paste Integration Examples
 
-### Example 1: Quest Stage Progression (Java)
-
-This production listener hooks into `BlueprintUnlockEvent`. When a player redeems an ancient blueprint scroll (e.g. `smp_netherite_chestplate`), the quest system advances their quest objective and awards extra XP.
+### Example 1: Granting a Defined Blueprint via API (Java)
 
 ```java
-package com.example.serverquests.listeners;
+import me.xztotal.plugins.craftingblueprints.api.CraftingBlueprintsApi;
+import me.xztotal.plugins.craftingblueprints.api.CraftingBlueprintsProvider;
+import me.xztotal.plugins.craftingblueprints.api.event.UnlockSource;
+import org.bukkit.entity.Player;
 
+public void rewardQuestBlueprint(Player player, String blueprintDefinitionId) {
+    CraftingBlueprintsProvider.find().ifPresent(api ->
+        api.players()
+            .grantDefinedBlueprint(player.getUniqueId(), blueprintDefinitionId, UnlockSource.API)
+            .thenAccept(result -> {
+                if (result.isSuccess()) {
+                    player.sendMessage("§aQuest Reward: Blueprint unlocked!");
+                }
+            })
+    );
+}
+```
+
+### Example 2: Listening to `BlueprintUnlockEvent` & `BlueprintCraftDeniedEvent` (Java)
+
+```java
+import me.xztotal.plugins.craftingblueprints.api.event.BlueprintCraftDeniedEvent;
 import me.xztotal.plugins.craftingblueprints.api.event.BlueprintUnlockEvent;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -239,16 +309,17 @@ public class QuestProgressionListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlueprintUnlock(BlueprintUnlockEvent event) {
         Player player = event.getPlayer();
-        String blueprintId = event.getBlueprintId();
-
-        // Check if the unlocked blueprint matches the master quest goal
-        if ("smp_netherite_chestplate".equalsIgnoreCase(blueprintId)) {
-            player.sendMessage("§6[Quest] §aMastery Achieved: You have learned the secrets of Netherite forging!");
+        if ("smp_netherite_chestplate".equalsIgnoreCase(event.getBlueprintId())) {
+            player.sendMessage("§6[Quest] §aMastery Achieved: Netherite forging unlocked!");
             player.giveExp(500);
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
+        }
+    }
 
-            // Notify custom quest database or progression system
-            // QuestManager.completeStage(player.getUniqueId(), "forge_mastery_stage_1");
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onCraftDenied(BlueprintCraftDeniedEvent event) {
+        if (event.getReason() == BlueprintCraftDeniedEvent.DenialReason.MISSING_BLUEPRINT) {
+            event.getPlayer().sendMessage("§eTip: Complete the Blacksmith quest to unlock " + event.getBlueprintId());
         }
     }
 }
@@ -256,53 +327,11 @@ public class QuestProgressionListener implements Listener {
 
 ---
 
-### Example 2: High-Tier Purchase Staff Alerts (Kotlin)
+## Thread-Safety, Cluster & Error Handling Contracts
 
-This listener monitors `BlueprintBuyEvent`. If a player purchases an expensive end-game blueprint exceeding \$10,000, it notifies online staff members and logs the transaction.
-
-```kotlin
-package com.example.audit.listeners
-
-import me.xztotal.plugins.craftingblueprints.api.event.BlueprintBuyEvent
-import org.bukkit.Bukkit
-import org.bukkit.event.EventHandler
-import org.bukkit.event.EventPriority
-import org.bukkit.event.Listener
-
-class EconomyAuditListener : Listener {
-
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    fun onBlueprintBuy(event: BlueprintBuyEvent) {
-        val player = event.player
-        val price = event.price
-        val blueprintId = event.blueprintId
-
-        // Flag end-game economy purchases for staff auditing
-        if (price >= 10_000.0) {
-            val alert = "§e[Audit] §fPlayer §b${player.name} §fpurchased tier blueprint §6$blueprintId §ffor §a\$$price"
-            
-            // Broadcast to staff with permission
-            Bukkit.getOnlinePlayers()
-                .filter { it.hasPermission("server.staff.alerts") }
-                .forEach { it.sendMessage(alert) }
-
-            Bukkit.getLogger().info("[StaffAudit] $alert")
-        }
-    }
-}
-```
-
----
-
-## Architectural Invariants & Thread Safety
-
-To guarantee that third-party listeners never stall server performance or cause database race conditions, CraftingBlueprints enforces three strict architectural invariants:
-
-1. **Primary Server Thread Dispatch Contract**:
-   All cancellable player events (`BlueprintUnlockEvent`, `BlueprintUseEvent`, `BlueprintBuyEvent`, `BlueprintSellEvent`) are dispatched strictly on the primary server thread (`Bukkit.isPrimaryThread()`). Third-party listeners can safely manipulate inventories, play sounds, or interact with Bukkit APIs without scheduling sync tasks.
-
-2. **Alien Method Call & Deadlock Prevention**:
-   Neither `BlueprintUnlockEvent` nor `BlueprintUseEvent` is ever fired while holding internal database locks (`user.lock`). Event pre-validation and cancellation checks execute **before** acquiring domain locks, preventing thread stalls and lock-order inversion deadlocks.
-
-3. **Atomic Batch Unlock Operations**:
-   When a player opens a blueprint pack (`PackageItem`), the engine evaluates `BlueprintUnlockEvent` for every recipe in the package **before** committing any state changes. If a third-party listener cancels even one recipe in the package, the entire package redemption is aborted cleanly with zero partial knowledge applied or item duplication.
+1. **Never Block the Primary Thread**: Synchronous cache queries (`*Cached`) execute in `O(1)` time without JDBC I/O. Never call `.join()` or `.get()` on async `CompletableFuture`s from `Bukkit.isPrimaryThread()`.
+2. **Cluster Lock Safety**: Read-only async queries (`loadProfileAsync`, `hasBlueprintAsync`) never steal active player reservations from another network server. Mutations automatically coordinate across cluster nodes and release temporary reservations immediately after completing.
+3. **Structured Error Model**:
+   - Expected domain outcomes (`PLAYER_NOT_FOUND`, `NO_BENEFIT`, `CANCELLED_BY_EVENT`, `UNKNOWN_BLUEPRINT`, `QUEUE_FULL`, `LOCK_TIMEOUT`) complete normally with a `BlueprintMutationResult`.
+   - Infrastructure errors complete exceptionally with `BlueprintApiException`.
+4. **Deadlock-Free Atomic Events**: Cancellable events always fire on the primary server thread outside internal player locks, and package unlocks validate every contained blueprint before committing so a single cancellation aborts atomically with zero partial state.

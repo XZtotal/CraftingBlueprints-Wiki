@@ -63,6 +63,9 @@ singles:
       - "<gray>Unlocks refining of raw mythril into pure ingots.</gray>"
 ```
 
+!!! note "Strict Cross-Station Isolation"
+    When a blueprint specifies a dedicated station (e.g., `station: BLAST_FURNACE`), the unlocked key is automatically namespaced to that station (`blast_furnace:<item>`). It will **only** authorize smelting inside a Blast Furnace and will never collide with or accidentally unlock crafting in a standard Furnace, Smoker, or Campfire. Blueprints with `station: ANY` remain universal across all matching stations.
+
 ---
 
 ## Persistent Tile Ownership Model

@@ -93,12 +93,16 @@ sequenceDiagram
     W->>Disk: Compare remote hashes against local disk
     Disk-->>W: Partition into D_add, D_mod, D_del
 
-    Note over W,DB: Phase 3: Targeted Delta Fetch & Sync
-    W->>DB: Batch SELECT file_content WHERE file_path IN (...)
+    Note over W,DB: Phase 3: Targeted Delta Fetch & Sync (Chunked Batches)
+    W->>DB: Chunked Batch SELECT (<=50 files / <=8MB per chunk)
     DB-->>W: Binary file contents (BLOBs)
     W->>Disk: Atomically write new & modified assets
     W->>Disk: Prune obsolete files (D_del)
 ```
+
+!!! note "Single-File Hot-Reload Sync & Uninitialized Pruning Guard"
+    * **Instant Single-File Watch**: When `file-management.auto-reload.enabled` is active on the Master node, saving a single YAML file in `blueprints/` uploads only that file to `cb_cluster_files` and emits a sync signal automatically.
+    * **Uninitialized Cluster Safety Guard**: If a Worker boots while `cb_cluster_files` is completely empty and no Master has published an initial snapshot yet, automatic local pruning (`prune-deleted: true`) is safely skipped with a warning so local Worker assets are never accidentally wiped.
 
 ### Atomic Disk Replacement (`writeAtomic`)
 
@@ -138,10 +142,11 @@ To prevent malicious or malformed database records from executing Arbitrary File
 
 Any path failing these checks is immediately blocked with a security console alert, and the download is discarded.
 
-### 2. MySQL Packet Overflow Defense
-MySQL servers enforce a `max_allowed_packet` size (commonly 16MB or 64MB).
+### 2. MySQL / MariaDB Packet Overflow Defense
+MySQL and MariaDB servers enforce a `max_allowed_packet` size (commonly 16MB on shared hosts).
 
-* Files exceeding `cluster-file-sync.max-file-size-mb` are rejected before upload.
+* Files exceeding `cluster-file-sync.max-file-size-mb` (default: `10` MB, leaving safe headroom for SQL framing under 16MB limits) are rejected before upload.
+* Worker downloads automatically split large deltas into bounded chunks (at most 50 files and 8 MB per query).
 * Text-based files (YAML, JSON, TXT) larger than 2 KB are transparently compressed using **GZIP**, reducing packet size by up to 85%.
 
 ### 3. SHA-256 Cryptographic Verification
@@ -178,8 +183,8 @@ cluster-file-sync:
   # Safe fail-safe: Never prunes files matching protected patterns or outside tracked roots.
   prune-deleted: true
 
-  # Maximum allowed single file size in megabytes (MB) to prevent database packet overflow.
-  max-file-size-mb: 16
+  # Maximum allowed single file size in megabytes (MB) (default: 10, safe under 16MB max_allowed_packet)
+  max-file-size-mb: 10
 
   # Transparently GZIP-compress text-based files (YAML, JSON, TXT) before database persistence.
   # Images (PNG, JPG) are already compressed and will skip GZIP automatically.

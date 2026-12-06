@@ -38,44 +38,39 @@ flowchart TD
 
 ---
 
-## Step 1: Configure Shared MySQL Connection (`database.yml`)
+## Step 1: Configure Shared MySQL / MariaDB Connection (`config.yml`)
 
-On **all three servers**, edit `plugins/CraftingBlueprints/database.yml` to point to the shared MySQL database.
+On **all three servers**, edit `plugins/CraftingBlueprints/config.yml` to point to the shared MySQL or MariaDB database:
 
 ```yaml
 # ============================================================
 #                 DATABASE STORAGE CONFIGURATION
 # ============================================================
-storage:
-  # Supported types: SQLITE, MYSQL
-  type: MYSQL
+# Supported engines: sqlite, mysql, mariadb
+database-type: mysql            # Use "mariadb" for native MariaDB Connector/J
+database-name: "network_blueprints"
+database-table-prefix: "cb_"    # Must match across all nodes in the cluster
+database-host: "10.0.0.5"
+database-port: 3306
+database-user: "crafting_user"
+database-password: "SecureProductionPassword123!"
+database-use-ssl: false
+database-properties: {}
 
-  mysql:
-    host: "10.0.0.5"
-    port: 3306
-    database: "network_blueprints"
-    username: "crafting_user"
-    password: "SecureProductionPassword123!"
+# HikariCP connection pool tuning
+database-pool:
+  maximum-pool-size: 10
+  minimum-idle: 2
+  connection-timeout-ms: 30000
+  idle-timeout-ms: 600000
+  max-lifetime-ms: 1800000
 
-    # Connection pool tuning via HikariCP
-    pool:
-      pool-name: "CraftingBlueprints-Hikari"
-      maximum-pool-size: 10
-      minimum-idle: 2
-      connection-timeout: 5000       # 5 seconds
-      idle-timeout: 600000           # 10 minutes
-      max-lifetime: 1800000          # 30 minutes
-
-    # SSL & Character Encoding settings
-    properties:
-      useSSL: false
-      allowPublicKeyRetrieval: true
-      serverTimezone: "UTC"
-      characterEncoding: "utf8mb4"
+# Distributed migration lock wait timeout on cluster startup (seconds)
+database-migration-lock-timeout-seconds: 120
 ```
 
 !!! important
-    Ensure all three servers specify identical `database:` names and credentials so they share the `cb_player_data`, `cb_cluster_files`, and `cb_sync_signals` tables.
+    Ensure all three servers specify identical `database-name` and `database-table-prefix` values so they share the `cb_player_data`, `cb_items`, `cb_cluster_files`, and `cb_sync_signals` tables. If migrating an existing standalone SQLite server into your new cluster, run `cb db migrate-storage mysql --confirm` from the console before switching `database-type`.
 
 ---
 

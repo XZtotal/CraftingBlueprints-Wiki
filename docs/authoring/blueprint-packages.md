@@ -1,6 +1,9 @@
 # Blueprint Packs & Packages
 
-Blueprint packages (`packages:`, domain type 1 / `PACKAGE_TYPE`) group multiple blueprints into a single bundled item. When a player right-clicks the package in hand, all contained blueprints are unlocked simultaneously.
+Blueprint packages (`packages:`, type `PACKAGE`) group multiple blueprint unlocks into a single bundled item. When a player right-clicks the package in hand, all contained blueprints are unlocked simultaneously.
+
+!!! note "Flat Unlock Bundle Invariant"
+    A package strictly bundles **single blueprint unlocks** (either referenced by `id:` or declared inline). Packages intentionally cannot nest other `packages:` or `mysteries:` because redeeming a package directly teaches every contained recipe rather than granting nested items. To roll between packages or nested scrolls, use [Mystery Scrolls](mystery-scrolls.md).
 
 Packages are ideal for progression milestones, class gear kits (such as a full Netherite Armor Set or Starter Miner Kit), quest milestone rewards, and seasonal donation store bundles.
 
@@ -79,7 +82,7 @@ blueprints:
   - diamond_pickaxe_permit
 ```
 
-- **Reusability**: Changes to the referenced single blueprint (such as adjusting its name, lore, or durability) automatically propagate to every package containing it.
+- **YAML-Time Reusability**: Using `id:` resolves the referenced single blueprint at YAML load time and writes a fresh, self-contained snapshot to the database. Updating the referenced YAML blueprint and running `/cb reload` automatically updates every YAML package that references it without creating fragile cross-item database links.
 - **Deduplication**: If a player already unlocked one of the referenced blueprints individually, unlocking the package grants only the remaining missing schematics (or adds usage charges if usage-limited).
 
 ### Option 2: Inline Blueprint Definition
@@ -161,6 +164,6 @@ Steve receives the physical `Master Blacksmith Equipment Pack` item in his inven
 
 1. **Hand Interaction**: Steve holds the package in his main hand and right-clicks.
 2. **Consumption**: The package item is safely decremented by 1 from his inventory stack.
-3. **Atomic Unlock**: All bundled blueprints are simultaneously written to Steve's profile in `PlayerDB`.
+3. **Atomic Unlock**: All bundled blueprints are simultaneously saved to Steve's player progression profile.
 4. **Packet Updates**: Recipe book synchronization packets are dispatched for all unlocked items.
 5. **Feedback**: Steve hears an anvil chime and sees glowing gold particles celebrating the unlock.

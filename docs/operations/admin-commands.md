@@ -12,8 +12,9 @@ All administrative commands require elevated operator status or explicit permiss
 | :--- | :--- | :--- | :---: | :--- |
 | **`/cb give`** | `<player> <id> [amount]` | `craftingblueprints.give` | `op` | Spawns physical blueprint items with strict input sanitization and anti-loss inventory drop protection. |
 | **`/cb reload`** | `[target]` | `craftingblueprints.reload` | `false` | Performs targeted hot-reloading across blueprints, configurations, translations, images, or loot tables. |
-| **`/cb validate`** | None | `craftingblueprints.admin` | `op` | Executes dry-run linting across all YAML files in `blueprints/` and `configs/` without altering the database. |
-| **`/cb status`** | None | `craftingblueprints.status` | `op` | Displays the cluster node health dashboard, database ping latency, memory buffers, and sync conflicts. |
+| **`/cb validate`** | `[--fix]` | `craftingblueprints.admin` | `op` | Executes dry-run linting across all YAML files in `blueprints/` and `configs/`. With `--fix`, safely auto-migrates legacy map visual keys & frame aliases with backups in `backups/blueprints/`. |
+| **`/cb status`** | None | `craftingblueprints.status` | `op` | Displays the node health dashboard, database schema & `config-version`, table prefix, ping latency, memory buffers, and cluster sync state. |
+| **`/cb db`** | `<status\|history\|validate\|backup\|migrate-storage>` | `craftingblueprints.admin.db` | `op` | Inspects database schema state/history, validates checksums & integrity, triggers manual SQLite `VACUUM INTO` backups, and migrates storage between SQLite and MySQL/MariaDB (`migrate-storage` is console-only). |
 | **`/cb generate`** | `<source> [flags]` | `craftingblueprints.admin.generate` | `op` | Scans server recipes or external plugins (ItemsAdder, Nexo, Oraxen) and auto-scaffolds valid YAML blueprints. |
 | **`/cb preset`** | `<subcommand> [flags]` | `craftingblueprints.admin.preset` | `op` | Deploys (`apply`), uninstalls (`remove`), lists, exports, or downloads 1-click progression presets. |
 | **`/cb item list`** | None | `craftingblueprints.item.list` | `false` | Opens the paginated administrative catalog displaying all registered blueprints and immutability badges. |
@@ -79,12 +80,16 @@ Reloads specific subsystems of the plugin in real time without requiring a serve
 
 ---
 
-### 3. Dry-Run Configuration Linting (`/cb validate`)
+### 3. Dry-Run Configuration Linting & Auto-Fix (`/cb validate [--fix]`)
 
 Performs an in-memory compilation and dry-run syntax audit of every file inside `plugins/CraftingBlueprints/blueprints/` and `plugins/CraftingBlueprints/configs/`.
 
 ```bash
+# Dry-run validation (read-only):
 /cb validate
+
+# Automatically migrate deprecated map visual keys & legacy frame aliases:
+/cb validate --fix
 ```
 
 #### Diagnostic Report Output:
@@ -104,7 +109,8 @@ Performs an in-memory compilation and dry-run syntax audit of every file inside 
 
 #### Key Capabilities:
 
-- **Zero Database Modification**: Executes strictly in-memory. Database records and active player caches remain untouched.
+- **Zero Database Modification**: Standard `/cb validate` executes strictly in-memory. Database records and active player caches remain untouched.
+- **Safe Blueprint YAML Auto-Fix (`--fix`)**: Applies documented migrations for deprecated `map:` visual keys and legacy frame aliases non-destructively—preserving YAML comments, saving timestamped backups to `plugins/CraftingBlueprints/backups/blueprints/` (retaining the latest 10), writing atomically, and re-running validation immediately afterward.
 - **First-Win Collision Reporting**: Detects duplicate IDs across files and reports which file takes priority under alphabetical traversal.
 - **Typo Suggestions**: Uses Levenshtein distance algorithms to suggest corrections for misspelled frame styles, badge types, and background themes.
 
@@ -124,7 +130,8 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 | :--- | :--- | :--- |
 | **Server ID** | `9e7f4c21-b32a-49e0-811d-25a80f83ec10` | Unique node cluster instance |
 | **Role** | `Master` (`is-master: true`) | Primary file watcher &amp; signal coordinator |
-| **Database** | `MySQL` (Ping: 4ms \| Pool: 2/10) | Active persistent cluster pool |
+| **Database** | `MySQL` / `MariaDB` / `SQLite` (Ping: 4ms \| Pool: 2/10) | Active persistent storage pool & table prefix (`cb_`) |
+| **Schema & Config** | `Schema V16 (Up to date)` \| `config-version: 5` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
 | **File Watcher** | `Active` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `142 total` (138 file-managed, 4 manual) | Fast $\mathcal{O}(1)$ in-memory index |
 | **Storage Exporter** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
@@ -138,7 +145,39 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 
 ---
 
-### 5. In-Game Catalog & Immutability (`/cb item`)
+### 5. Database Diagnostics, Backups & Storage Migration (`/cb db`)
+
+Governed by permission `craftingblueprints.admin.db` (child of `craftingblueprints.admin`, default `op`), the `/cb db` suite provides operational observability and cross-engine migration tooling:
+
+```bash
+# Inspect engine, table prefix, schema version, distributed lock, and row counts:
+/cb db status
+
+# View recent schema migration history (default: 10 entries):
+/cb db history [limit]
+
+# Validate migration checksums, schema gaps, required tables, and SQLite PRAGMA integrity:
+/cb db validate
+
+# Create an on-demand live SQLite VACUUM INTO snapshot in backups/:
+/cb db backup
+
+# Console-only: Dry-run preview of cross-engine storage migration:
+cb db migrate-storage <sqlite|mysql|mariadb>
+
+# Console-only: Execute verified cross-engine storage migration:
+cb db migrate-storage <sqlite|mysql|mariadb> --confirm [--overwrite] [--no-cluster-files]
+```
+
+#### Migration Safeguards (`migrate-storage`):
+- **Console-Only**: Restricted strictly to the server console for operational safety.
+- **Dry-Run by Default**: Omitting `--confirm` displays source engine, target engine, configured endpoint/path, and safety checklist without writing any data.
+- **Non-Empty Target Protection**: Refuses to write into a populated target database unless `--overwrite` is explicitly supplied.
+- **Automatic Verification**: Flushes active caches before copying `player_data`, `items`, and `cluster_files` (unless `--no-cluster-files` is set) in paginated batches, preserves exact UTC timestamps (`created_at`, `last_update`) and `unlocked_count`, and verifies row counts and sampled content/SHA-256 parity afterward.
+
+---
+
+### 6. In-Game Catalog & Immutability (`/cb item`)
 
 The `/cb item` command suite provides administrative inspection and duplication tools.
 

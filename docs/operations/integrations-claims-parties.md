@@ -114,6 +114,7 @@ The plugin connects to third-party team systems through a decoupled adapter laye
 
 * **`parties` (Parties by AlessioDP)**: First-class primary provider. Automatically resolves party memberships, party leaders, and member rosters.
 * **`scoreboard` (Vanilla Scoreboard Teams)**: Lightweight fallback provider utilizing standard Minecraft scoreboard teams (`/team`). Ideal for mini-games, vanilla-style SMPs, or servers without third-party party plugins.
+* **Custom External Providers (API)**: Third-party clan, guild, or faction plugins can register their own `TeamHookProvider` via `CraftingBlueprintsProvider.get().providers().registerTeamHookProvider(plugin, provider)`. External providers persist cleanly across `/cb reload` and auto-unregister on plugin disable. See the [Developer API Guide](developer-api.md).
 * **`disabled`**: Disables team sharing entirely; all players must unlock blueprints individually.
 
 ### 2.2 Strict Sharing Safety Invariants

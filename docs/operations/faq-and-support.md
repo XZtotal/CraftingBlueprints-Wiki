@@ -1,10 +1,10 @@
 # Frequently Asked Questions & Support
 
-This guide compiles the top 15 questions asked by server administrators and network operators, followed by official guidelines for reporting bugs and generating diagnostic support bundles.
+This guide compiles the most common questions asked by server administrators and network operators, followed by official guidelines for reporting bugs and generating diagnostic support bundles.
 
 ---
 
-## Top 15 Administrator Frequently Asked Questions
+## Administrator Frequently Asked Questions
 
 ### Section 1: Performance & Scale
 
@@ -12,10 +12,10 @@ This guide compiles the top 15 questions asked by server administrators and netw
 **No.** CraftingBlueprints uses an event-driven, in-memory caching architecture. All recipe lookups, permission checks, and candidate resolutions evaluate in $\mathcal{O}(1)$ time on RAM. Database operations (SQLite/MySQL) execute completely asynchronously on background worker threads, never blocking the primary server tick thread.
 
 #### 2. How many active blueprints can a single server support?
-CraftingBlueprints is engineered for high scale. Production networks successfully run thousands of active blueprints simultaneously. The internal `ItemMatcherRegistry` uses pre-compiled regular expressions and indexed hash maps to ensure that evaluation overhead remains near zero regardless of catalog size.
+CraftingBlueprints is engineered for high scale. Production networks successfully run thousands of active blueprints simultaneously. The item matching engine uses pre-compiled regular expressions and indexed hash maps to ensure that evaluation overhead remains near zero regardless of catalog size.
 
 #### 3. Will PlaceholderAPI evaluations cause scoreboard lag?
-**No.** The PlaceholderAPI expansion reads directly from in-memory caches. For offline players or uncached blueprints, the engine returns fallback values immediately and queues an asynchronous background fetch into an isolated volatile cache (`ReadOnlyPlaceholderCache`). Database queries on the main thread are strictly blocked by default. See [Economy & Placeholders](integrations-papi-pdc.md).
+**No.** The PlaceholderAPI expansion reads directly from in-memory caches. For offline players or uncached blueprints, the engine returns fallback values immediately and queues an asynchronous background fetch into an isolated volatile cache. Database queries on the main thread are strictly blocked by default. See [Economy & Placeholders](integrations-papi-pdc.md).
 
 ---
 
@@ -70,8 +70,17 @@ CraftingBlueprints officially supports **Paper, Purpur, and compatible forks** f
 #### 14. Do I need an NFS shared drive to run multi-server clusters?
 **No.** CraftingBlueprints includes a built-in **Cluster File Distribution Bus** (`cb_cluster_files`). All blueprint YAML files, modular configurations, and custom map PNG textures are synchronized across servers directly through the shared MySQL database with zero NFS or rsync dependencies. See [Network Cluster Tutorial](tutorials/network-cluster.md).
 
-#### 15. What happens if MySQL connection drops temporarily?
-CraftingBlueprints maintains an in-memory runtime cache for all active blueprints and online players. If MySQL becomes temporarily unreachable, active gameplay and crafting operations continue uninterrupted from cache. HikariCP handles automatic background reconnection.
+#### 15. What happens if MySQL or MariaDB connection drops temporarily?
+CraftingBlueprints maintains an in-memory runtime cache for all active blueprints and online players. If MySQL or MariaDB becomes temporarily unreachable, active gameplay and crafting operations continue uninterrupted from cache. HikariCP handles automatic background reconnection.
+
+#### 16. Can I migrate an existing SQLite server to MySQL or MariaDB without losing player progress?
+**Yes.** Configure your target database credentials in `config.yml` (while keeping `database-type: sqlite` active), preview the transfer from the console with `cb db migrate-storage mysql` (or `mariadb`), and execute it with `cb db migrate-storage mysql --confirm`. The migrator transfers all player unlocks, blueprint items, timestamps, and cluster files with automatic post-copy verification.
+
+#### 17. Will upgrading the plugin overwrite my custom `config.yml`, `groups:`, or `lang/*.yml`?
+**No.** By default (`auto-update-config: true` and `auto-update-lang: true`), CraftingBlueprints performs a non-destructive, comment-preserving merge that adds new configuration and translation keys while preserving your custom values, custom `groups:`, and comments—and automatically saves timestamped backups in `backups/config/` and `backups/lang/` first.
+
+#### 18. What data does bStats collect, and how do I opt out?
+CraftingBlueprints collects strictly anonymous, aggregated usage telemetry via **[bStats](https://bstats.org/plugin/bukkit/CraftingBlueprints/35707)** (Minecraft/Java version, storage engine, enabled stations, and blueprint counts—zero PII, no player names, UUIDs, IPs, or YAML contents). Set `metrics.enabled: false` in `config.yml` (or disable globally in `plugins/bStats/config.yml`) and restart the server to opt out.
 
 ---
 

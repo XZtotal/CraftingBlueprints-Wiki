@@ -45,6 +45,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
     /lp group admin permission set craftingblueprints.admin.preset true
     /lp group admin permission set craftingblueprints.admin.generate true
     /lp group admin permission set craftingblueprints.admin.cluster true
+    /lp group admin permission set craftingblueprints.admin.db true
     /lp group admin permission set craftingblueprints.admin.loot true
     /lp group admin permission set craftingblueprints.admin.export true
     ```
@@ -94,6 +95,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
       - craftingblueprints.admin.preset: true
       - craftingblueprints.admin.generate: true
       - craftingblueprints.admin.cluster: true
+      - craftingblueprints.admin.db: true
       - craftingblueprints.admin.loot: true
       - craftingblueprints.admin.export: true
     ```
@@ -122,6 +124,7 @@ The following table documents every permission node registered by CraftingBluepr
 | **`craftingblueprints.admin.preset`** | `op` | Allows deploying, removing, exporting, and downloading presets (`/cb preset`). | None |
 | **`craftingblueprints.admin.generate`**| `op` | Allows running the automated recipe scaffolder (`/cb generate`). | None |
 | **`craftingblueprints.admin.cluster`** | `op` | Allows managing multi-server cluster file sync (`/cb cluster`). | None |
+| **`craftingblueprints.admin.db`** | `op` | Allows inspecting database schema status/history, validating integrity, triggering SQLite backups, and running console storage migrations (`/cb db`). | None |
 | **`craftingblueprints.admin.loot`** | `op` | Allows executing `/cb loot <reload\|test\|roll>` commands. | None |
 | **`craftingblueprints.admin.export`** | `op` | Allows running manual diagnostic text dumps via `/cb export`. | None |
 | **`craftingblueprints.item.list`** | `false` | Allows opening the administrative catalog (`/cb item list`). | None |

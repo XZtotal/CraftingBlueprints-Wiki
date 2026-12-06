@@ -96,7 +96,7 @@ Every entry under `singles:` supports the following configuration properties:
 | `price` | Double | `0.0` | Purchase price when buying this blueprint via `/cb buy <id>` or integrated Vault economy shops. |
 | `sell_price` | Double | `0.0` | Sell value credited to the player when selling this blueprint via `/cb sell`. |
 | `station` | String | `ANY` | Constrains the blueprint to a specific workstation type: `CRAFTING_TABLE`, `BLAST_FURNACE`, `SMOKER`, `FURNACE`, `STONECUTTER`, `BREWING_STAND`, `ANVIL`, `ENCHANTING_TABLE`, or `ANY`. |
-| `item` | Map | Domain Default | Configures the physical `ItemStack` visual appearance (`material`, `custom_model_data`, `glowing`). |
+| `item` | Map | Domain Default | Configures the physical `ItemStack` visual appearance (`material`, `custom_model_data`, `item_model`, `glowing`). |
 | `template` / `templates` | String / List | `null` | Mixin template reference(s) inherited from `templates/` or parent folders. |
 | `extra` | Map<String, Any> | `{}` | Extensible sandbox dictionary for custom metadata (PAPI placeholders, PDC tags, and dynamic lore variables). |
 
@@ -149,10 +149,14 @@ In **CraftingBlueprints Standard Edition**, physical blueprint items delivered t
 
 ```yaml
 item:
-  material: NETHER_STAR        # Bukkit Material name
-  custom_model_data: 3001      # Integer for Resource Packs (ItemsAdder, Nexo, Oraxen)
-  glowing: true                # Enchantment glint without displaying enchantment text
+  material: NETHER_STAR                # Bukkit Material name
+  custom_model_data: 3001              # Integer for 1.18–1.21.3 Resource Packs (ItemsAdder, Nexo, Oraxen)
+  item_model: "my_server:blueprint_bp" # Optional 1.21.4+ / 26.x NamespacedKey item_model component
+  glowing: true                        # Enchantment glint without displaying enchantment text
 ```
+
+!!! note "Modern `item_model` Support (Minecraft 1.21.4+)"
+    `item_model` accepts a `namespace:key` model identifier for modern Minecraft 1.21.4+ and 26.x resource packs. On older servers (`1.18.2`–`1.21.3`), `item_model` is gracefully ignored so the same YAML file remains cross-version compatible alongside `custom_model_data`.
 
 ### Material Fallback Defaults
 
@@ -172,7 +176,7 @@ flowchart LR
     end
     subgraph PDC["PersistentDataContainer (PDC Tags)"]
         direction TB
-        P1["<code>craftment-blueprints:craftment-blueprints</code>"]
+        P1["<code>craftingblueprints:blueprint</code>"]
         P2["<code>craftingblueprints:tier = 'LEGENDARY'</code>"]
     end
 
@@ -256,7 +260,7 @@ file_default:
 
 ---
 
-## Validating Your Blueprint Configurations
+## Validating & Auto-Fixing Blueprint Configurations
 
 Never restart your production server or guess syntax validity. Use the non-destructive validation CLI:
 
@@ -268,6 +272,18 @@ Never restart your production server or guess syntax validity. Use the non-destr
 
 1. **Recursive Syntax Verification**: Checks all `.yml` files in `blueprints/` for proper YAML formatting and indentation.
 2. **Material & Recipe Resolution**: Verifies that every `blueprint:` target exists on your server version and detects typos.
-3. **Collision Detection**: Confirms that blueprint IDs are unique across all files and folders.
+3. **Collision Detection**: Confirms that blueprint IDs are unique across all files and folders (and enforces the 255-character ID limit).
 4. **Template Integrity**: Verifies that all referenced mixin templates exist within their lexical scope.
 5. **Zero Database Modifications**: Runs purely in-memory as a dry-run check without updating your database or interrupting active gameplay.
+
+### Automatic Legacy YAML Migration (`/cb validate --fix`)
+
+If `/cb validate` reports deprecated `map:` visual keys or legacy frame aliases in your blueprint files, you can safely auto-migrate them in place:
+
+```text
+/cb validate --fix
+```
+
+* Preserves all YAML formatting and comments.
+* Creates timestamped safety backups in `plugins/CraftingBlueprints/backups/blueprints/` (retaining the latest 10 snapshots) before writing atomically.
+* Re-runs validation automatically afterward so you can confirm zero remaining warnings.
