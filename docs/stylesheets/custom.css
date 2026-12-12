@@ -140,3 +140,14 @@ div.mermaid > svg {
     color: var(--md-default-fg-color--light, #a0aec0) !important;
     line-height: 1.35 !important;
 }
+
+/* 4. Wider Desktop Navigation Sidebar (Sections Navigator) */
+@media screen and (min-width: 76.25em) {
+    .md-grid {
+        max-width: 66rem;
+    }
+
+    .md-sidebar--primary {
+        width: 15.5rem;
+    }
+}
