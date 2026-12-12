@@ -150,4 +150,12 @@ div.mermaid > svg {
     .md-sidebar--primary {
         width: 15.5rem;
     }
+
+    [dir="ltr"] .md-sidebar--primary .md-sidebar__inner {
+        padding-right: calc(100% - 14.9rem);
+    }
+
+    [dir="rtl"] .md-sidebar--primary .md-sidebar__inner {
+        padding-left: calc(100% - 14.9rem);
+    }
 }
