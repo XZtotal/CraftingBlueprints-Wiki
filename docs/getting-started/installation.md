@@ -21,8 +21,9 @@ While CraftingBlueprints functions completely standalone, it seamlessly integrat
 
 * **[Vault](https://www.spigotmc.org/resources/vault.34315/)** + Economy Provider (EssentialsX, etc.): Enables buying and selling physical blueprints via `/cb buy` and `/cb sell`.
 * **[LuckPerms](https://luckperms.net/)**: Recommended permissions manager for hierarchical recipe progression groups (`craftingblueprints.group.<id>`).
-* **[PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/)**: Exposes remaining blueprint uses, active unlock counts, and expiration timers for scoreboards, tablists, and custom chat formats.
+* **[PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/)**: Exposes remaining blueprint uses, active unlock counts, rarities, and expiration timers for scoreboards, tablists, and custom chat formats.
 * **Custom Item Plugins**: Out-of-the-box support for custom gear and textures from **ItemsAdder**, **Nexo**, **Oraxen**, **MMOItems**, and **EcoItems**.
+* **Claim & Team Plugins**: Reflection-isolated support for **WorldGuard**, **GriefPrevention**, **Lands**, **SuperiorSkyblock2**, **BentoBox**, **Parties**, **BetterTeams**, and vanilla Scoreboard teams.
 
 !!! note "Dynamic Version Adapters"
     You do not need to download version-specific JAR files. CraftingBlueprints automatically binds modern Paper capabilities (such as Minecraft 1.21 redstone Crafter block interception, 3-slot Smithing Tables, and Adventure component titles) on compatible versions, while maintaining clean backward compatibility on earlier Paper releases.
@@ -78,14 +79,15 @@ plugins/CraftingBlueprints/
 ├── blueprints/                 # Active declarative YAML blueprint definition files
 │   ├── blueprint.schema.json   # Local copy for relative YAML schema referencing
 │   └── example_blueprints.yml  # Reference definitions with detailed syntax comments
-├── configs/                    # Modular configuration overrides (groups, restrictions)
+├── configs/                    # Modular configuration overrides (groups, restrictions, rarities)
 │   └── presets/                # Modular configs deployed by 1-Click Presets
 ├── presets/                    # Inactive repository for preset packs, folders, and .zip archives
-├── exports/                    # Automated diagnostic exports and manual blueprint backups
+├── exports/                    # Automated diagnostic exports, static web catalog, and manual backups
 │   ├── manual_blueprints.yml   # Blueprints created via in-game commands
 │   ├── minecraft_recipes.txt   # Runtime dump of all Bukkit recipes detected on server
 │   ├── groups_recipes.txt      # Diagnostic audit of group inheritance and recipe matching
-│   └── system_summary.txt      # System metrics, database status, and active rule counts
+│   ├── system_summary.txt      # System metrics, database status, and active rule counts
+│   └── web-export/             # Optional self-contained static web catalog (/cb export web-export)
 ├── backups/                    # Automatic safety snapshots (config, lang, blueprints, SQLite pre-migration)
 ├── images/                     # Custom visual assets for map drafting (Extended Edition)
 └── craftingblueprints.db       # SQLite database file (when database-type: sqlite)
@@ -97,7 +99,7 @@ plugins/CraftingBlueprints/
 * **`lang/`**: The localization directory. Stores all MiniMessage translation files (`en_us.yml`, `es_es.yml`, or custom community locales). The engine dynamically scans this directory and resolves messages per-player based on client locale with fallback to `locale` in `config.yml`.
 * **`loot/`**: The world loot generation directory. Houses default (`loot.yml`) and modular chest injection tables. Discovers and merges all `.yml` files in this directory to inject blueprints into dungeon chests, trial chambers, and archaeology sites.
 * **`blueprints/`**: The directory scanned by the declarative blueprint loader. Place all `.yml` files defining single blueprints (`singles:`), packages (`packages:`), and mystery scrolls (`mysteries:`) here. Files can be organized into arbitrary subfolders (e.g. `blueprints/weapons/`, `blueprints/armor/`).
-* **`configs/`**: Modular configuration directory. Any YAML file placed in this folder containing a `groups:` or `restrictions:` section is parsed and merged into server memory via mathematical set union without modifying `config.yml`.
+* **`configs/`**: Modular configuration directory. Any YAML file placed in this folder containing a `groups:`, `restrictions:`, or `rarities:` section is parsed and merged into server memory via mathematical set union without modifying `config.yml`.
 * **`presets/`**: Inactive preset pack repository. Downloaded or custom `.zip` and folder preset archives reside here safely without affecting the live server until applied via `/cb preset apply`.
 * **`exports/`**: Non-destructive diagnostic output folder. Contains automated text audits of server recipes, permission group resolutions, and rolling backups of in-game manual blueprints.
 * **`backups/`**: Automatic safety snapshots created prior to config upgrades (`backups/config/`), language file reconciliations (`backups/lang/`), YAML auto-fixes (`backups/blueprints/`), and SQLite schema migrations or `/cb db backup`.

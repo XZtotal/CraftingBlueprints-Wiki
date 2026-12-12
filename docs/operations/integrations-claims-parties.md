@@ -1,18 +1,18 @@
-# Claim Stations & Team Sharing (WorldGuard & Parties)
+# Claim Stations & Team Sharing (Claims & Parties)
 
-In modern multiplayer Minecraft servers, players rarely survive or progress in complete isolation. Survival bases feature expansive automated furnace arrays, community brewing facilities, and redstone crafters built within protected land claims, while player parties and guilds pool resources and collaborate on endgame crafting goals.
+In modern multiplayer Minecraft servers, players rarely survive or progress in complete isolation. Survival bases feature expansive automated furnace arrays, community brewing facilities, and redstone crafters built within protected land claims or Skyblock islands, while player parties, teams, and island co-ops pool resources and collaborate on endgame crafting goals.
 
-CraftingBlueprints provides first-class integrations with industry-standard region management and party systems:
+CraftingBlueprints provides unified, reflection-isolated integrations across major land-claim, Skyblock, and team plugins:
 
-1. **WorldGuard Claim Stations**: Enables automated workstations (Furnaces, Crafters, Brewing Stands) located inside protected regions to inherit crafting knowledge from any registered claim owner, eliminating hopper automation failures while preventing unauthorized player exploits.
-2. **Parties & Team Sharing**: Allows party members to share unlocked blueprint knowledge under strict economic safeguards, ensuring that team members can collaborate without duplicating or exploiting limited-use items.
+1. **Unified Claim Stations (`ClaimHookProvider`)**: Enables automated workstations (Furnaces, Crafters, Brewing Stands) located inside protected claims or islands (**WorldGuard**, **GriefPrevention**, **Lands**, **SuperiorSkyblock2**, **BentoBox**, plus custom API providers) to inherit crafting knowledge from registered claim/island owners, eliminating hopper automation failures while preventing unauthorized player exploits.
+2. **Parties & Team Sharing (`TeamHookProvider`)**: Allows teammates (**Parties**, **BetterTeams**, **SuperiorSkyblock2**, **BentoBox**, **Scoreboard** teams, plus `"auto"` detection and custom API providers) to share unlocked blueprint knowledge under strict economic safeguards, ensuring collaboration without duplicating or exploiting limited-use items.
 
 ```mermaid
 flowchart TD
-    subgraph Automation["Automated Claim Stations (WorldGuard)"]
+    subgraph Automation["Automated Claim Stations (Unified Claims SPI)"]
         Station["<b>Automated Station</b><br/>Furnace, Crafter, Brewing Stand"]
-        Region{"Inside Protected<br/>Region?"}
-        Owners["<b>Query Region Owners</b><br/>Retrieve Owner UUID Set"]
+        Region{"Inside Protected<br/>Claim / Island?"}
+        Owners["<b>Query Claim Owners</b><br/>WorldGuard / GP / Lands / Skyblock"]
         CheckUses{"Recipe Has<br/>Finite Uses?"}
         BlockFinite["<b>BLOCK AUTOMATION</b><br/>Finite uses require manual craft"]
         CheckOwners{"Any Owner Has<br/>Valid Blueprint?"}
@@ -31,7 +31,7 @@ flowchart TD
     subgraph Teaming["Team &amp; Party Sharing"]
         PlayerCraft["<b>Player Craft Attempt</b><br/>Inventory, Workbench, Station"]
         SelfCheck{"Player Has<br/>Personal Blueprint?"}
-        PartyQuery["<b>Query Team Hook</b><br/>(Parties / Scoreboard)"]
+        PartyQuery["<b>Query Team Hook</b><br/>(Parties / BetterTeams / Skyblock / Scoreboard)"]
         ShareFilter{"Teammate Has<br/>Shareable Blueprint?"}
         AllowCraft["<b>ALLOW CRAFT</b><br/>Access shared knowledge"]
         DenyCraft["<b>DENY CRAFT</b><br/>Recipe locked feedback"]
@@ -47,18 +47,29 @@ flowchart TD
 
 ---
 
-## 1. WorldGuard Claim Stations & Hopper Guard
+## 1. Unified Claim Stations & Hopper Guard
 
-On servers utilizing **WorldGuard** for land management, players build communal bases with automated logistics. Under standard progression rules, automated stations expecting a direct player ownership tag can fail when fed items via hoppers placed by different teammates or when stations run unattended.
+On servers utilizing land-claim or Skyblock island plugins, players build communal bases with automated logistics. Under standard progression rules, automated stations expecting a direct player ownership tag can fail when fed items via hoppers placed by different teammates or when stations run unattended.
 
-The WorldGuard integration introduces **Multi-Owner Claim Inheritance** paired with an **Anti-Drain Automation Guard**.
+CraftingBlueprints solves this through a unified **Claim Manager** supporting **5 built-in reflection-isolated providers** (zero external JAR dependencies required) plus custom third-party providers via the Public Java API:
+
+| Provider ID | Priority | Supported Plugin | Resolved Claim / Island Owners |
+| :--- | :---: | :--- | :--- |
+| `worldguard` | `100` | **WorldGuard** | Applicable region owners; honors custom `cb-station-access` and `cb-claim-blueprints` flags. |
+| `griefprevention` | `90` | **GriefPrevention** | Claim owner UUID at block location (admin claims with no owner are safely ignored). |
+| `lands` | `90` | **Lands** | Land owner UUID covering the block location. |
+| `superiorskyblock2` | `80` | **SuperiorSkyblock2** | Island owner + official island members (strictly excludes temporary co-op guests). |
+| `bentobox` | `80` | **BentoBox** | Island owner + official `MEMBER_RANK`+ members (strictly excludes temporary `COOP` / `TRUSTED` guests). |
+| *Custom SPI* | Configurable | External Plugins | Registered via `CraftingBlueprintsProvider.get().providers().registerClaimHookProvider(plugin, provider)`. |
+
+When multiple claim plugins coexist, CraftingBlueprints queries all enabled and available providers in descending priority order (up to `10` aggregated owners per location) and short-circuits immediately if a covering provider explicitly denies station automation.
 
 ### 1.1 Multi-Owner Claim Inheritance
 
 When an automated event occurs at a workstation block (such as smelting in a furnace, brewing in a stand, or redstone cycling in a 1.21 Crafter):
 
-1. **Region Detection**: The engine checks if the block resides within one or more WorldGuard regions.
-2. **Owner Set Resolution**: If regions are present, the engine resolves the registered owners:
+1. **Claim / Island Detection**: The engine queries all active claim providers covering the block location.
+2. **Owner Set Resolution**: If one or more claims cover the block, the engine resolves the registered owners:
    $$\text{Owners} = \{ \text{UUID}_1, \text{UUID}_2, \dots, \text{UUID}_n \}$$
 3. **Knowledge Verification**: The engine verifies whether **any owner** in the set possesses the required blueprint in **permanent** or **active timed** state.
 4. **Autonomous Execution**: If at least one owner owns the blueprint, the automated process is authorized to proceed. Individual players do not need to stand by furnaces or constantly re-tag hoppers.
@@ -110,9 +121,13 @@ CraftingBlueprints does not force a redundant internal party management system. 
 
 ### 2.1 Supported Hook Providers
 
-The plugin connects to third-party team systems through a decoupled adapter layer:
+The plugin connects to third-party team and island systems through a decoupled, reflection-isolated adapter layer:
 
-* **`parties` (Parties by AlessioDP)**: First-class primary provider. Automatically resolves party memberships, party leaders, and member rosters.
+* **`auto` (Automatic Detection)**: Automatically selects the first installed and enabled provider in order: `parties` → `betterteams` → `superiorskyblock2` → `bentobox` → `scoreboard`.
+* **`parties` (Parties by AlessioDP)**: First-class primary provider with real-time cache invalidation on join, leave, and disband events.
+* **`betterteams` (BetterTeams)**: Resolves team IDs and member rosters directly from BetterTeams.
+* **`superiorskyblock2` (SuperiorSkyblock2)**: Resolves island team rosters using official island members only (strictly excluding temporary co-op guests).
+* **`bentobox` (BentoBox)**: Resolves island team rosters using official `MEMBER_RANK`+ members only (strictly excluding temporary `COOP` and `TRUSTED` guests).
 * **`scoreboard` (Vanilla Scoreboard Teams)**: Lightweight fallback provider utilizing standard Minecraft scoreboard teams (`/team`). Ideal for mini-games, vanilla-style SMPs, or servers without third-party party plugins.
 * **Custom External Providers (API)**: Third-party clan, guild, or faction plugins can register their own `TeamHookProvider` via `CraftingBlueprintsProvider.get().providers().registerTeamHookProvider(plugin, provider)`. External providers persist cleanly across `/cb reload` and auto-unregister on plugin disable. See the [Developer API Guide](developer-api.md).
 * **`disabled`**: Disables team sharing entirely; all players must unlock blueprints individually.
@@ -177,31 +192,44 @@ Both integrations are configured under the root `integrations:` block in `config
 
 integrations:
   # ----------------------------------------------------------------------------
-  # WorldGuard Claim Station Automation
+  # Unified Claim & Island Station Automation
   # ----------------------------------------------------------------------------
-  worldguard:
-    # Master toggle for WorldGuard integration
+  claims:
+    # Master toggle for unified claim station automation
     enabled: true
 
-    # Allows hoppers and Crafter blocks in a WorldGuard claim to use the
-    # blueprints of any registered claim owner
+    # Allows hoppers and Crafter blocks in a claim/island to use the unlimited
+    # blueprints of any registered claim/island owner
     claim-station-automation: true
-
-    # Ensures automated hoppers do not bypass WorldGuard permissions
-    enforce-claim-permissions: true
 
     # Strict invariant: blueprints with finite uses (uses > 0) cannot be
     # automated by hoppers or Crafter blocks (must be crafted manually in GUI)
     disallow-limited-uses-automation: true
 
+    # Per-provider toggles (all reflection-isolated; safely ignored if plugin not installed)
+    providers:
+      worldguard: true
+      griefprevention: true
+      lands: true
+      superiorskyblock2: true
+      bentobox: true
+
+  # WorldGuard-specific settings (retained for backwards compatibility & flag enforcement)
+  worldguard:
+    enabled: true
+    claim-station-automation: true
+    enforce-claim-permissions: true
+    disallow-limited-uses-automation: true
+
   # ----------------------------------------------------------------------------
-  # Party & Team Blueprint Sharing
+  # Party, Team & Island Blueprint Sharing
   # ----------------------------------------------------------------------------
   team-sharing:
     # Master toggle for team blueprint sharing
     enabled: true
 
-    # Available providers: "parties", "scoreboard", "disabled"
+    # Available providers: "auto", "parties", "betterteams", "superiorskyblock2",
+    # "bentobox", "scoreboard", "disabled" (or custom API provider ID)
     provider: "parties"
 
     # Share permanent blueprints with party members

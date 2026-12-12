@@ -86,7 +86,7 @@ if (CraftingBlueprintsProvider.isAvailable()) {
 | `api.catalog()` | `BlueprintCatalogService` | Read-only access to all loaded blueprint definitions (`SINGLE`, `PACKAGE`, `MYSTERY`) and default unlocked targets. |
 | `api.items()` | `BlueprintItemService` | Create physical blueprint `ItemStack`s, inspect item metadata, and resolve custom item identifiers. |
 | `api.stations()` | `StationRestrictionService` | Evaluate whether an item, recipe, or target key is restricted on a specific `CraftingStation`. |
-| `api.providers()` | `ProviderRegistry` | Register/unregister custom external `ItemIdentifierProvider` and `TeamHookProvider` implementations. |
+| `api.providers()` | `ProviderRegistry` | Register/unregister custom external `ItemIdentifierProvider`, `TeamHookProvider`, and `ClaimHookProvider` implementations. |
 
 ---
 
@@ -133,7 +133,7 @@ Strictly separates **main-thread-safe O(1) cache reads** from **asynchronous `Co
 
 ### 3. Custom External SPI Providers (`ProviderRegistry`)
 
-Third-party plugins can plug into CraftingBlueprints' custom item matcher or team sharing engine. External providers survive `/cb reload` automatically and are cleaned up on `PluginDisableEvent`:
+Third-party plugins can plug into CraftingBlueprints' custom item matcher, team sharing engine, or claim station automation engine. External providers survive `/cb reload` automatically and are cleaned up on `PluginDisableEvent`:
 
 ```java
 CraftingBlueprintsApi api = CraftingBlueprintsProvider.get();
@@ -143,6 +143,9 @@ api.providers().registerItemIdentifierProvider(myPlugin, customItemProvider);
 
 // Register a custom TeamHookProvider (me.xztotal.plugins.craftingblueprints.api.team.TeamHookProvider)
 api.providers().registerTeamHookProvider(myPlugin, customClanProvider);
+
+// Register a custom ClaimHookProvider (me.xztotal.plugins.craftingblueprints.api.claim.ClaimHookProvider)
+api.providers().registerClaimHookProvider(myPlugin, customClaimProvider);
 ```
 
 #### `ItemIdentifierProvider` Contract
@@ -168,6 +171,19 @@ public interface TeamHookProvider {
     boolean isAvailable();
     Set<UUID> getTeammates(UUID playerUuid);
     @Nullable String getTeamId(UUID playerUuid);
+}
+```
+
+#### `ClaimHookProvider` Contract
+```java
+package me.xztotal.plugins.craftingblueprints.api.claim;
+
+public interface ClaimHookProvider {
+    String getIdentifier();
+    default int getPriority() { return 50; }
+    boolean isAvailable();
+    Set<UUID> getClaimOwnersAt(Location location);
+    boolean isClaimStationAutomationAllowed(Location location);
 }
 ```
 

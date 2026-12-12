@@ -39,8 +39,9 @@ singles:
     permanent: true
     price: 15000.0        # Vault purchase cost
     sell_price: 3500.0    # Vault buyback value
+    rarity: "mythic"      # Canonical rarity ID from rarities: registry
     extra:
-      tier: "MYTHIC"
+      tier: "S+"
       tradeable: true
 ```
 
@@ -147,7 +148,9 @@ All dynamic arguments accept both colon (`:`) and underscore (`_`) separators. T
 | `%craftingblueprints_is_permanent:<id>%` | Boolean | `true` / `false` | Whether the blueprint is permanently unlocked for the player. |
 | `%craftingblueprints_price:<id>%`<br>`%craftingblueprints_price_<id>%` | Double | `15000.0` | Configured Vault purchase cost for blueprint `<id>`. |
 | `%craftingblueprints_sell_price:<id>%`<br>`%craftingblueprints_sell_price_<id>%` | Double | `3500.0` | Configured Vault sell value for blueprint `<id>`. |
-| `%craftingblueprints_extra:<id>:<key>%`<br>`%craftingblueprints_extra_<id>_<key>%` | Any | `MYTHIC`, `40`, `true` | Reads arbitrary attribute `<key>` from the blueprint's `extra:` YAML sandbox. |
+| `%craftingblueprints_rarity:<id>%`<br>`%craftingblueprints_rarity_<id>%` | String | `<gradient:#00F5FF:#FF4DFF>Mythic</gradient>` | Formatted rarity display string resolved from the centralized `rarities:` registry. |
+| `%craftingblueprints_rarity_id:<id>%`<br>`%craftingblueprints_rarity_id_<id>%` | String | `MYTHIC` | Canonical uppercase rarity identifier for blueprint `<id>`. |
+| `%craftingblueprints_extra:<id>:<key>%`<br>`%craftingblueprints_extra_<id>_<key>%` | Any | `S+`, `40`, `true` | Reads arbitrary attribute `<key>` from the blueprint's `extra:` YAML sandbox. |
 
 ---
 
@@ -303,12 +306,14 @@ singles:
     uses: 5
     price: 8000.0
     sell_price: 2000.0
+    rarity: "legendary"
     extra:
       tier: "ANCIENT"
       required_level: 30
     lore:
       - "<gray>Target Recipe:</gray> <white>{blueprint_target}</white>"
       - "<gray>Craft Durability:</gray> <gold>{uses} uses remaining</gold>"
+      - "<gray>Rarity:</gray> {rarity}"
       - "<gray>Item Tier:</gray> <yellow>{tier}</yellow>"
       - "<gray>Required Level:</gray> <aqua>{required_level}</aqua>"
       - ""
@@ -326,6 +331,8 @@ singles:
     - `{uses}`: Configured or remaining craft uses (`5`).
     - `{price}`: Formatted Vault purchase price.
     - `{sell_price}`: Formatted Vault buyback price.
+    - `{rarity}`: Formatted MiniMessage rarity display from `rarities:` (`config.yml` or `configs/*.yml`).
+    - `{rarity_id}`: Canonical uppercase rarity identifier (`LEGENDARY`).
 2. **Arbitrary Extra Attributes**:
     - Any key declared under `extra:` resolves dynamically (case-insensitive), such as `{tier}`, `{required_level}`, or `{category}`.
 3. **Safety Fallback**:

@@ -115,11 +115,14 @@ flowchart TD
 ```
 
 1. **Container-Level Properties**:
-    - `name:`, `lore:`, `item:`, `price:`, `sell_price:`, and `extra:` govern the physical package item when held by a player or traded in shops.
-    - Dynamic placeholder `{blueprints_count}` automatically renders the total number of blueprints bundled inside.
+    - `name:`, `lore:`, `item:`, `price:`, `sell_price:`, `rarity:`, `obtain_hint:`, `require_sneak:`, `requires:`, `unlock_effects:`, and `extra:` govern the physical package item when held, redeemed, bought, or traded in shops.
+    - Dynamic placeholders `{blueprints_count}`, `{rarity}`, and `{rarity_id}` resolve automatically in lore.
 2. **Sub-Item Properties**:
     - Each item in `blueprints:` dictates what crafting access is unlocked upon redemption.
     - Once opened, the package item is consumed from the player's inventory, and each contained blueprint is registered into their progression profile.
+
+!!! note "Cross-Version Composite Safety"
+    When running a multi-version blueprint pack on an older Minecraft server (for example, Paper 1.20.4 loading a pack containing 1.21 Trial items), if a package loses **all** or **strictly more than half** of its declared blueprints due to version-incompatible targets, CraftingBlueprints cleanly skips registering the degraded package rather than exposing an empty or overpriced bundle to players.
 
 ---
 

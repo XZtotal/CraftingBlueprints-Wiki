@@ -236,3 +236,32 @@ flowchart TD
 
 !!! tip "Stacking Blueprints & Renewals"
     If a player already possesses an active usage-limited blueprint and unlocks an additional identical blueprint item, CraftingBlueprints automatically increments their existing charge balance (`uses = current_uses + new_uses`) rather than overwriting or discarding charges.
+
+---
+
+## Preventive Lifecycle Notifications & Safe Redemption (`config.yml`)
+
+Players can be warned automatically before a finite-use blueprint runs out or before a timed blueprint expires, and protected from accidental right-click redemption:
+
+```yaml
+# Preventive lifecycle alerts for finite-use and temporal blueprints
+notifications:
+  enabled: true
+  # Delivery channel: "ACTIONBAR", "CHAT", or "BOTH"
+  channel: "ACTIONBAR"
+  # Warn when remaining uses reach this count or fewer (0 = disabled)
+  low-uses-threshold: 1
+  # Warn once when an active timed blueprint has this many minutes or fewer remaining (0 = disabled)
+  expiring-soon-minutes: 10
+
+# Accidental redemption protection and global default unlock effects
+redeem:
+  # Require holding Sneak (Shift) while right-clicking a blueprint to redeem it.
+  # Individual blueprints or templates can override via 'require_sneak: true/false'.
+  require-sneak: false
+  # Optional global fallback unlock effects when a blueprint does not declare 'unlock_effects:'
+  default-unlock-effects: {}
+```
+
+* **Low-Uses Alert**: Triggers immediately after a craft deducts charges when `0 < remainingUses <= low-uses-threshold`.
+* **Expiring-Soon Alert**: Checks active online players periodically and sends a single non-spammy warning per blueprint expiration window once remaining time drops to `<= expiring-soon-minutes`.

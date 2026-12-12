@@ -19,7 +19,10 @@ All administrative commands require elevated operator status or explicit permiss
 | **`/cb preset`** | `<subcommand> [flags]` | `craftingblueprints.admin.preset` | `op` | Deploys (`apply`), uninstalls (`remove`), lists, exports, or downloads 1-click progression presets. |
 | **`/cb item list`** | None | `craftingblueprints.item.list` | `false` | Opens the paginated administrative catalog displaying all registered blueprints and immutability badges. |
 | **`/cb item duplicate`**| `<source> <target>` | `craftingblueprints.item.duplicate` | `false` | Clones an existing blueprint into a new manual blueprint definition (`is_file_managed: false`). |
-| **`/cb export`** | `[target]` | `craftingblueprints.admin.export` | `op` | Generates diagnostic audit text files (`minecraft_recipes.txt`, `groups_recipes.txt`, etc.) in `exports/`. |
+| **`/cb export`** | `[target]` | `craftingblueprints.admin.export` | `op` | Generates diagnostic audit text files (`all`, `recipes`, `groups`, `blueprints`, `summary`) or the interactive static web catalog (`web-export` / `web`) in `exports/`. |
+
+!!! note "RCON & Remote Console Output Guarantee"
+    All CraftingBlueprints commands invoked over RCON or control-panel remote consoles mirror their formatted responses directly to the server console—including asynchronous callbacks—so command output is never silently lost after an RCON packet closes.
 
 ---
 
@@ -131,7 +134,7 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 | **Server ID** | `9e7f4c21-b32a-49e0-811d-25a80f83ec10` | Unique node cluster instance |
 | **Role** | `Master` (`is-master: true`) | Primary file watcher &amp; signal coordinator |
 | **Database** | `MySQL` / `MariaDB` / `SQLite` (Ping: 4ms \| Pool: 2/10) | Active persistent storage pool & table prefix (`cb_`) |
-| **Schema & Config** | `Schema V16 (Up to date)` \| `config-version: 5` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
+| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 5` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
 | **File Watcher** | `Active` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `142 total` (138 file-managed, 4 manual) | Fast $\mathcal{O}(1)$ in-memory index |
 | **Storage Exporter** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
@@ -294,3 +297,4 @@ singles:
 - [LuckPerms Guide & OP Isolation](luckperms-permissions.md) — Production permission tiers and administrator nodes.
 - [World Loot & Chest Injection](world-loot-tables.md) — Intercepting chest loot and trial chambers.
 - [Diagnostics & Recipe Exports](diagnostics-and-exports.md) — Automated audit files and system reports in `exports/`.
+- [Static Web Catalog (`/cb export web`)](web-catalog-export.md) — Self-contained interactive web catalog, 2D price map, and economy auditor.

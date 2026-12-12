@@ -41,6 +41,9 @@ database-table-prefix: "cb_"
 database-migration-max-backups: 10
 database-migration-abort-on-backup-failure: true
 
+# Fail-closed guard: shut down the server if the database schema is newer than this plugin JAR supports
+shutdown-server-on-schema-incompatible: true
+
 # ------------------------------------------------------------ #
 # CLUSTER & NETWORK ROLES
 # ------------------------------------------------------------ #
@@ -49,8 +52,8 @@ database-migration-abort-on-backup-failure: true
 is-master: false
 ```
 
-!!! note "Automatic Direct Baseline & Schema Migrations"
-    On a fresh installation, CraftingBlueprints installs the complete canonical schema (`V16` direct baseline) automatically—creating player profiles (`cb_player_data`), blueprint catalog (`cb_items`), and schema ledgers (`cb_schema_version`) without replaying legacy scripts. Existing databases upgrade seamlessly through sequential idempotent migrations, and every upgrade creates a preventive `VACUUM INTO` snapshot in `backups/` first. No manual `.sql` execution is ever needed.
+!!! note "Automatic Direct Baseline & Fail-Closed Schema Guard"
+    On a fresh installation, CraftingBlueprints installs the complete canonical `V1` baseline schema automatically—creating player profiles (`cb_player_data`), blueprint catalog (`cb_items`), and schema ledgers (`cb_schema_version`). Future upgrades execute sequentially and create a preventive `VACUUM INTO` snapshot in `backups/` first. If a server ever attempts to boot an older plugin JAR against a newer database schema, the fail-closed downgrade guard halts initialization without mutating the database (and cleanly shuts down the server when `shutdown-server-on-schema-incompatible: true`).
 
 ---
 
@@ -293,7 +296,7 @@ To inspect your SQLite storage engine, schema version, and integrity health:
 /cb db history 10
 ```
 
-* **`/cb status`**: Displays active database engine, schema version (`V16` Baseline / Up to date), table prefix, `config-version`, pool status, and cached blueprint/player counts.
+* **`/cb status`**: Displays active database engine, schema version (`V1` Baseline / Up to date), table prefix, `config-version`, pool status, and cached blueprint/player counts.
 * **`/cb db status`**: Shows detailed row counts (`cb_player_data`, `cb_items`, `cb_cluster_files`), global/node-local schema versions, and connection latency.
 * **`/cb db validate`**: Verifies migration checksums, required tables, and runs SQLite `PRAGMA integrity_check` and `PRAGMA foreign_key_check` asynchronously.
 * **`/cb db history [limit]`**: Lists applied schema versions with execution times and timestamps.

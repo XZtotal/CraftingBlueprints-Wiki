@@ -37,6 +37,7 @@ When the server starts or when an administrator executes `/cb reload`:
 3. **Smart Section Detection**: The loader checks each discovered file for the presence of:
     * A `groups:` mapping.
     * A `restrictions:` mapping (or root `restricted-items:` list).
+    * A `rarities:` mapping (centralized blueprint rarity tiers, display formats, colors, and ordering).
 
 Files without these sections are safely ignored without logging warnings.
 
@@ -62,6 +63,23 @@ If a group identifier (such as `default` or `vip`) is declared in `config.yml` a
 * **Display Name (`name:`)**: If a modular file provides an explicit `name:`, it updates the group display label, prioritizing custom configurations over default IDs.
 
 All aggregated groups participate in the Directed Acyclic Graph (DAG) topological sorting and 3-color cycle detection described in [Hierarchical Permission Groups](permission-groups.md).
+
+### 3. Blueprint Rarities (`rarities:`)
+Modular files such as `configs/rarities.yml` or `configs/presets/<id>/rarities.yml` can declare or extend rarity tiers referenced by root-level `rarity:` on blueprints:
+
+```yaml
+rarities:
+  epic_elite:
+    display: "<gradient:#C084FC:#F472B6>Epic+</gradient>"
+    color: "#E879F9"
+    order: 5
+  seasonal:
+    display: "<gradient:#FF5555:#FFAA00>Seasonal</gradient>"
+    color: "#FF8800"
+    order: 8
+```
+
+Modular rarity definitions merge cleanly with `config.yml`'s `rarities:` registry and synchronize across multi-server clusters via `configs/_cluster_master.yml` and `cb_cluster_files`.
 
 ---
 

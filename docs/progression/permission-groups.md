@@ -54,7 +54,7 @@ groups:
 | Parameter | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
 | `name` | String | No | A friendly display label shown in menus, GUIs, and diagnostic reports. Defaults to the group key ID. |
-| `blueprints` | List&lt;String&gt; | No | List of literal identifiers, glob patterns (`*`), or regular expressions (`.*`) matching vanilla materials, potion types, or enchantments. |
+| `blueprints` | List&lt;String&gt; | No | List of literal identifiers, glob patterns (`*`), or regular expressions (`.*`) matching vanilla materials, potion types, or enchantments. Optional category prefixes (`minecraft:`, `craft:`, `item:`, `potion:`, `brew:`, `enchantment:`, `enchant:`) are stripped cleanly so bare and prefixed entries resolve identically. |
 | `inherits` | String or List | No | One or more parent group IDs from which this group inherits all unlocked recipes. Supports multi-parent inheritance. |
 
 ---

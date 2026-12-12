@@ -52,22 +52,19 @@ The `locked-item` display name and lore support dynamic placeholders:
 
 ---
 
-## Anti-Extraction Security (`LOCKED_PREVIEW_TYPE = 8`)
+## Anti-Extraction Security (`LOCKED_PREVIEW`)
 
 Displaying preview items in workstation result slots introduces a potential exploit: what if a player attempts to steal the preview barrier or cloned netherite sword using modified inventory packets, hotbar number keys, or shift-clicks?
 
 CraftingBlueprints implements an absolute **Anti-Extraction Security Guard**:
 
-1. **PDC Security Stamping**: Every generated preview item is stamped with an immutable internal tag:
-   ```text
-   ItemPDT(ItemManager.LOCKED_PREVIEW_TYPE, blueprintId)
-   ```
+1. **PDC Security Stamping**: Every generated preview item is stamped with an immutable internal tag identifying it as `"LOCKED_PREVIEW"` in `craftingblueprints:blueprint`.
 
 2. **Absolute Cancellation at `EventPriority.LOWEST`**:
-    * Any click, drag, or shift-click targeting a `LOCKED_PREVIEW_TYPE` item in a crafting table, smithing table, or anvil is instantly cancelled at the lowest listener priority before any item transfer can occur.
+    * Any click, drag, or shift-click targeting a `LOCKED_PREVIEW` item in a crafting table, smithing table, stonecutter, or anvil is instantly cancelled at the lowest listener priority before any item transfer can occur.
     * The player receives an immediate notification: `warning.blueprint.not_enough_uses`.
 3. **Stray Item Purge Engine**:
-    * If a modified client somehow glitched a preview item onto their cursor or into their inventory, the engine's purge listener detects the `LOCKED_PREVIEW_TYPE` tag across all Bukkit lifecycle events:
+    * If a modified client somehow glitched a preview item onto their cursor or into their inventory, the engine's purge listener detects the `LOCKED_PREVIEW` tag across all Bukkit lifecycle events:
         * Cursor pickups and hotbar key swaps
         * Offhand swaps (`F` key)
         * Inventory drags and drops (`PlayerDropItemEvent`)
@@ -97,10 +94,10 @@ flowchart TD
 
 Unlike naive synchronization plugins that re-index hundreds of recipes every second, `RecipeBookSyncService` operates strictly on **minimal diffs**:
 
-* **On Server Startup**: The engine builds an $O(1)$ bidirectional index of all server crafting recipes (`Bukkit.recipeIterator()`).
+* **On Server Startup (Station-Aware Index)**: The engine builds an $O(1)$ bidirectional index of server crafting recipes—and, when `ux.vanilla-recipe-book.sync-smelting-recipes: true` and `stations.smelting.enabled: true`, also indexes **Furnace**, **Blast Furnace**, and **Smoker** recipes independently so station-prefixed unlocks (e.g., `furnace:iron_ingot` vs. `blast_furnace:iron_ingot`) synchronize cleanly without cross-station leakage.
 * **On Player Login**: As soon as the player's profile finishes loading, the engine compares their unlocked blueprints against their active recipe book and dispatches a single batched synchronization packet.
 * **On Blueprint Lifecycle Events**:
-    * Unlocking a blueprint (`BlueprintUnlockEvent`) immediately calls `player.discoverRecipes(...)` for the target recipe keys.
+    * Unlocking a blueprint (`BlueprintUnlockEvent`) immediately calls `player.discoverRecipes(...)` for the matching crafting or smelting recipe keys.
     * Expiring a blueprint (`BlueprintExpireEvent`) calls `player.undiscoverRecipes(...)` if no other group or permission still grants access.
 * **On Permission Group Changes**: The background `CyclicTask` monitors rank promotions (e.g. LuckPerms group changes). If groups change, it computes:
   $$\text{gained} = \text{newGroupBlueprints} - \text{oldGroupBlueprints}$$
@@ -132,6 +129,9 @@ ux:
     # If true, locked recipes are completely hidden from the green recipe book.
     # If false, locked recipes remain visible in the book, but show locked previews when placed.
     hide-locked-recipes: true
+
+    # If true, also synchronizes Furnace, Blast Furnace, and Smoker recipes when smelting interception is enabled
+    sync-smelting-recipes: true
 
   # Workstation Result Slot Previews
   prepare-preview:

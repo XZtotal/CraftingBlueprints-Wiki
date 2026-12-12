@@ -33,11 +33,12 @@ The **Extended Edition** exists exclusively for server administrators and commun
 | **All 7 Workstation Interceptions** (Crafter, Anvil, Brewing, Smelting, etc.) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Physical Blueprint Items** (`PAPER`, `BOOK`, CustomModelData, PDC Tags) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Hierarchical Permission Groups & DAG Cycle Detection** | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **1-Click Modality Presets & Scaffolder** (`/cb preset`, `/cb generate`) | :white_check_mark: 100% Free | :white_check_mark: Included |
+| **1-Click Modality Presets & Scaffolder** (`/cb preset`, `/cb generate`, including `survival_master`) | :white_check_mark: 100% Free | :white_check_mark: Included |
+| **Static Web Catalog & Economy Analytics** (`/cb export web-export`) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Multi-Server MySQL Synchronization & Cluster File Bus** | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Custom Items SPI** (ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Vault Economy & PlaceholderAPI Integration** | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **WorldGuard Claims & Party Sharing Hooks** (Multi-owner stations & `/cb share`) | :white_check_mark: 100% Free | :white_check_mark: Included |
+| **Vault Economy, Rarity Registry & PlaceholderAPI Integration** | :white_check_mark: 100% Free | :white_check_mark: Included |
+| **Claim Stations & Team Sharing Hooks** (WorldGuard, GriefPrevention, Lands, Skyblock, Parties, BetterTeams) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **In-Game Map Rendering** (`Material.FILLED_MAP` via `images-on-maps`) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Theme Presets Registry** (All built-in themes: Steel, Verdigris, Technical, Royal, etc.) | :white_check_mark: 100% Free (`map: theme`) | :white_check_mark: Included |
 | **Granular Layer-by-Layer Customization** (Custom frames, stamps, contours) | :x: *(Preset themes only)* | :white_check_mark: Supporter Feature |
@@ -53,8 +54,8 @@ The **Extended Edition** exists exclusively for server administrators and commun
 
 ## Core Feature Highlights
 
-### 1. Selective Restriction Engine
-CraftingBlueprints is **permissive by default**. Standard recipes craft without interruption unless explicitly targeted in `restrictions.restricted-items`. Restrict exact items (`beacon`), wildcard patterns (`diamond_*`), regular expressions (`netherite_.*`), or specific workstation prefixes (`potion:strength.*`, `smelt:ancient_debris`).
+### 1. Selective Restriction Engine & World Filtering
+CraftingBlueprints is **permissive by default**. Standard recipes craft without interruption unless explicitly targeted in `restrictions.restricted-items`. Restrict exact items (`beacon`), wildcard patterns (`diamond_*`), regular expressions (`netherite_.*`), or specific workstation prefixes (`potion:strength.*`, `smelt:ancient_debris`). Multi-world servers can scope enforcement and loot injection per world via `worlds:` (`BLACKLIST` / `WHITELIST`).
 
 ### 2. 7 Intercepted Workstations
 Unlike basic craft-cancellation plugins, CraftingBlueprints intercepts the entire crafting lifecycle across 7 production environments:
@@ -76,8 +77,8 @@ Players immediately understand their progression boundaries:
 * **Visual Overlays**: Displays red barrier overlays (`LOCKED_OVERLAY`) or custom lore hints in workstation output slots when an unlearned recipe is placed on the grid.
 * **Recipe Book Synchronization**: Automatically removes restricted recipes from the vanilla Minecraft Recipe Book until unlocked, preventing player confusion.
 
-### 5. 1-Click Modality Presets (`/cb preset`)
-Eliminate the "blank-page problem." Deploy fully balanced, pre-configured progression suites for **Hardcore SMP**, **RPG Tiers**, **Skyblock Co-op**, or **OP Prison** in seconds with built-in economy scaling and zero modification to your global `config.yml`.
+### 5. 1-Click Modality Presets (`/cb preset`) & Static Web Catalog (`/cb export web-export`)
+Eliminate the "blank-page problem." Deploy fully balanced, pre-configured progression suites—including the flagship **Survival Master** (`450+` blueprints with modular loot tables), **Hardcore SMP**, **RPG Tiers**, **Skyblock Co-op**, or **OP Prison**—in seconds with built-in economy scaling and zero modification to your global `config.yml`. When ready to share or audit your catalog, generate a self-contained offline/static **Web Catalog & Analytics** site via `/cb export web-export`.
 
 ---
 
@@ -127,7 +128,7 @@ Explore the comprehensive customer manual structured across the 7 Core Pillars:
 
     ---
 
-    Natural chest loot injection (`loot/loot.yml`), comprehensive command & LuckPerms permission references, Vault economy, PlaceholderAPI identifiers, WorldGuard claim stations, party sharing (`/cb share`), step-by-step tutorials, and diagnostic tools (`/cb status`, `/cb validate`).
+    Natural chest loot injection (`loot/loot.yml`), static web catalog exports (`/cb export web-export`), comprehensive command & LuckPerms permission references, Vault economy, PlaceholderAPI identifiers, multi-claim stations & team sharing (`/cb share`), step-by-step tutorials, and diagnostic tools (`/cb status`, `/cb validate`).
 
 </div>
 

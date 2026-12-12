@@ -19,18 +19,20 @@ Players open their personal progression dashboard by running:
 | Navigation / Action | GUI Control / Slot | Functionality |
 | :--- | :--- | :--- |
 | **Header Bar** | Page Title | Displays active catalog page, total pages, and unlock count |
-| **Item Grid (Rows 1–4)** | Blueprint Icons | Unlocked recipes: checkmark icon; Locked recipes: barrier or preview icon |
+| **Item Grid (Rows 1–4)** | Blueprint Icons | Unlocked recipes: active icon & status; Optional missing-blueprint toggle shows locked read-only preview entries directing players to `/cb info <id>` |
+| **Category Filter** | Bottom Slot 3 | Cycles `ALL` → `CRAFTING` → `SMELTING` → `POTIONS` → `ENCHANTMENTS` |
+| **Progress & Missing Toggle** | Bottom Slot 4 | Shows `X / Y` progress against restricted blueprints and toggles visibility of still-locked blueprints |
+| **State Filter** | Bottom Slot 5 | Cycles `ALL` → `PERMANENT` → `TIMED` → `USES` |
 | **Bottom Controls** | `[< Prev]` / `[Next >]` | Fast asynchronous pagination |
-| **Bottom Center** | `[Search]` | Opens MiniMessage query prompt for real-time name filtering |
 
 ### Dashboard Features
 
-1. **Categorized Blueprint Display**: Displays all blueprints unlocked by the player, including personal unlocks and hierarchical group permissions (`craftingblueprints.group.<id>`).
+1. **Read-Only Discovery & Filters**: Strictly read-only (no embedded shop buttons). Players can filter by station category, unlock modality (`PERMANENT`, `TIMED`, `USES`), and toggle still-locked blueprints to see their `X / Y` server progression and inspect how to obtain missing schematics via `/cb info <id>`.
 2. **Real-Time Status Badges**:
     * **Permanent Unlocks**: Displayed with a green checkmark or permanent infinity ($\infty$) badge.
     * **Timed Unlocks**: Shows a live countdown timer until expiration (e.g., `Expires in: 2d 14h`).
     * **Finite Uses**: Displays remaining craft iterations (e.g., `Remaining Uses: 4`).
-3. **Interactive Inspection**: Left-clicking any blueprint item opens the detailed recipe view, showing the crafting matrix ingredients and the target station required.
+3. **Interactive Inspection & Discovery Compass (`/cb info`)**: Inspecting a blueprint opens its info menu with a read-only **Discovery Compass** summarizing custom `obtain_hint` text, `/cb buy <id>` price (when purchasable), human-readable world loot table sources, and any `requires:` prerequisites.
 4. **Team Sharing Controls**: When team sharing is active, players can manage whether their unlocked knowledge is accessible to party members using `/cb share` (see [Claim Stations & Team Sharing](../operations/integrations-claims-parties.md)).
 
 ---

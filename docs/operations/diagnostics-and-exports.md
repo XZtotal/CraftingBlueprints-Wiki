@@ -21,7 +21,7 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 | **Server ID** | `e89f2a1b-4cd3-49fa-9871-38290f84ac12` | Unique node cluster instance |
 | **Node Role** | `Master` (`is-master: true`) | Primary file watcher &amp; signal coordinator |
 | **DB Engine** | `MySQL` / `MariaDB` / `SQLite` (Ping: 3ms \| Pool: 2/10) | Low-latency storage pool & active table prefix (`cb_`) |
-| **Schema & Config** | `Schema V16 (Up to date)` \| `config-version: 5` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
+| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 5` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
 | **File Watcher** | `Enabled` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `148 total` (142 file-managed, 6 manual) | Fast $\mathcal{O}(1)$ in-memory index |
 | **In-Game Export** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
@@ -62,8 +62,8 @@ Before deploying changes or following a configuration reload, `/cb validate` sca
 3. **First-Win Collision Warnings**:
    Reports when two different files declare the identical blueprint ID (e.g. `kits/beginner.yml` vs `weapons/swords.yml`). Under the First-Win rule, the alphabetically earlier file takes priority.
 
-4. **Visual Linting & Typo Suggestions**:
-   Uses Levenshtein edit-distance algorithms to suggest corrections for misspelled frame styles, badge types, or background themes (e.g. suggesting `rosette` for `roseta`).
+4. **Visual, Rarity & Prerequisite Linting**:
+   Uses Levenshtein edit-distance algorithms to suggest corrections for misspelled frame styles, badge types, background themes (e.g., suggesting `rosette` for `roseta`), and unregistered `rarity:` IDs. Also runs 3-color DFS cycle detection across `requires.permanent_blueprints` unlock dependencies.
 
 !!! note
     `/cb validate` (without `--fix`) runs strictly in-memory. It makes **zero modifications to your database** and does not alter loaded blueprints.
@@ -131,7 +131,11 @@ You can trigger an immediate asynchronous export at any time:
 /cb export groups       # Generates groups_recipes.txt
 /cb export blueprints   # Generates registered_blueprints.txt
 /cb export summary      # Generates system_summary.txt
+/cb export web-export   # Generates interactive static web catalog in exports/web-export/ (alias: /cb export web)
 ```
+
+!!! tip "Interactive Static Web Catalog & Analytics"
+    Need a visual, searchable catalog with 128×128 pixel-art map cards, interactive 2D price positioning, mystery roll simulation, and automated economy audits? Run `/cb export web-export` and see the dedicated [Static Web Catalog Guide](web-catalog-export.md).
 
 ---
 
@@ -239,6 +243,7 @@ When opening a support request or reporting a bug on the official issue tracker:
 
 ## Related References
 
+- [Static Web Catalog (`/cb export web`)](web-catalog-export.md) — Generating a self-contained offline/static web catalog & economy audit site.
 - [Admin Operations & Scaffolding](admin-commands.md) — Administrative CLI commands and `/cb validate`.
 - [LuckPerms Guide & OP Isolation](luckperms-permissions.md) — Permission nodes and group assignment.
 - [Hierarchical Permission Groups](../progression/permission-groups.md) — Defining DAG group inheritance.

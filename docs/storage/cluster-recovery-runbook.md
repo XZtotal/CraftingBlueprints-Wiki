@@ -273,28 +273,31 @@ The server now possesses full authority to compile YAML files, execute `/cb pres
 
 ---
 
-## Incident Scenario 6: Schema Migration Lock Timeout or Checksum Alert
+## Incident Scenario 6: Schema Migration Lock Timeout, Checksum Alert, or Rolling-Upgrade Schema Fence
 
 ### Observable Symptoms
 
 * During a simultaneous multi-server upgrade, a Worker node logs a distributed migration lock timeout while waiting for the Master node to finish a large data backfill.
+* Or an older running node logs a `SEVERE` schema incompatibility alert (`SCHEMA_INCOMPATIBLE`), pauses database operations, and triggers a controlled shutdown during a rolling cluster upgrade.
 * Or `/cb db validate` reports a schema version gap, missing table, or failed migration audit row.
 
 ### Root Cause Analysis
 
 1. **Large Network Backfill Exceeding Lock Timeout**: The default distributed lock wait (`database-migration-lock-timeout-seconds: 120`) was shorter than a long backfill on a high-volume network.
-2. **Interrupted Upgrade or Manual DDL Edit**: A previous database upgrade was interrupted or a table/migration record was altered manually.
+2. **Mixed Plugin Versions During Rolling Upgrade (Runtime Schema Fence)**: A newer plugin release upgraded the shared database schema to a higher version while older nodes were still running or booting. The fail-closed startup guard and runtime schema fence (`shutdown-server-on-schema-incompatible: true`) intentionally blocked database writes on outdated nodes to guarantee zero data corruption or legacy overwrites.
+3. **Interrupted Upgrade or Manual DDL Edit**: A previous database upgrade was interrupted or a table/migration record was altered manually.
 
 ### Remediation Procedure
 
-1. Inspect the active distributed lock holder and schema state:
+1. Inspect the active distributed lock holder and schema state on an up-to-date node:
    ```text
    /cb db status
    /cb db history 10
    /cb db validate
    ```
-2. If another node is still actively migrating a large dataset, increase `database-migration-lock-timeout-seconds` (e.g., `300`) in `config.yml` and allow the active node to finish before booting remaining Workers.
-3. On standalone SQLite deployments, verify integrity with `/cb db validate` and restore from `plugins/CraftingBlueprints/backups/<db>-pre-v<target>.db` if needed.
+2. If an older node triggered the fail-closed `SCHEMA_INCOMPATIBLE` guard, replace its `CraftingBlueprints-*.jar` with the same release running on your upgraded nodes and start it normally—no database rollback is needed.
+3. If another node is still actively migrating a large dataset, increase `database-migration-lock-timeout-seconds` (e.g., `300`) in `config.yml` and allow the active node to finish before booting remaining Workers.
+4. On standalone SQLite deployments, verify integrity with `/cb db validate` and restore from `plugins/CraftingBlueprints/backups/<db>-pre-v<target>.db` if needed.
 
 ---
 

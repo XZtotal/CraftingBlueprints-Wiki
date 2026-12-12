@@ -44,7 +44,7 @@ The Master node automatically mirrors only these four asset directories into `cb
 | `blueprints/` | `BLUEPRINT` / `TEMPLATE` | All YAML blueprint definitions, crafting recipes, mixin templates (`blueprints/templates/`), and deployed presets (`blueprints/presets/<id>/`). |
 | `images/` | `IMAGE` | Custom 128×128 map backgrounds (`images/backgrounds/`), frames, rosettes, wax stamps, and preset textures. |
 | `configs/` | `CONFIG` | Modular preset configuration overrides (`configs/presets/<id>/...`), custom modular YAML files, and the Master Virtual Config (`configs/_cluster_master.yml`). |
-| `loot/` | `LOOT` | Modular chest injection tables (`loot/**/*.yml`) and default world loot configuration (`loot/loot.yml`). |
+| `loot/` | `LOOT` | Modular chest injection tables (`loot/**/*.yml`), deployed preset loot packs (`loot/presets/<id>/`), and default world loot configuration (`loot/loot.yml`). |
 
 ### Virtual Master Configuration Distribution (`configs/_cluster_master.yml`)
 
@@ -52,10 +52,10 @@ In distributed Minecraft networks, server administrators often face an **operati
 
 1. **The Asymmetry Problem**:
     * Each server node's `config.yml` is protected locally (`CANONICAL_PROTECTED_PATTERNS`) because it contains node-specific parameters: local database credentials, node identifiers, and server cluster roles (`is-master: true/false`).
-    * Consequently, when administrators define permission `groups:` or recipe `restrictions.restricted-items:` directly in the Master node's `config.yml`, Worker nodes would never receive those rules via raw file sync without overwriting their own local credentials.
+    * Consequently, when administrators define permission `groups:`, recipe `restrictions.restricted-items:`, or custom `rarities:` directly in the Master node's `config.yml`, Worker nodes would never receive those rules via raw file sync without overwriting their own local credentials.
 2. **The Virtual Asset Solution**:
     * The Master node inspects its local `config.yml` on startup and on `/cb reload`.
-    * If `groups` or `restrictions.restricted-items` are defined and non-empty in Master's `config.yml`, the Master node automatically compiles these sections into an in-memory **Virtual Cluster File**:
+    * If `groups`, `restrictions.restricted-items`, or `rarities` are defined and non-empty in Master's `config.yml`, the Master node automatically compiles these sections into an in-memory **Virtual Cluster File**:
         * **Database Path**: `configs/_cluster_master.yml`
         * **Category**: `CONFIG`
         * **Header**: `# CLUSTER MASTER VIRTUAL CONFIGURATION (_cluster_master.yml)`
@@ -69,7 +69,7 @@ The following files and folders are **strictly node-local**. They are **never up
 
 1. **Server Configuration Files**: `config.yml`, `database.yml`, `paper-global.yml`, `spigot.yml`, `bukkit.yml`.
 2. **Dynamic Backups & Exports**: `exports/` (audit text files, `manual_blueprints.yml`) and `backups/`.
-3. **Inactive Preset Staging Archives**: `presets/` (inactive `.zip` bundles, raw downloads). Deployed active assets live strictly in `blueprints/presets/`, `images/presets/`, and `configs/presets/`.
+3. **Inactive Preset Staging Archives**: `presets/` (inactive `.zip` bundles, raw downloads). Deployed active assets live strictly in `blueprints/presets/`, `images/presets/`, `configs/presets/`, and `loot/presets/`.
 4. **Temporary & Lock Files**: `*.tmp`, `*.tmp.*`, `*.bak`, `.*` (hidden dotfiles such as `.git` or `.DS_Store`).
 
 ---

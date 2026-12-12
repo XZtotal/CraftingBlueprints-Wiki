@@ -41,7 +41,7 @@ To prevent split-brain database divergence, race conditions, and corrupted recip
 | Capability / Responsibility | Master Node (`is-master: true`) | Worker Nodes (`is-master: false`) |
 | :--- | :---: | :---: |
 | **Blueprint YAML Compilation** |  Compiles local YAML files into database | ❌ Blocked (loads directly from MySQL) |
-| **Database Schema Migrations** |  Installs direct `V16` baseline or upgrades under distributed lock |  Zero-lock fast path when up to date; waits safely if migrating |
+| **Database Schema Migrations** |  Installs direct `V1` baseline or upgrades under distributed lock |  Zero-lock fast path when up to date; runtime schema fence protects rolling upgrades |
 | **Mutating Commands (`/cb preset`)** |  Full execution authority | ❌ Blocked (safeguards against divergence) |
 | **Scaffolding (`/cb generate`)** |  Compiles & writes rows to MySQL | ❌ Blocked |
 | **Signal Broadcasting (`cb_sync_signals`)** |  Emits `BLUEPRINT_RELOAD` / `CLUSTER_FILES_SYNC` | ❌ Read-only signal listener |
@@ -76,6 +76,10 @@ database-pool:
 
 # Max wait (seconds) for distributed schema migration lock on cluster startup (default: 120, min: 5)
 database-migration-lock-timeout-seconds: 120
+
+# Shut down the server (fail-closed) if the database schema is newer than this JAR supports
+# (both on startup and if another cluster node upgrades the database live)
+shutdown-server-on-schema-incompatible: true
 
 # Authoritative Master node
 is-master: true
@@ -181,6 +185,7 @@ Both MySQL and MariaDB pools automatically configure:
 * **InnoDB & `utf8mb4`**: All tables explicitly use `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC` so foreign-key cascades and 4-byte UTF-8 characters (custom resource-pack glyphs and emojis) work reliably on any host.
 * **Batched Prepared Statements**: Enables `cachePrepStmts=true`, `useServerPrepStmts=true`, `tcpKeepAlive=true`, plus `rewriteBatchedStatements=true` on MySQL and `useBulkStmts=true` on MariaDB.
 * **Zero-Lock Fast-Path Startups**: When booting Worker nodes against an already up-to-date schema, CraftingBlueprints completes a read-only schema pre-check without acquiring `GET_LOCK`, eliminating boot-storm contention across large clusters.
+* **Fail-Closed Startup Guard & Live Runtime Schema Fence**: Before acquiring locks or issuing DDL, booting nodes run a read-only downgrade check so an older JAR never mutates a newer schema. During live rolling upgrades across a multi-server cluster, a three-state runtime fence (`READY` → `MIGRATION_IN_PROGRESS` → `SCHEMA_INCOMPATIBLE`) pauses database reads/writes on older running nodes while another node holds a migration lock, and permanently fences (and safely shuts down when `shutdown-server-on-schema-incompatible: true`) any outdated node if the schema version advances—including a final pre-flush check during `onDisable()` so rapid rolling restarts can never overwrite newer rows with legacy payloads.
 * **Custom Properties (`database-properties`)**: Pass any additional JDBC parameters (such as `allowPublicKeyRetrieval: true`, `connectTimeout: 10000`, or `sslMode: verify-full`) directly in `config.yml`.
 
 ---
@@ -280,7 +285,7 @@ To verify network synchronization, schema integrity, and database pool metrics o
 /cb db history 10
 ```
 
-* **`/cb status`**: Displays node role, database engine, active table prefix, schema version (`V16` Baseline / Up to date), `config-version`, pool connections, ping latency, and cluster health.
+* **`/cb status`**: Displays node role, database engine, active table prefix, schema version (`V1` Baseline / Up to date), `config-version`, pool connections, ping latency, and cluster health.
 * **`/cb db status`**: Reports detailed row counts (`player_data`, `items`, `cluster_files`), global and node-local schema versions, and active distributed migration lock state (`cb_schema_lock`).
 * **`/cb db validate`**: Asynchronously verifies migration checksums, checks for schema version gaps or failed rows, and confirms all required tables exist.
 * **`/cb db history [limit]`**: Displays recent schema migrations with execution time, installer node ID, and UTC timestamp.

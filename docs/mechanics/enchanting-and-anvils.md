@@ -31,17 +31,15 @@ flowchart TD
     BPCheck -->|No| Cancel
 ```
 
-### Safe Cancellation Guarantee
+### Configurable Lock Policies (`CANCEL` vs. `STRIP_LOCKED`) & Proactive Warnings
 
-In vanilla Bukkit, cancelling an enchantment event incorrectly can result in players losing their lapis lazuli or experience levels without receiving the enchantment.
+Because an Enchanting Table roll can bundle a primary hinted enchantment alongside bonus secondary enchantments, CraftingBlueprints offers two configurable lock policies under `stations.enchanting-table.mode`:
 
-CraftingBlueprints guarantees **absolute zero resource loss**:
-
-* If a player lacks the blueprint for any enchantment that would be applied by the selected offering, the event is cleanly cancelled.
-* **0 Experience Levels are consumed.**
-* **0 Lapis Lazuli is consumed.**
-* The item remains in the input slot, completely unaltered.
-* A notification (`warning.blueprint.enchant_table.locked`) informs the player which blueprint is required.
+* **`CANCEL` *(Default)***: If *any* enchantment in the roll requires a blueprint the player lacks, the entire enchantment is cleanly cancelled with **0 Experience Levels and 0 Lapis Lazuli consumed**, and `warning.blueprint.enchant_table.locked` notifies the player.
+* **`STRIP_LOCKED`**:
+  * If **at least one** permitted enchantment remains after removing locked enchantments, CraftingBlueprints deducts 1 use per applied restricted blueprint, strips only the locked enchantments from the roll, lets the enchantment succeed with the permitted enchantments, and notifies the player (`warning.blueprint.enchant_table.stripped`).
+  * If **all** rolled enchantments are locked, it automatically falls back to safe cancellation with **0 XP and 0 Lapis Lazuli consumed**.
+* **Proactive Prepare Warning (`warn-on-prepare: true`)**: When a player places an item into the Enchanting Table and one of the hinted enchantment offers is restricted and locked, CraftingBlueprints sends a throttled, non-intrusive notice (`warning.blueprint.enchant_table.prepare_locked`) *before* they click an offer.
 
 ### Restriction Syntax for Enchanting Tables
 
@@ -142,10 +140,16 @@ stations:
     # Enable Enchanting Table direct verification
     enabled: true
 
-    # Cancel the enchantment if the player lacks the required blueprint
+    # Policy when one or more rolled enchantments are locked: CANCEL | STRIP_LOCKED
+    mode: "CANCEL"
+
+    # Warn the player in advance when a hinted enchantment offer is locked (PrepareItemEnchantEvent)
+    warn-on-prepare: true
+
+    # Cancel the enchantment if the player lacks the required blueprint (used in CANCEL mode)
     cancel-if-locked: true
 
-    # Dispatch an informative notification to the player naming the missing blueprint
+    # Dispatch an informative notification naming missing or stripped blueprints
     send-fail-message: true
 
 restrictions:

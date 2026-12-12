@@ -147,6 +147,28 @@ Every crafting attempt passes through the `RestrictionEngine` before any player 
 
 ---
 
+## World Filtering (`worlds:` in `config.yml`)
+
+Servers hosting multiple worlds on a single instance (e.g., Survival + Creative + Lobby + Event Arenas) can selectively enable or disable CraftingBlueprints by world name without maintaining per-world bypass permissions:
+
+```yaml
+worlds:
+  # BLACKLIST (default): Active in all worlds EXCEPT those listed below.
+  # WHITELIST: Active ONLY in the worlds listed below.
+  mode: BLACKLIST
+  list:
+    - "world_creative"
+    - "lobby"
+```
+
+* **Case-Insensitive Matching**: World names match case-insensitively (unrecognized `mode` values default safely to `BLACKLIST`).
+* **Complete Bypass in Disabled Worlds**:
+  1. **All 7 Workstations Bypass Instantly**: Crafting Tables, Smithing Tables, Furnaces/Smokers/Blast Furnaces/Campfires, Stonecutters, Brewing Stands, Automated Crafters, Anvils, and Enchanting Tables operate freely without deducting blueprint uses.
+  2. **Previews & Recipe Book Bypass**: Locked preview overlays are not injected and vanilla recipe book discoveries are not hidden in disabled worlds.
+  3. **Loot Injection Bypass**: Natural chest/mob blueprint loot generation skips disabled worlds automatically (individual loot tables can also set per-table `worlds:` lists in `loot/*.yml`).
+
+---
+
 ## In-Game Inspection (`/cb cani`)
 
 Players and administrators can check whether an item requires a blueprint at any time:

@@ -53,8 +53,11 @@ CraftingBlueprints supports every loot table registered in Vanilla Minecraft, cu
 All world loot injection settings are defined declaratively within the **`plugins/CraftingBlueprints/loot/`** directory:
 
 * **Canonical Default (`loot/loot.yml`)**: Ships bundled with pre-calibrated baseline settings, reusable pools, and common vanilla container mappings.
-* **Modular File Ingestion**: The loot loader automatically discovers and aggregates all `.yml` and `.yaml` files in `loot/` (such as `loot/dungeons.yml`, `loot/trial_chambers.yml`, or `loot/bosses.yml`), merging settings, pools, and table mappings into memory via set-union logic.
+* **Modular File Ingestion**: The loot loader automatically discovers and aggregates all `.yml` and `.yaml` files in `loot/` and its subdirectories—including preset loot packs deployed to `loot/presets/<id>/` (such as `survival_master`'s 5 modular loot files)—merging settings, pools, and table mappings into memory via set-union logic.
 * **Isolated & Clean**: Loot files reside strictly in `<dataFolder>/loot/`, keeping your root directory clean and manageable.
+* **Global & Per-Table World Filtering**:
+  * Respects the global `worlds:` (`BLACKLIST` / `WHITELIST`) setting in `config.yml`—worlds disabled globally receive zero blueprint loot injections.
+  * Any entry under `tables:` may also declare an optional `worlds:` list (e.g., `worlds: ["world", "world_nether"]`, matched case-insensitively) to restrict that specific loot table mapping to selected worlds.
 
 ### Complete Production Example (`loot/loot.yml`)
 
@@ -140,6 +143,7 @@ loot:
   # ----------------------------------------------------------------------------
   tables:
     "minecraft:chests/simple_dungeon":
+      worlds: ["world"]          # Optional: restrict this table mapping to specific worlds
       pools:
         - pool_ref: "tier1_basic"
         - chance: 0.08

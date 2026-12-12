@@ -8,6 +8,8 @@ repo_name: "XZtotal/CraftingBlueprints-Wiki"
 theme:
   name: material
   language: en
+  logo: assets/images/logo.png
+  favicon: assets/images/favicon.png
   palette:
     # Light mode
     - scheme: default
@@ -122,6 +124,7 @@ nav:
       - Admin Operations & Scaffolding: operations/admin-commands.md
       - LuckPerms Guide & OP Isolation: operations/luckperms-permissions.md
       - Diagnostics & Recipe Exports: operations/diagnostics-and-exports.md
+      - Static Web Catalog (/cb export web): operations/web-catalog-export.md
       - Economy, Placeholders & PDC Tags: operations/integrations-papi-pdc.md
       - Claim Stations & Team Sharing (Hooks): operations/integrations-claims-parties.md
       - Developer API & Bukkit Events: operations/developer-api.md

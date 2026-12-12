@@ -30,7 +30,7 @@ singles:
       - "<gray>the depths of a Nether Bastion remnant."
       - ""
       - "<yellow>Target:</yellow> <white>{blueprint_target}</white>"
-      - "<yellow>Quality:</yellow> <gold>{tier}</gold>"
+      - "<yellow>Rarity:</yellow> {rarity}"
       - "<yellow>Access:</yellow> <light_purple>Permanent Unlock</light_purple>"
       - ""
       - "<green>Shop Price:</green> <gold>${price}</gold>"
@@ -40,13 +40,26 @@ singles:
     uses: 0
     price: 25000.0
     sell_price: 6250.0
+    rarity: "legendary"
     station: SMITHING_TABLE
+    obtain_hint: "<gray>Found in Nether Bastion treasure chests or purchased via <aqua>/cb buy</aqua>.</gray>"
+    require_sneak: true
+    requires:
+      permanent_blueprints:
+        - "diamond_chestplate"
+    unlock_effects:
+      sound: "UI_TOAST_CHALLENGE_COMPLETE"
+      sound_volume: 1.0
+      sound_pitch: 1.0
+      particle: "TOTEM_OF_UNDYING"
+      particle_count: 25
+      title: "<gold><bold>BLUEPRINT UNLOCKED</bold></gold>"
+      subtitle: "<gray>You learned <white><blueprint_name></white></gray>"
     item:
       material: NETHER_STAR
       custom_model_data: 3001
       glowing: true
     extra:
-      tier: "LEGENDARY"
       category: "armor"
       tradeable: true
 
@@ -69,13 +82,13 @@ singles:
     uses: 3
     price: 3500.0
     sell_price: 800.0
+    rarity: "rare"
     station: CRAFTING_TABLE
     item:
       material: PAPER
       custom_model_data: 1042
       glowing: false
     extra:
-      tier: "RARE"
       category: "tools"
 ```
 
@@ -95,7 +108,12 @@ Every entry under `singles:` supports the following configuration properties:
 | `time` | String / Long | `0` | Duration of crafting access starting from unlock timestamp (e.g. `1h`, `7d`, `45m`). `0` indicates no time expiration. |
 | `price` | Double | `0.0` | Purchase price when buying this blueprint via `/cb buy <id>` or integrated Vault economy shops. |
 | `sell_price` | Double | `0.0` | Sell value credited to the player when selling this blueprint via `/cb sell`. |
+| `rarity` | String | `null` | Canonical rarity ID defined in `rarities:` (`config.yml` or modular `configs/*.yml`), such as `common`, `rare`, `epic_elite`, `legendary`, or `mythic`. **Never declare `rarity_order` on blueprints**—order and colors are centralized in `rarities:`. |
 | `station` | String | `ANY` | Constrains the blueprint to a specific workstation type: `CRAFTING_TABLE`, `BLAST_FURNACE`, `SMOKER`, `FURNACE`, `STONECUTTER`, `BREWING_STAND`, `ANVIL`, `ENCHANTING_TABLE`, or `ANY`. |
+| `requires` | Map | `null` | Optional unlock prerequisites (`permanent_blueprints:` list and/or `permission:` node) required before redeeming or buying (`/cb buy`) the blueprint. |
+| `obtain_hint` | String | `null` | Optional MiniMessage discovery hint surfaced inside the `/cb info` Discovery Compass alongside auto-derived `/cb buy` price, loot table sources, and prerequisites. |
+| `require_sneak` | Boolean | Global | Per-blueprint override for accidental redemption protection. When `true`, players must hold Sneak while right-clicking to redeem. Falls back to `redeem.require-sneak` in `config.yml`. |
+| `unlock_effects` | Map | Global | Optional cosmetic unlock feedback (`sound`, `sound_volume`, `sound_pitch`, `particle`, `particle_count`, `title`, `subtitle`, `actionbar`). Supports `<blueprint_name>` and `<blueprint_id>`. Falls back to `redeem.default-unlock-effects`. |
 | `item` | Map | Domain Default | Configures the physical `ItemStack` visual appearance (`material`, `custom_model_data`, `item_model`, `glowing`). |
 | `template` / `templates` | String / List | `null` | Mixin template reference(s) inherited from `templates/` or parent folders. |
 | `extra` | Map<String, Any> | `{}` | Extensible sandbox dictionary for custom metadata (PAPI placeholders, PDC tags, and dynamic lore variables). |
@@ -120,7 +138,69 @@ CraftingBlueprints automatically interpolates dynamic `{placeholder}` tokens ins
 | `{time}` | The configured or remaining duration. | `7d`, `1h 30m` |
 | `{price}` | The configured purchase price formatted to two decimals. | `25000.00` |
 | `{sell_price}` | The configured sell price formatted to two decimals. | `6250.00` |
+| `{rarity}` | The formatted MiniMessage display string from the `rarities:` registry. | `<gold>Legendary</gold>` |
+| `{rarity_id}` | The canonical uppercase rarity identifier. | `LEGENDARY` |
 | `{permanent}` | Localized boolean indicating permanent unlock status. | `Permanent`, `Temporary` |
+
+---
+
+## Centralized & Modular Rarity Registry (`rarities:`)
+
+Rarities are first-class citizens managed centrally in `config.yml` under `rarities:` and/or inside any modular `.yml`/`.yaml` file in `configs/` (such as `configs/rarities.yml` or `configs/presets/<id>/rarities.yml`):
+
+```yaml
+rarities:
+  common:
+    display: "<white>Common</white>"
+    color: "#A1A1AA"   # Optional: auto-extracted from display MiniMessage if omitted
+    order: 1           # Optional: defaults to YAML declaration order
+  epic_elite:
+    display: "<gradient:#C084FC:#F472B6>Epic+</gradient>"
+    color: "#E879F9"
+    order: 5
+  mythic:
+    display: "<gradient:#00F5FF:#FF4DFF>Mythic</gradient>"
+    color: "#00F5FF"
+    order: 7
+```
+
+* **Short Form**: Simple declarations like `common: "<white>Common</white>"` are also accepted.
+* **Single Source of Truth**: Blueprints reference a rarity ID solely via root `rarity: <id>` (never `rarity_order`).
+* **Graceful Validation**: Referencing an unregistered rarity ID never crashes loading; `/cb validate` emits a non-fatal lint warning with a closest-match suggestion. Legacy `extra.rarity` / `extra.rarity_tier` attributes remain supported as backwards-compatible fallbacks.
+
+---
+
+## Unlock Prerequisites (`requires:`)
+
+Single blueprints, packages, and mystery scrolls can declare unlock prerequisites that players must satisfy before redeeming the physical item or purchasing via `/cb buy`:
+
+```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
+singles:
+  netherite_sword_master:
+    blueprint: NETHERITE_SWORD
+    permanent: true
+    requires:
+      permanent_blueprints:
+        - "diamond_sword"          # Target recipe key or catalog SingleItem ID
+      permission: "ranks.master"   # Optional Bukkit permission node
+```
+
+* **Permanent-Access Equivalence**: A prerequisite in `permanent_blueprints:` is satisfied if the player has **permanent** access via any authoritative source—their personal permanent blueprint list, a permission group (`craftingblueprints.group.<id>`), or global default unlocks. Timed or finite-use blueprints do **not** satisfy `permanent_blueprints`.
+* **Cycle Detection**: `/cb validate` and `/cb reload` automatically run 3-color DFS cycle detection across `requires.permanent_blueprints` edges and warn if a circular unlock chain exists.
+
+---
+
+## Safe Redemption & Cosmetic Unlock Effects (`require_sneak`, `unlock_effects`)
+
+All three blueprint types (`singles:`, `packages:`, `mysteries:`) and reusable `templates:` support:
+
+* **`require_sneak: true | false`**: Prevents accidental consumption when holding a blueprint item—players must hold Sneak (`Shift`) while right-clicking to redeem. When omitted on a blueprint, falls back to global `redeem.require-sneak` in `config.yml`.
+* **`unlock_effects:`**: Plays native Bukkit/Adventure feedback when a player unlocks the blueprint via right-click redemption or direct `/cb buy`:
+  * `sound`, `sound_volume`, `sound_pitch`
+  * `particle`, `particle_count` (clamped `1..100`, automatically mapped across Minecraft 1.18–1.21+ particle aliases)
+  * `title`, `subtitle`, `actionbar` (MiniMessage strings supporting `<blueprint_name>` and `<blueprint_id>`).
+  * Global defaults can be defined under `redeem.default-unlock-effects` in `config.yml`.
 
 ### Custom Placeholders (`extra:`)
 
@@ -272,8 +352,8 @@ Never restart your production server or guess syntax validity. Use the non-destr
 
 1. **Recursive Syntax Verification**: Checks all `.yml` files in `blueprints/` for proper YAML formatting and indentation.
 2. **Material & Recipe Resolution**: Verifies that every `blueprint:` target exists on your server version and detects typos.
-3. **Collision Detection**: Confirms that blueprint IDs are unique across all files and folders (and enforces the 255-character ID limit).
-4. **Template Integrity**: Verifies that all referenced mixin templates exist within their lexical scope.
+3. **Collision & Dependency Detection**: Confirms that blueprint IDs are unique across all files and folders (enforcing the 255-character ID limit), checks for unregistered `rarity:` IDs with closest-match hints, and detects circular `requires.permanent_blueprints` chains.
+4. **Template & Cross-Version Composite Integrity**: Verifies that all referenced mixin templates exist within their lexical scope, and cleanly skips any package or mystery that loses all (or strictly more than half) of its children due to Minecraft version incompatibility.
 5. **Zero Database Modifications**: Runs purely in-memory as a dry-run check without updating your database or interrupting active gameplay.
 
 ### Automatic Legacy YAML Migration (`/cb validate --fix`)
