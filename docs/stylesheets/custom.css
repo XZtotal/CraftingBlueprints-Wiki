@@ -159,3 +159,13 @@ div.mermaid > svg {
         padding-left: calc(100% - 14.9rem);
     }
 }
+
+/* 5. Header Logo Sizing */
+.md-header__button.md-logo {
+    padding: 0.1rem;
+}
+
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+    height: 1.7rem;
+}
