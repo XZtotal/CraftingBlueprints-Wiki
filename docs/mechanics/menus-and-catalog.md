@@ -27,12 +27,15 @@ Players open their personal progression dashboard by running:
 
 ### Dashboard Features
 
-1. **Read-Only Discovery & Filters**: Strictly read-only (no embedded shop buttons). Players can filter by station category, unlock modality (`PERMANENT`, `TIMED`, `USES`), and toggle still-locked blueprints to see their `X / Y` server progression and inspect how to obtain missing schematics via `/cb info <id>`.
+1. **Read-Only Discovery & Filters**: Strictly read-only (no embedded shop buttons). Players can filter by station category, unlock modality (`PERMANENT`, `TIMED`, `USES`), and toggle still-locked blueprints to see their `X / Y` server progression and inspect how to obtain missing schematics via `/cb info <id>`. Unlocked and locked tiered enchantments display human-readable level caps (e.g. `Sharpness IV`) and station tags, sorted naturally by category and ascending enchantment level cap (with unlimited last).
 2. **Real-Time Status Badges**:
     * **Permanent Unlocks**: Displayed with a green checkmark or permanent infinity ($\infty$) badge.
     * **Timed Unlocks**: Shows a live countdown timer until expiration (e.g., `Expires in: 2d 14h`).
     * **Finite Uses**: Displays remaining craft iterations (e.g., `Remaining Uses: 4`).
-3. **Interactive Inspection & Discovery Compass (`/cb info`)**: Inspecting a blueprint opens its info menu with a read-only **Discovery Compass** summarizing custom `obtain_hint` text, `/cb buy <id>` price (when purchasable), human-readable world loot table sources, and any `requires:` prerequisites.
+3. **Interactive Inspection & Metadata (`/cb info`)**: Inspecting a blueprint opens its info menu with:
+    * A read-only **Discovery Compass** summarizing custom `obtain_hint` text, `/cb buy <id>` price (when purchasable), human-readable world loot table sources, and any `requires:` prerequisites.
+    * A read-only **Max Enchantment Level Cap** indicator (`ENCHANTED_BOOK`) on enchantment blueprints showing e.g. `IV (4)` or `Unlimited`.
+    * A read-only **Workstation Scope** indicator whenever a blueprint is scoped to a specific station (`station != ANY`).
 4. **Team Sharing Controls**: When team sharing is active, players can manage whether their unlocked knowledge is accessible to party members using `/cb share` (see [Claim Stations & Team Sharing](../operations/integrations-claims-parties.md)).
 
 ---

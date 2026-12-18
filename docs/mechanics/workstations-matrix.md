@@ -12,10 +12,10 @@ The following matrix summarizes the 7 intercepted workstation domains, their cor
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Crafting Table & 2×2 Grid** | `CRAFTING_TABLE`, Player Inventory | `craft:<item>`<br>`item:<item>` | `0` (`CRAFT_TYPE`) | Permanent, Timed, Uses | Direct Player Inventory Session |
 | **1.21 Redstone Crafter** | `CRAFTER` | `craft:<item>`<br>`item:<item>` | `0` (`CRAFT_TYPE`) | Server Policy (Block / Allow) | Inanimate Block (Redstone Pulse) |
-| **Smelting Stations** | `FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE` | `smelt:<item>`<br>`furnace:<item>` | `3` (`SMELT_TYPE`) | Permanent, Timed, Uses | Tile `PersistentDataContainer` (`furnace_owner`) |
+| **Smelting Stations** | `FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE` | `smelt:<item>`<br>`furnace:<item>` | `3` (`SMELT_TYPE`) | Permanent, Timed, Uses | Tile `PersistentDataContainer` (`cb_owner`) |
 | **Stonecutter** | `STONECUTTER` | `stonecut:<item>`<br>`stonecutter:<item>` | `4` (`STONECUT_TYPE`) | Permanent, Timed, Uses | Direct Player Inventory Session |
-| **Enchanting Table** | `ENCHANTING_TABLE` | `enchant_table:<enchant>` | `5` (`ENCHANT_TABLE_TYPE`) | Permanent, Timed, Uses | Player Enchant Session (`EnchantItemEvent`) |
-| **Anvil Combinations** | `ANVIL`, `CHIPPED_ANVIL`, `DAMAGED_ANVIL` | `enchant:<enchant>`<br>`enchantment:<enchant>` | `1` (`ENCHANT_TYPE`) | Permanent, Timed, Uses | Differential Level Evaluation ($L_{\text{result}} > L_{\text{first}}$) |
+| **Enchanting Table** | `ENCHANTING_TABLE` | `enchant_table:<enchant>[@cap]`<br>`enchant:<enchant>[@cap]` | `5` (`ENCHANT_TABLE_TYPE`) | Permanent, Timed, Uses | Player Enchant Session (`CANCEL` / `STRIP_LOCKED` / `CLAMP_LEVEL`) |
+| **Anvil Combinations** | `ANVIL`, `CHIPPED_ANVIL`, `DAMAGED_ANVIL` | `anvil:<enchant>[@cap]`<br>`enchant:<enchant>[@cap]` | `1` (`ENCHANT_TYPE`) | Permanent, Timed, Uses | Differential Level Evaluation ($L_{\text{result}} > L_{\text{first}}$) & Level Caps |
 | **Brewing Stand** | `BREWING_STAND` | `potion:<type>`<br>`brew:<type>` | `2` (`POTION_TYPE`) | Permanent, Timed, Uses | Tile `PersistentDataContainer` (`brewing_owner`) |
 
 ---
@@ -137,12 +137,24 @@ stations:
     # Display locked preview item in the Stonecutter result slot
     prepare-preview: true
 
+  # Anvil Enchanting Station
+  anvil:
+    enabled: true
+    enforce-level-caps: true
+    # Policy when an Anvil combination exceeds unlocked cap: BLOCK | CLAMP_LEVEL
+    level-cap-mode: "BLOCK"
+    respect-custom-max-repair-cost: true
+
   # Enchantment Table Station
   enchanting-table:
     enabled: true
-    # Cancel the enchantment if the player lacks the required blueprint
+    enforce-level-caps: true
+    # Policy when rolled enchantments are locked or over-cap: CANCEL | STRIP_LOCKED | CLAMP_LEVEL
+    mode: "CANCEL"
+    clamp-unowned-fallback: "CANCEL"
+    clamp-prepare-offers: true
+    warn-on-prepare: true
     cancel-if-locked: true
-    # Send an informative message in chat naming the missing blueprint
     send-fail-message: true
 ```
 

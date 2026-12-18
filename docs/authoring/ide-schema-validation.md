@@ -101,7 +101,8 @@ With schema validation active in your IDE, you gain:
 Pressing `Ctrl + Space` anywhere in your blueprint file displays valid keys, sub-blocks, and allowable values:
 
 - Root keys: `singles`, `packages`, `mysteries`, `templates`, `default`, `file_default`.
-- Single properties: `blueprint`, `name`, `lore`, `permanent`, `uses`, `time`, `price`, `sell_price`, `station`, `item`, `extra`.
+- Blueprint properties: `blueprint`, `max_level`, `name`, `lore`, `permanent`, `uses`, `time`, `price`, `sell_price`, `rarity`, `station`, `requires`, `obtain_hint`, `require_sneak`, `unlock_effects`, `item`, `map`, `extra`.
+- Canonical v2 `map:` sub-blocks: `theme`, `raw_image`, `dither`, `background`, `grid`, `border`, `frame`, `icon`, `badge`, `stamp`, `level_badge`, `title`, `header`, `package_grid`, `mystery`, `overlays`, `texts`.
 - Station enums: `CRAFTING_TABLE`, `BLAST_FURNACE`, `SMOKER`, `FURNACE`, `STONECUTTER`, `BREWING_STAND`, `ANVIL`, `ENCHANTING_TABLE`, `ANY`.
 
 ### 2. Typo Protection & Strict Key Linting

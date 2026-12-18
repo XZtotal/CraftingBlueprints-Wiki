@@ -149,6 +149,7 @@ Inspects the comprehensive recipe preview, economy price, remaining durability, 
 
 - **Interactive Recipe Grid**: Visualizes the exact 3x3 crafting grid, brewing stand slots, or furnace input required.
 - **Discovery Compass**: Automatically combines any custom `obtain_hint`, `/cb buy <id>` shop price (when purchasable), human-readable world loot table names where the blueprint drops, and any `requires:` unlock prerequisites.
+- **Enchantment Cap & Workstation Scope**: Displays a dedicated **Max Enchantment Level Cap** indicator (`ENCHANTED_BOOK`, e.g. `IV (4)` or `Unlimited`) on enchantment blueprints and a **Workstation Scope** indicator whenever a blueprint targets a specific station (`station != ANY`).
 - **Durability Bounds**: Shows permanent status, finite craft counts, or duration clock.
 - **Economy Valuation**: Shows purchase cost (`/cb buy`) and pawn shop redemption value (`/cb sell`).
 
@@ -169,9 +170,10 @@ Allows players to purchase blueprint access or physical blueprint items directly
 #### Purchase Modes:
 
 1. **Direct Unlock (Default)**:
-    - Verifies any configured `requires:` prerequisites (`permanent_blueprints` and `permission`) before deducting funds.
+    - Verifies any configured `requires:` prerequisites (`all_permanent_blueprints`, `any_permanent_blueprint`, permissions, groups, XP level, unlocked count, Vault balance, and `papi_conditions`) before deducting funds.
+    - Rejects repeat purchases if you already permanently own the blueprint (or every blueprint inside a package, including enchantment level subsumption), preventing wasted currency or reward farming.
     - Deducts the configured `price:` from your Vault economy balance.
-    - Immediately binds the recipe knowledge to your account in the database and triggers configured `unlock_effects` (or global `redeem.default-unlock-effects`).
+    - Immediately binds the recipe knowledge to your account in the database and triggers configured `unlock_effects` (audio, particles, titles, broadcast, firework, XP/money/command rewards) or global `redeem.default-unlock-effects`.
     - You can start crafting at workstations instantly without carrying any physical voucher items.
 2. **Physical Item Voucher (`--item`)**:
     - Deducts the configured `price:` from your balance.

@@ -54,16 +54,18 @@ restrictions:
     - "netherite_.*"
     - "*_sword"
 
-    # 3. Workstation & Category Prefixes
+    # 3. Workstation & Category Prefixes (with Enchantment Level Thresholds)
     - "craft:elytra"
     - "smelt:ancient_debris"
     - "smelt:iron_raw"
     - "potion:strength.*"
     - "potion:speed_2"
     - "enchantment:mending"
-    - "enchantment:sharpness_[45]"
+    - "enchantment:sharpness@4+"      # Levels 1–3 free; Sharpness IV and above restricted everywhere
+    - "anvil:protection@4"            # Restricts Protection IV strictly in Anvils
     - "stonecut:stone_bricks"
     - "enchant_table:silk_touch"
+    - "enchant_table:.*@4+"           # Restricts any Level IV+ roll at Enchanting Tables
 ```
 
 ---
@@ -98,10 +100,22 @@ For advanced, highly granular progression rules:
 ```yaml
 - "netherite_.*"               # Matches any Netherite item
 - "potion:healing_[12]"        # Matches healing level 1 and 2 potions
-- "enchantment:protection_[34]" # Restricts high-tier Protection III & IV
+- "enchantment:protection@3+"  # Restricts Protection III, IV, and any over-vanilla levels
 ```
 
-### 4. Universal Progression Mode
+### 4. Enchantment Level Thresholds (`@level`, `@min+`, `@min-max`)
+Enchantment restriction rules (`enchant:`, `enchantment:`, `anvil:`, `enchant_table:`) support an optional trailing `@` level constraint—seamlessly covering both vanilla levels and over-vanilla custom levels (e.g. VI, X, 255):
+
+| Rule Syntax | Levels Free | Levels Restricted | Example Use Case |
+| :--- | :--- | :--- | :--- |
+| `enchantment:sharpness` | None | All levels (`1..∞`) | Gate the entire Sharpness enchantment behind blueprints. |
+| `enchantment:sharpness@4+` | Levels `1–3` | Level `4` and above (`4..∞`) | Let early-game players enchant Sharpness I–III freely while gating Sharpness IV, V, and over-vanilla levels. |
+| `enchantment:sharpness@4-6` | Levels `1–3` & `7+` | Levels `4–6` inclusive | Target a specific mid-to-late-game bracket. |
+| `anvil:sharpness@5` | All except `5` | Exact level `5` (Anvil only) | Gate only Sharpness V anvil merges without restricting lower levels or Enchanting Tables. |
+
+See [Enchanting Tables & Anvil Rules](../mechanics/enchanting-and-anvils.md) for tiered `enchant@level` blueprints and `CLAMP_LEVEL` policies.
+
+### 5. Universal Progression Mode
 To mandate blueprints for all recipes on the server:
 ```yaml
 restrictions:
@@ -120,9 +134,10 @@ By default, an unqualified pattern like `iron_sword` applies to crafting. To tar
 | `craft:<pattern>`<br>`item:<pattern>` | **Crafting Tables**, 2x2 Player Grids, 1.21 **Crafter** Blocks | Intercepts standard crafting matrices and automated redstone crafters. |
 | `smelt:<pattern>`<br>`furnace:<pattern>` | **Furnaces**, **Blast Furnaces**, **Smokers**, **Campfires** | Intercepts smelting outputs and enforces tile ownership to prevent hopper injection bypasses. |
 | `potion:<pattern>`<br>`brew:<pattern>` | **Brewing Stands** | Intercepts potion brewing outputs. Unrestricted potions brew freely; restricted potions require blueprints. |
-| `enchant:<pattern>`<br>`enchantment:<pattern>` | **Anvils** | Intercepts anvil combination and book applications. Only newly added or upgraded restricted enchantments require blueprints. |
+| `enchant:<pattern>`<br>`enchantment:<pattern>` | **Anvils & Enchanting Tables** *(Universal)* | Applies across both Anvils and Enchanting Tables. Supports `@level`, `@min+`, and `@min-max` thresholds. |
+| `anvil:<pattern>` | **Anvils Only** *(Station-Isolated)* | Restricts anvil combinations and book applications strictly inside Anvils without leaking to Enchanting Tables. |
 | `stonecut:<pattern>`<br>`stonecutter:<pattern>` | **Stonecutters** | Restricts specific stone slicing recipes from the Stonecutter grid. |
-| `enchant_table:<pattern>` | **Enchanting Tables** | Restricts enchanting options offered at the Enchanting Table. |
+| `enchant_table:<pattern>` | **Enchanting Tables Only** *(Station-Isolated)* | Restricts enchanting options offered at the Enchanting Table without affecting Anvils. |
 
 !!! tip "Namespace Preservation"
     Vanilla `minecraft:` prefixes are stripped automatically (`minecraft:diamond_sword` normalizes to `diamond_sword`). However, custom item namespaces (`ia:`, `nexo:`, `oraxen:`, `mmoitems:`) are strictly preserved, allowing you to restrict custom items like `ia:mithril_sword`.

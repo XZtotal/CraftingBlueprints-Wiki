@@ -1,15 +1,15 @@
 !!! tip "Supporter Feature (Extended Edition)"
-    Custom corner architectural frames, perimeter color gradients, workstation plaques, and bespoke authentication status stamps are exclusive to **CraftingBlueprints Extended** (Supporter Edition). On the free base edition, blueprints render maps cleanly using built-in theme presets (`map: { theme: <name> }`). See [Map Blueprints & Themes](../authoring/map-themes.md).
+    Custom corner architectural frames, custom PNG frames and badges, perimeter color gradients, bespoke authentication status stamps, and customized level badge themes are exclusive to **CraftingBlueprints Extended** (Supporter Edition). On the free base edition, blueprints render maps cleanly using built-in theme presets (`map: { theme: <name> }`). See [Map Blueprints & Themes](../authoring/map-themes.md).
 
-# Frames, Badges & Status Stamps
+# Frames, Badges, Level Badges & Status Stamps
 
-The architectural border (Layer 5), workstation badge (Layer 4), and authentication status stamp (Layer 7) frame the schematic and define its in-game legitimacy. **CraftingBlueprints Extended** provides modular corner frame primitives, perimeter color gradients, workstation plaque badges, and an authentication stamp engine.
+The architectural frame, workstation badge, enchantment/potion level badge, and authentication status stamp define the silhouette, station identity, tier cap, and legitimacy of every map schematic. **CraftingBlueprints Extended** exposes full Canonical v2 control over each component—including custom PNG overrides for frames, workstation plaques, status stamps, and level badges.
 
 ---
 
-## 1. Corner Architectural Frames (`frame`)
+## 1. Corner Architectural Frames (`frame:`)
 
-Frames establish the structural geometry of the blueprint. Configured via `map.frame`, the engine renders precision corner ornaments and border insets.
+Frames establish the structural geometry of the blueprint. `map.frame` accepts either a shorthand string (`frame: "rosette"`, `frame: "none"`) or a full configuration block with custom colors, corner highlights, or a 128×128 PNG frame overlay.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -19,8 +19,11 @@ singles:
     name: "<gold><bold>Paladin Sovereign Claymore</bold></gold>"
     map:
       theme: "royal"
-      frame: "rosette"         # Corner geometry style
-      frame_color: "gold"      # Frame color override
+      frame:
+        style: "rosette"          # bracket | chamfer | diamond | runic | rosette | star | clean | double | none
+        color: "gold"             # Hex, named color, "rainbow", or "gradient:#c1:#c2"
+        corner_color: "#FFFFFF"   # Optional corner stud/accent override (used by clean & double frames)
+        # image: "frames/royal_custom_frame.png"  # Optional 128x128 custom PNG frame overlay
 ```
 
 ### Visual Comparison: Corner Frame Styles
@@ -70,6 +73,20 @@ singles:
   </div>
 
   <div class="theme-card">
+    <img src="../assets/images/extended/frame_clean.png" alt="Clean Frame" />
+    <h4>Clean</h4>
+    <code>frame: "clean"</code>
+    <p>Crisp 1px modern perimeter border with optional contrasting <code>frame.corner_color</code> studs.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/frame_double.png" alt="Double Frame" />
+    <h4>Double</h4>
+    <code>frame: "double"</code>
+    <p>Dual concentric architectural rails with customizable <code>frame.corner_color</code> accents.</p>
+  </div>
+
+  <div class="theme-card">
     <img src="../assets/images/extended/frame_none.png" alt="Borderless Frame" />
     <h4>Borderless (None)</h4>
     <code>frame: "none"</code>
@@ -78,53 +95,61 @@ singles:
 
 </div>
 
-### Corner Frame Styles Reference
+### Frame Properties Reference
 
-| Frame Key | Geometry & Visual Style | Best Used For |
-| :--- | :--- | :--- |
-| **`bracket`** | Hairline L-bracket with precision vertex stud | Modern SMP utility tools, Crafter automation, redstone schematics. |
-| **`chamfer`** | 45-degree chamfered diagonal beveled notch | Exploration gear, tools, vanilla survival weapons. |
-| **`diamond`** | Rhombus jewel stud with specular highlight | Rare weapons, prestige gear, economy rewards. |
-| **`runic`** | Gothic alchemical apex relief with etched lozenges | Arcane magic, dark fantasy gear, enchanting blueprints. |
-| **`rosette`** | Banknote-grade vector rosettes & pedestal rail | Imperial sovereign gear, legendary weapons, server milestone rewards. |
-| **`star`** | 4-point nexus star with border rails | Mythic weapons, end-game seasonal loot, celestial artifacts. |
-| **`none`** | Zero border or corner ornaments | Edge-to-edge custom pixel art and panoramic artwork. |
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `frame.style` | String | Theme | Canonical geometry: `bracket`, `chamfer`, `diamond`, `runic`, `rosette`, `star`, `clean`, `double`, or `none`. |
+| `frame.color` | String | Theme | Solid hex (`#facc15`), named color (`gold`), directional gradient (`gradient:#00AAFF:#00FFAA`), or `rainbow`. |
+| `frame.corner_color` | String | Auto | Contrasting corner stud or accent highlight color for `clean` and `double` frames. |
+| `frame.image` | String | `null` | Optional 128×128 transparent PNG overlay (relative to `images/`) rendered directly on the foreground frame plane. |
 
 ---
 
-## 2. Frame Colors & Perimeter Gradients (`frame_color`)
+## 2. Frame Colors, Gradients & Drafting Borders (`frame.color` & `border:`)
 
-You can override the frame's color using hex colors, named palette colors, directional color gradients, or continuous chromatic rainbow sweeps.
+Override frame linework with hex colors, named colors, continuous perimeter gradients, or chromatic rainbows—and optionally pair them with independent `border:` inner/outer hairline rules (which work on both themed canvases and custom PNG backgrounds):
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
-map:
-  frame: "rosette"
-  frame_color: "gradient:#00AAFF:#00FFAA"   # Continuous gradient from Cyan to Mint
+singles:
+  prism_blade:
+    blueprint: DIAMOND_SWORD
+    map:
+      theme: "steel"
+      frame:
+        style: "rosette"
+        color: "gradient:#00AAFF:#00FFAA"   # Continuous gradient from Cyan to Mint
+      border:
+        show: true
+        outer_color: "#38bdf8"
+        inner_color: "#0369a1"
+        corner_brackets: true
+        corner_ticks: true
 ```
 
-### Visual Comparison: Frame Color Modes
+### Visual Comparison: Frame Color Modes & Borders
 
 <div class="theme-grid">
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_color_hex.png" alt="Hex Color Frame" />
     <h4>Solid Hex / Named Color</h4>
-    <code>frame_color: "#facc15"</code>
-    <p>Single hex (<code>#facc15</code>) or named color (<code>gold</code>, <code>cyan</code>) applied to all border linework.</p>
+    <code>frame.color: "#facc15"</code>
+    <p>Single hex (<code>#facc15</code>) or named color (<code>gold</code>, <code>cyan</code>) applied to all frame linework.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_color_gradient.png" alt="Gradient Frame" />
     <h4>Continuous Perimeter Gradient</h4>
-    <code>frame_color: "gradient:#00AAFF:#00FFAA"</code>
+    <code>frame.color: "gradient:#00AAFF:#00FFAA"</code>
     <p>Smooth color transition along outer border rules between two or more hex colors.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_color_rainbow.png" alt="Rainbow Frame" />
     <h4>Chromatic Rainbow Sweep</h4>
-    <code>frame_color: "rainbow"</code>
+    <code>frame.color: "rainbow"</code>
     <p>Dynamic 8-stop chromatic rainbow sweep mapped continuously around the outer frame.</p>
   </div>
 
@@ -132,25 +157,40 @@ map:
     <img src="../assets/images/extended/border_custom_colors.png" alt="Bespoke Border Colors" />
     <h4>Bespoke Inner & Outer Borders</h4>
     <code>border.outer_color: "#38bdf8"</code>
-    <p>Customize outer and inner hairline rule colors independently via <code>border:</code>.</p>
+    <p>Customize outer and inner hairline rule colors independently via <code>border:</code> on any background.</p>
   </div>
 
 </div>
 
 ---
 
-## 3. Workstation Plaque Badges (`badge`)
+## 3. Workstation Plaque Badges (`badge:`)
 
-Workstation badges (Layer 4) are anchored in the top-left corner, displaying an engraved metallic plaque that communicates which crafting station is required to execute the schematic.
+Workstation badges are anchored in the top-left corner (or any custom `x`, `y` coordinate), communicating which crafting station is required for the schematic. `map.badge` accepts a shorthand station name (`"crafting"`, `"enchanting_table"`, `"stonecutter"`), a `.png` image path, `false`/`"none"`, or a full block.
+
+!!! note "Automatic Workstation Badge Preservation"
+    When a single blueprint declares a specific `station:` (such as `BLAST_FURNACE`, `STONECUTTER`, or `ENCHANTING_TABLE`) or targets a potion/enchantment domain, the theme preset **never overrides** the domain's workstation badge—only an explicit `map.badge:` block in your YAML replaces it.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
-map:
-  theme: "forge"
-  badge: "smithing"       # Renders a smithing table workstation plaque
+singles:
+  custom_forge_axe:
+    blueprint: DIAMOND_AXE
+    map:
+      theme: "forge"
+      badge:
+        show: true
+        type: "smithing"             # crafting | anvil | enchanting_table | brewing | smithing | furnace | blast_furnace | smoker | campfire | stonecutter | vanilla item
+        # image: "badges/guild.png"  # Optional custom PNG icon relative to images/
+        size: 16                     # Icon pixel size (8..48, default: 16)
+        style: "beveled"             # beveled (metallic plaque) | flat (solid box + border) | icon_only
+        background_color: "default"  # Plaque fill color
+        border_color: "default"      # Plaque border/bevel accent color
+        x: 6                         # Top-left X (0..128)
+        y: 6                         # Top-left Y (0..128)
 ```
 
-### Visual Comparison: Workstation Badges
+### Visual Comparison: Workstation Badges & Plaque Styles
 
 <div class="theme-grid-3">
 
@@ -170,9 +210,9 @@ map:
 
   <div class="theme-card">
     <img src="../assets/images/extended/badge_furnace.png" alt="Furnace Badge" />
-    <h4>Smelting Furnace</h4>
+    <h4>Smelting Stations</h4>
     <code>badge: "furnace"</code>
-    <p>Marks furnace, smoker, blast furnace, and campfire recipes.</p>
+    <p>Also supports <code>blast_furnace</code>, <code>smoker</code>, and <code>campfire</code> icons.</p>
   </div>
 
   <div class="theme-card">
@@ -186,7 +226,35 @@ map:
     <img src="../assets/images/extended/badge_anvil.png" alt="Anvil Badge" />
     <h4>Anvil & Repair</h4>
     <code>badge: "anvil"</code>
-    <p>Marks anvil repair, renaming, and combination recipes.</p>
+    <p>Marks anvil enchantment and combination recipes.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/badge_enchanting.png" alt="Enchanting Table Badge" />
+    <h4>Enchanting Table</h4>
+    <code>badge: "enchanting_table"</code>
+    <p>Marks direct Enchanting Table blueprints.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/badge_stonecutter.png" alt="Stonecutter Badge" />
+    <h4>Stonecutter</h4>
+    <code>badge: "stonecutter"</code>
+    <p>Marks Stonecutter block-slicing blueprints.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/badge_flat.png" alt="Flat Badge Style" />
+    <h4>Flat Plaque Style</h4>
+    <code>badge.style: "flat"</code>
+    <p>Solid fill with crisp border via <code>background_color</code> and <code>border_color</code>.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/badge_icon_only.png" alt="Icon Only Badge" />
+    <h4>Icon-Only (Frameless)</h4>
+    <code>badge.style: "icon_only"</code>
+    <p>Renders the workstation sprite or custom PNG without any backing plaque.</p>
   </div>
 
   <div class="theme-card">
@@ -200,9 +268,9 @@ map:
 
 ---
 
-## 4. Authentication Status Stamps (`stamp`)
+## 4. Authentication Status Stamps (`stamp:`)
 
-Status stamps (Layer 7) are anchored in the top-right corner, immediately communicating the blueprint's durability mode, lifetime, or remaining craft uses.
+Status stamps are anchored in the top-right corner by default, communicating the blueprint's durability mode, lifetime, remaining craft uses, or a custom PNG seal.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -214,16 +282,22 @@ singles:
     map:
       theme: "royal"
       stamp:
-        style: "wax_seal"
-        text: "ROYAL"
+        show: true
+        style: "wax_seal"       # clock | box | plaque | wax_seal | signet | uses_seal | medal | image | none
+        text: "ROYAL"           # Literals, "inf2", {uses}, {time}
+        # image: "stamps/guild_seal.png"  # Custom PNG when style: "image"
+        # size: 22                        # Target pixel size (8..64) for style: "image"
+        # show_text: false                # Overlay text over custom PNG stamp
         border_color: "gold"
-        x: 96                 # Custom horizontal anchor (0..128)
-        y: 8                  # Custom vertical anchor (0..128)
+        text_color: "white"
+        x: 96                   # Custom horizontal anchor (0..128)
+        y: 8                    # Custom vertical anchor (0..128)
         outline:
-          enabled: true       # Glowing procedural outline around the stamp
-          width: 2            # Thickness in pixels (1..8)
-          color: "gold"       # Outline color
-          attenuation: 0.5    # Radial soft falloff
+          show: true            # Glowing procedural contour around the stamp
+          width: 2              # Thickness in pixels (1..8)
+          color: "gold"         # Hex, named, gradient, or "rainbow"
+          opacity: 0.9
+          attenuation: 0.5      # Radial soft falloff
 ```
 
 ### Visual Comparison: Status Stamp Styles
@@ -248,7 +322,7 @@ singles:
     <img src="../assets/images/extended/stamp_clock.png" alt="Temporal Clock Stamp" />
     <h4>Temporal Clock Capsule</h4>
     <code>style: "clock"</code>
-    <p>Triggers automatically on timed blueprints (<code>time &gt; 0</code>), displaying remaining duration.</p>
+    <p>Triggers automatically on timed blueprints (<code>time &gt; 0</code>), displaying formatted duration.</p>
   </div>
 
   <div class="theme-card">
@@ -262,14 +336,14 @@ singles:
     <img src="../assets/images/extended/stamp_plaque.png" alt="Metallic Plaque Stamp" />
     <h4>Metallic Plaque</h4>
     <code>style: "plaque"</code>
-    <p>Alternative rectangular badge for server tier labels, VIP tags, or guild insignias.</p>
+    <p>Rectangular badge for server tier labels, VIP tags, or guild insignias.</p>
   </div>
 
   <div class="theme-card">
-    <img src="../assets/images/extended/stamp_uses_seal.png" alt="Craft Limited Wax Seal" />
-    <h4>Craft-Limited Wax Seal</h4>
-    <code>style: "uses_seal"</code>
-    <p>Circular wax seal alternative for craft-limited recipes.</p>
+    <img src="../assets/images/extended/stamp_uses_seal.png" alt="Signet Ribbon Wax Seal" />
+    <h4>Faceted Signet / Uses Seal</h4>
+    <code>style: "signet"</code>
+    <p>Octagonal faceted seal with notched ribbon tails (automatically selected for limited-use themed blueprints; alias <code>uses_seal</code>).</p>
   </div>
 
   <div class="theme-card">
@@ -282,8 +356,8 @@ singles:
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_outline_glow.png" alt="Stamp Glowing Contour" />
     <h4>Glowing Stamp Contour</h4>
-    <code>outline.enabled: true</code>
-    <p>Adds an illuminated aura or border around the stamp badge with radial falloff.</p>
+    <code>stamp.outline.show: true</code>
+    <p>Adds an illuminated aura or crisp border around the stamp badge with radial falloff.</p>
   </div>
 
 </div>
@@ -292,13 +366,136 @@ singles:
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `show` | Boolean | `true` | Whether the watermark stamp is drawn. |
-| `style` | String | `"wax_seal"` | Stamp visual style: `wax_seal`, `clock`, `box`, `plaque`, `uses_seal`, or `none`. |
-| `text` | String | Auto | Stamp text or duration string (e.g. `24h`, `PERM`, `inf2`, `+10`). |
+| `show` | Boolean | `true` | Whether the watermark stamp is drawn. Accepts shorthand `stamp: false`. |
+| `style` | String | Auto | `wax_seal`, `clock`, `box`, `plaque`, `signet` (`uses_seal`), `medal`, `image`, or `none`. Auto-resolves to `image` when `stamp.image` is set. |
+| `text` | String | Auto | Stamp text or duration string (e.g. `24h`, `PERM`, `inf2`, `+10`, `{uses}`, `{time}`). |
+| `image` | String | `null` | Custom PNG stamp path relative to `images/` (automatically selects `style: "image"`). |
+| `size` | Integer (`8..64`) | `22` | Target pixel size for custom PNG stamps (`style: "image"`). |
+| `show_text` | Boolean | `false` | Whether to overlay `text` on top of a custom `style: "image"` stamp. |
 | `border_color` | String | Theme | Stamp perimeter rule or wax rim color (hex or named color). |
-| `text_color` | String | `"white"` | Stamp inner typography color. |
-| `background_color` | String | Slate | Custom stamp plaque background color. |
-| `clock_color` | String | Cyan | Pocket-watch icon accent color (for `style: clock`). |
-| `x` | Integer | `-1` (Auto) | Custom X horizontal anchor position on the 128x128 canvas (0..128). |
-| `y` | Integer | `-1` (Auto) | Custom Y vertical anchor position on the 128x128 canvas (0..128). |
-| `outline` | Object | `null` | Procedural contour outline around the stamp (`enabled`, `width`, `color`, `opacity`, `attenuation`). |
+| `text_color` | String | Theme | Stamp inner typography color. |
+| `background_color` | String | `"default"` | Custom stamp plaque background fill color. |
+| `clock_color` | String | Cyan | Pocket-watch icon accent color (for `style: "clock"`). |
+| `x` / `y` | Integer (`0..128`) | `-1` (Auto) | Custom horizontal and vertical anchor coordinates. |
+| `outline` | Object | `null` | Procedural contour outline (`show`, `width`, `color`, `opacity`, `attenuation`). |
+
+---
+
+## 5. Enchantment & Potion Level Badges (`level_badge:`)
+
+When rendering **enchantment blueprints** (tiered `enchant@level` or uncapped) and **upgraded/extended potion blueprints** (`strong_*` / `long_*`), CraftingBlueprints automatically renders a crisp level emblem so players can tell Sharpness IV, Sharpness VII, uncapped Sharpness (`∞`), or Strength II apart at a glance—even in an Item Frame.
+
+### Auto-Detection Defaults
+- **Level-Capped Enchantments (`sharpness@4`, `max_level: 4`)**: Displays the Roman numeral (`I`–`X`, or Arabic numeral above 10). When the cap exceeds vanilla maximum levels (e.g. Sharpness VI+, Protection V+, Fortune IV+), the badge automatically adopts a prestigious **over-vanilla accent**.
+- **Uncapped Enchantments (`sharpness`)**: Displays the crisp pixel-art infinity symbol (`∞`) on geometric styles (`diamond`, `hex`, `notch`, `orb`) or `MAX` on text styles (`callout`, `pill`).
+- **Upgraded & Extended Potions**: Automatically displays `IV` for `strong_slowness`, `II` for other `strong_*` potions (e.g. `strong_strength`, `strong_healing`), and `+` for `long_*` extended potions. Base Level-1 potions omit the badge unless explicitly enabled.
+- **Any Blueprint**: Singles, packages, and mystery scrolls can explicitly configure `map.level_badge` (including custom `text` or custom PNG `image`) to display any tier badge.
+
+```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
+singles:
+  sharpness_7_master:
+    blueprint: "enchantment:sharpness@7"
+    name: "<gold><bold>Tome of Sharpness VII</bold></gold>"
+    permanent: true
+    map:
+      theme: "royal"
+      level_badge:
+        show: true
+        style: "diamond"           # diamond | hex | callout | notch | orb | pill | image | none
+        text: "{max_level_roman}"  # Supports {level}, {level_roman}, {max_level}, {max_level_roman}, "∞", "MAX"
+        background_color: "auto"   # Hex, named color, or "auto"
+        border_color: "auto"
+        text_color: "auto"
+        sparkle_color: "auto"      # Hex, named color, "auto", or "none" to hide sparkles
+        # x: -1                    # Optional custom center X (0..128)
+        # y: -1                    # Optional custom center Y (0..128)
+        # image: "badges/gem.png"  # Optional custom PNG (auto-selects style: "image")
+        # size: 24                 # Target size (8..64) for style: "image"
+        # show_text: true          # Overlay level text over custom PNG
+```
+
+### Visual Comparison: Level Badge Styles & Auto States
+
+<div class="theme-grid-3">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_diamond.png" alt="Diamond Level Badge" />
+    <h4>Diamond (Default)</h4>
+    <code>style: "diamond"</code>
+    <p>Arcane rhombus emblem automatically applied to enchantment and upgraded potion blueprints.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_hex.png" alt="Hex Level Badge" />
+    <h4>Hexagon Medallion</h4>
+    <code>style: "hex"</code>
+    <p>Six-sided geometric crest suited for defensive armor and protection tiers.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_callout.png" alt="Callout Level Badge" />
+    <h4>Callout Ribbon</h4>
+    <code>style: "callout"</code>
+    <p>Wide ribbon label ideal for multi-character caps or custom text like <code>MAX</code>.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_orb.png" alt="Orb Level Badge" />
+    <h4>Arcane Orb</h4>
+    <code>style: "orb"</code>
+    <p>Circular arcane gem housing Roman numerals or symbols cleanly.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_pill.png" alt="Pill Level Badge" />
+    <h4>Capsule Pill</h4>
+    <code>style: "pill"</code>
+    <p>Compact rounded capsule pill for minimalist technical or steel themes.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_notch.png" alt="Notch Level Badge" />
+    <h4>Chamfered Notch</h4>
+    <code>style: "notch"</code>
+    <p>Angular chamfered badge designed for forge, crimson, and combat schematics.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_over_vanilla.png" alt="Over-Vanilla Level Badge" />
+    <h4>Over-Vanilla Accent</h4>
+    <code>sharpness@7</code>
+    <p>Automatically highlights over-vanilla enchantment caps (e.g. VI, VII, X) with a distinct prestige palette.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_infinity.png" alt="Uncapped Infinity Level Badge" />
+    <h4>Uncapped Enchantment (∞)</h4>
+    <code>enchantment:sharpness</code>
+    <p>Renders a crisp pixel-art infinity glyph <code>∞</code> for uncapped master enchantments.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/level_badge_potion.png" alt="Upgraded Potion Level Badge" />
+    <h4>Upgraded Potion Tier</h4>
+    <code>potion:strong_strength</code>
+    <p>Auto-detects upgraded (<code>II</code> / <code>IV</code>) and extended (<code>+</code>) brewing schematics.</p>
+  </div>
+
+</div>
+
+### Level Badge Properties Reference
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `show` | Boolean | Auto | Explicitly show or hide the level badge. Accepts shorthand `level_badge: false`. |
+| `style` | String | `"diamond"` | `diamond`, `hex`, `callout`, `notch`, `orb`, `pill`, `image`, or `none`. |
+| `text` | String | Auto | Custom label or placeholders: `{level}`, `{level_roman}`, `{max_level}`, `{max_level_roman}`, `∞`, `MAX`. |
+| `background_color` | String | `"auto"` | Badge fill color (hex, named color, or `"auto"`). |
+| `border_color` | String | `"auto"` | Bevel/rim color (hex, named color, or `"auto"`). |
+| `text_color` | String | `"auto"` | Numeral/label color (hex, named color, or `"auto"`). |
+| `sparkle_color` | String | `"auto"` | Accent sparkle pip color (hex, named color, `"auto"`, or `"none"` to hide). |
+| `x` / `y` | Integer (`0..128`) | `-1` (Auto) | Custom center coordinates (`-1` uses style default). |
+| `image` | String | `null` | Custom PNG path relative to `images/` (automatically activates `style: "image"`). |
+| `size` | Integer (`8..64`) | `0` (Native) | Optional target size in pixels for custom PNG level badges. |
+| `show_text` | Boolean | `true` | For `style: "image"`, whether to draw the level text centered over the PNG. |

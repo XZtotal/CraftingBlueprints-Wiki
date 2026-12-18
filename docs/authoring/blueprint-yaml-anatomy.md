@@ -45,16 +45,20 @@ singles:
     obtain_hint: "<gray>Found in Nether Bastion treasure chests or purchased via <aqua>/cb buy</aqua>.</gray>"
     require_sneak: true
     requires:
-      permanent_blueprints:
+      all_permanent_blueprints:
         - "diamond_chestplate"
+      min_level: 15
     unlock_effects:
       sound: "UI_TOAST_CHALLENGE_COMPLETE"
       sound_volume: 1.0
       sound_pitch: 1.0
       particle: "TOTEM_OF_UNDYING"
       particle_count: 25
+      firework: true
+      xp_levels: 2
       title: "<gold><bold>BLUEPRINT UNLOCKED</bold></gold>"
       subtitle: "<gray>You learned <white><blueprint_name></white></gray>"
+      broadcast: "<gold>[Masterwork]</gold> <yellow><player></yellow> unlocked <white><blueprint_name></white>!"
     item:
       material: NETHER_STAR
       custom_model_data: 3001
@@ -100,9 +104,10 @@ Every entry under `singles:` supports the following configuration properties:
 
 | Parameter | Data Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `blueprint` | String | *Mandatory* | The target recipe output, material name (`DIAMOND_SWORD`), potion effect (`SPEED`), enchantment (`SHARPNESS`), or custom item identifier (`ia:weapons:ruby_sword`, `nexo:mythril_axe`). |
+| `blueprint` | String | *Mandatory* | The target recipe output, material name (`DIAMOND_SWORD`), potion effect (`potion:strong_strength`), enchantment (`enchantment:sharpness` or tiered `enchantment:sharpness@4`), or custom item identifier (`ia:weapons:ruby_sword`, `nexo:mythril_axe`). |
+| `max_level` | Integer | `0` (Unlimited) | For enchantment blueprints, optional maximum enchantment level cap (`>= 1`, unbounded above to support over-vanilla levels like Sharpness VI or X). Equivalent to inline `@level` syntax (`enchantment:sharpness@4`). |
 | `name` | String | Material Name | The display name shown in item tooltips and inventory menus. Supports MiniMessage tags (`<gradient:...>`, `<bold>`) and legacy color codes (`&6`, `&l`). |
-| `lore` | List<String> | Automatic | Tooltip lore lines describing the blueprint. Supports MiniMessage tags and dynamic placeholders (`{uses}`, `{time}`, `{price}`). |
+| `lore` | List<String> | Automatic | Tooltip lore lines describing the blueprint. Supports MiniMessage tags and dynamic placeholders (`{uses}`, `{time}`, `{price}`, `{max_level_roman}`, `{station}`). |
 | `permanent` | Boolean | `true` | If `true`, the blueprint provides permanent, unlimited craft access once unlocked. |
 | `uses` | Integer | `0` | Finite number of craft/smelt/brew operations allowed. `0` indicates unlimited uses. Only evaluated when `permanent: false`. |
 | `time` | String / Long | `0` | Duration of crafting access starting from unlock timestamp (e.g. `1h`, `7d`, `45m`). `0` indicates no time expiration. |
@@ -110,10 +115,10 @@ Every entry under `singles:` supports the following configuration properties:
 | `sell_price` | Double | `0.0` | Sell value credited to the player when selling this blueprint via `/cb sell`. |
 | `rarity` | String | `null` | Canonical rarity ID defined in `rarities:` (`config.yml` or modular `configs/*.yml`), such as `common`, `rare`, `epic_elite`, `legendary`, or `mythic`. **Never declare `rarity_order` on blueprints**—order and colors are centralized in `rarities:`. |
 | `station` | String | `ANY` | Constrains the blueprint to a specific workstation type: `CRAFTING_TABLE`, `BLAST_FURNACE`, `SMOKER`, `FURNACE`, `STONECUTTER`, `BREWING_STAND`, `ANVIL`, `ENCHANTING_TABLE`, or `ANY`. |
-| `requires` | Map | `null` | Optional unlock prerequisites (`permanent_blueprints:` list and/or `permission:` node) required before redeeming or buying (`/cb buy`) the blueprint. |
+| `requires` | Map | `null` | Optional AND/OR unlock prerequisites (`all_permanent_blueprints`, `any_permanent_blueprint`, `permission`, `all_permissions`, `any_permission`, `all_groups`, `any_group`, `min_level`, `min_unlocked_count`, `min_balance`, `papi_conditions`) required before redeeming or buying (`/cb buy`) the blueprint. |
 | `obtain_hint` | String | `null` | Optional MiniMessage discovery hint surfaced inside the `/cb info` Discovery Compass alongside auto-derived `/cb buy` price, loot table sources, and prerequisites. |
 | `require_sneak` | Boolean | Global | Per-blueprint override for accidental redemption protection. When `true`, players must hold Sneak while right-clicking to redeem. Falls back to `redeem.require-sneak` in `config.yml`. |
-| `unlock_effects` | Map | Global | Optional cosmetic unlock feedback (`sound`, `sound_volume`, `sound_pitch`, `particle`, `particle_count`, `title`, `subtitle`, `actionbar`). Supports `<blueprint_name>` and `<blueprint_id>`. Falls back to `redeem.default-unlock-effects`. |
+| `unlock_effects` | Map | Global | Optional unlock feedback and progression rewards (`sound`, `particle`, `title`, `subtitle`, `actionbar`, `broadcast`, `firework`, `xp`, `xp_levels`, `money`, `commands`, `trigger_without_benefit`). Falls back to `redeem.default-unlock-effects`. |
 | `item` | Map | Domain Default | Configures the physical `ItemStack` visual appearance (`material`, `custom_model_data`, `item_model`, `glowing`). |
 | `template` / `templates` | String / List | `null` | Mixin template reference(s) inherited from `templates/` or parent folders. |
 | `extra` | Map<String, Any> | `{}` | Extensible sandbox dictionary for custom metadata (PAPI placeholders, PDC tags, and dynamic lore variables). |
@@ -133,6 +138,10 @@ CraftingBlueprints automatically interpolates dynamic `{placeholder}` tokens ins
 | :--- | :--- | :--- |
 | `{id}` / `{blueprint_id}` | The unique identifier key of the blueprint. | `netherite_chestplate_blueprint` |
 | `{blueprint_target}` / `{target}` | The target recipe output or material name. | `NETHERITE_CHESTPLATE` |
+| `{target_display}` | Humanized target label (including Roman level caps for tiered enchantments). | `Sharpness IV` |
+| `{max_level}` | Numeric enchantment level cap (`Unlimited` when uncapped). | `4` |
+| `{max_level_roman}` | Roman numeral enchantment level cap (`I`–`X`, Arabic above 10). | `IV` |
+| `{station}` | Configured workstation scope label. | `ANVIL`, `ENCHANT_TABLE`, `ANY` |
 | `{bname}` | The formatted display name of the blueprint. | `Netherite Chestplate Blueprint` |
 | `{uses}` | The configured or remaining number of craft uses. | `3` |
 | `{time}` | The configured or remaining duration. | `7d`, `1h 30m` |
@@ -172,7 +181,7 @@ rarities:
 
 ## Unlock Prerequisites (`requires:`)
 
-Single blueprints, packages, and mystery scrolls can declare unlock prerequisites that players must satisfy before redeeming the physical item or purchasing via `/cb buy`:
+Single blueprints, packages, and mystery scrolls can declare rich **AND/OR** unlock prerequisites that players must satisfy before redeeming the physical item or purchasing via `/cb buy`:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -181,25 +190,55 @@ singles:
     blueprint: NETHERITE_SWORD
     permanent: true
     requires:
-      permanent_blueprints:
-        - "diamond_sword"          # Target recipe key or catalog SingleItem ID
-      permission: "ranks.master"   # Optional Bukkit permission node
+      # Blueprint prerequisites (permanent ownership required)
+      all_permanent_blueprints:
+        - "diamond_sword"             # Must own ALL listed targets/catalog IDs permanently (AND)
+      any_permanent_blueprint:
+        - "netherite_ingot"           # Must own AT LEAST ONE listed target/ID permanently (OR)
+        - "ancient_debris_smelt"
+
+      # Permission prerequisites
+      permission: "ranks.master"      # Single permission node (AND)
+      all_permissions:
+        - "quests.blacksmith.done"    # Must possess ALL listed permissions (AND)
+      any_permission:
+        - "vip.tier2"                 # Must possess AT LEAST ONE listed permission (OR)
+        - "guild.forgemaster"
+
+      # Group prerequisites (CraftingBlueprints groups, Vault, & LuckPerms group.<id>)
+      all_groups:
+        - "blacksmith"                # Must belong to EVERY listed group (AND)
+      any_group:
+        - "veteran"                   # Must belong to AT LEAST ONE listed group (OR)
+        - "elite"
+
+      # Progression, economy & PlaceholderAPI checks (all non-consuming / read-only)
+      min_level: 30                   # Minimum Minecraft XP level
+      min_unlocked_count: 15          # Minimum total active unlocked blueprints
+      min_balance: 10000.0            # Minimum Vault balance (read-only; never deducted)
+      papi_conditions:
+        - "%player_level% >= 30"
+        - "%luckperms_primary_group_name% == blacksmith"
 ```
 
-* **Permanent-Access Equivalence**: A prerequisite in `permanent_blueprints:` is satisfied if the player has **permanent** access via any authoritative source—their personal permanent blueprint list, a permission group (`craftingblueprints.group.<id>`), or global default unlocks. Timed or finite-use blueprints do **not** satisfy `permanent_blueprints`.
-* **Cycle Detection**: `/cb validate` and `/cb reload` automatically run 3-color DFS cycle detection across `requires.permanent_blueprints` edges and warn if a circular unlock chain exists.
+* **Permanent-Access Equivalence & Enchantment Subsumption**: Blueprint prerequisites (`all_permanent_blueprints` / `any_permanent_blueprint`) are satisfied if the player has **permanent** access via any authoritative source—their personal permanent list, an active permission group (`craftingblueprints.group.<id>`), or global default unlocks. Timed or finite-use blueprints do **not** satisfy permanent blueprint requirements. For tiered enchantments, permanently owning an uncapped enchantment (`sharpness`) or a higher cap (`sharpness@5`) automatically satisfies lower caps (`sharpness@4`).
+* **Top-Level Scope Rule for Packages & Mysteries**: Prerequisites are evaluated **exclusively on the top-level item** being redeemed or purchased. Child blueprints inside a `packages:` bundle or `mysteries:` pool do **not** have their own `requires:` checked during parent redemption, allowing bundles and crates to intentionally grant gated schematics.
+* **Safe PlaceholderAPI Conditions (`papi_conditions`)**: Supports `==`, `!=`, `>=`, `<=`, `>`, `<`, `contains`, and `!contains` operators. Operators are parsed before placeholder expansion and unresolved `%...%` tokens fail closed so conditions cannot be bypassed.
+* **Cycle & Deadlock Detection**: `/cb validate` and `/cb reload` automatically run cycle detection across `all_permanent_blueprints` and AND/OR reachability deadlock checks across `any_permanent_blueprint`, warning immediately if an unsolvable unlock chain exists.
 
 ---
 
-## Safe Redemption & Cosmetic Unlock Effects (`require_sneak`, `unlock_effects`)
+## Safe Redemption, Unlock Effects & Rewards (`require_sneak`, `unlock_effects`)
 
 All three blueprint types (`singles:`, `packages:`, `mysteries:`) and reusable `templates:` support:
 
 * **`require_sneak: true | false`**: Prevents accidental consumption when holding a blueprint item—players must hold Sneak (`Shift`) while right-clicking to redeem. When omitted on a blueprint, falls back to global `redeem.require-sneak` in `config.yml`.
-* **`unlock_effects:`**: Plays native Bukkit/Adventure feedback when a player unlocks the blueprint via right-click redemption or direct `/cb buy`:
-  * `sound`, `sound_volume`, `sound_pitch`
-  * `particle`, `particle_count` (clamped `1..100`, automatically mapped across Minecraft 1.18–1.21+ particle aliases)
-  * `title`, `subtitle`, `actionbar` (MiniMessage strings supporting `<blueprint_name>` and `<blueprint_id>`).
+* **`unlock_effects:`**: Plays native audio-visual feedback and optionally grants progression or economy rewards when a player unlocks the blueprint via right-click redemption or direct `/cb buy`:
+  * **Audio & Particles**: `sound`, `sound_volume`, `sound_pitch`, `particle`, `particle_count` (clamped `1..100`, automatically mapped across Minecraft 1.18–1.21+ particle aliases).
+  * **Messages & Announcements**: `title`, `subtitle`, `actionbar`, and server-wide `broadcast` (MiniMessage strings supporting `<player>`, `<blueprint_name>`, `<blueprint_id>`, `<xp>`, `<xp_levels>`, and `<money>`).
+  * **Celebratory Firework**: `firework: true` spawns a zero-damage celebratory firework that never harms nearby players, mobs, item frames, or paintings.
+  * **Progression & Economy Rewards**: `xp` (raw XP points, `0..1,000,000`), `xp_levels` (whole XP levels, `0..1,000`), `money` (deposited via Vault when active), and `commands:` (ordered list of console commands supporting `<player>`, `%player%`, `<uuid>`, `<blueprint_id>`, and `<blueprint_name>`).
+  * **No-Benefit Guard (`trigger_without_benefit`)**: Defaults to `true`. Set `trigger_without_benefit: false` to restrict effects and rewards strictly to redemptions that actually grant new progression benefit (preventing players from farming rewards on duplicate physical blueprints they already permanently own). Independently, `/cb buy` rejects purchasing a single or package when all included blueprints are already permanently owned.
   * Global defaults can be defined under `redeem.default-unlock-effects` in `config.yml`.
 
 ### Custom Placeholders (`extra:`)
@@ -352,7 +391,7 @@ Never restart your production server or guess syntax validity. Use the non-destr
 
 1. **Recursive Syntax Verification**: Checks all `.yml` files in `blueprints/` for proper YAML formatting and indentation.
 2. **Material & Recipe Resolution**: Verifies that every `blueprint:` target exists on your server version and detects typos.
-3. **Collision & Dependency Detection**: Confirms that blueprint IDs are unique across all files and folders (enforcing the 255-character ID limit), checks for unregistered `rarity:` IDs with closest-match hints, and detects circular `requires.permanent_blueprints` chains.
+3. **Collision & Dependency Detection**: Confirms that blueprint IDs are unique across all files and folders (enforcing the 255-character ID limit), checks for unregistered `rarity:` IDs with closest-match hints, and detects circular `all_permanent_blueprints` chains and unsolvable AND/OR `any_permanent_blueprint` deadlocks.
 4. **Template & Cross-Version Composite Integrity**: Verifies that all referenced mixin templates exist within their lexical scope, and cleanly skips any package or mystery that loses all (or strictly more than half) of its children due to Minecraft version incompatibility.
 5. **Zero Database Modifications**: Runs purely in-memory as a dry-run check without updating your database or interrupting active gameplay.
 

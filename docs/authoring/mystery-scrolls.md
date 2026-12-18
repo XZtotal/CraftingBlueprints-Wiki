@@ -153,8 +153,13 @@ mysteries:
 An entry in a mystery pool is treated as a duplicate **if and only if** the redeeming player already owns it **permanently** (`isPermanent == true`) in their **personal** blueprint profile:
 
 * **Timed and Finite-Use Blueprints Are Never Duplicates**: Rolling them extends duration, adds charges, or upgrades to permanent access.
+* **Tiered Enchantment Subsumption**: Permanently owning an uncapped enchantment (`sharpness`) or a higher cap (`sharpness@5`) on a matching or universal station counts as already owning lower caps (`sharpness@4`).
+* **Top-Level Prerequisite Scope**: Any `requires:` block is evaluated strictly on the Mystery Scroll itself when redeemed or purchased—rolled child rewards' own `requires:` are not enforced during unwrapping.
 * **Permission Groups Are Excluded**: Temporary or rank-based group permissions do not block players from earning permanent personal unlocks from mystery scrolls.
 * **Packages & Nested Mysteries**: A package entry counts as permanently owned only when **every** blueprint inside it is permanently owned. A nested mystery counts as owned only when no unowned terminal reward remains reachable within max depth.
+
+!!! tip "Customizing Mystery Map Emblems (Extended)"
+    On CraftingBlueprints Extended, mystery maps support custom pixel-art arcane emblems (`arcane`, `hex`, `starburst`, `clean`), custom center PNGs, glowing outlines, header tabs, and free text layers via `map.mystery:` and `map.header:`. See [Extended Typography & Custom Layers](../extended/typography-and-contours.md).
 
 ---
 

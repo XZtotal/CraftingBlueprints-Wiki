@@ -63,7 +63,7 @@ Before deploying changes or following a configuration reload, `/cb validate` sca
    Reports when two different files declare the identical blueprint ID (e.g. `kits/beginner.yml` vs `weapons/swords.yml`). Under the First-Win rule, the alphabetically earlier file takes priority.
 
 4. **Visual, Rarity & Prerequisite Linting**:
-   Uses Levenshtein edit-distance algorithms to suggest corrections for misspelled frame styles, badge types, background themes (e.g., suggesting `rosette` for `roseta`), and unregistered `rarity:` IDs. Also runs 3-color DFS cycle detection across `requires.permanent_blueprints` unlock dependencies.
+   Validates Canonical v2 `map:` blocks, uses Levenshtein edit-distance algorithms to suggest corrections for misspelled frame styles, badge types, background themes (e.g., suggesting `rosette` for `roseta`), and unregistered `rarity:` IDs, and provides direct migration hints for legacy v1 map keys (auto-fixable via `/cb validate --fix`). Also runs cycle detection across `requires.all_permanent_blueprints` and AND/OR reachability deadlock checks involving `requires.any_permanent_blueprint`.
 
 !!! note
     `/cb validate` (without `--fix`) runs strictly in-memory. It makes **zero modifications to your database** and does not alter loaded blueprints.

@@ -81,8 +81,8 @@ in-game-export:
 
 | Visibility Mode | Intended Audience | Included Data & Features |
 | :--- | :--- | :--- |
-| **`full`** *(Default)* | Server Administrators & Economy Designers | Includes the full Economy & Integrity Audit panel, YAML validation diagnostics (`/cb validate` results), source YAML file paths (`fileSource`), server runtime metadata, and one-click `/cb give` copy shortcuts. |
-| **`public`** | Players & Public Server Websites | Strips internal YAML file paths (`fileSource`), omits internal server runtime metadata and admin audit checks, and hides `/cb give` admin shortcuts—leaving a clean, spoiler-safe player catalog. |
+| **`full`** *(Default)* | Server Administrators & Economy Designers | Includes the full Economy & Integrity Audit panel, YAML validation diagnostics (`/cb validate` results), source YAML file paths (`fileSource`), permission & PAPI prerequisite details, unlock reward commands, server runtime metadata, and one-click `/cb give` copy shortcuts. |
+| **`public`** | Players & Public Server Websites | Strips internal YAML file paths (`fileSource`), omits internal server runtime metadata, YAML validation diagnostics, and admin audit checks, redacts permission nodes (`permission`, `allPermissions`, `anyPermission`), `papiConditions`, and `unlockEffects.commands`, and hides `/cb give` admin shortcuts—leaving a clean, spoiler-safe player catalog. |
 
 ---
 
@@ -93,13 +93,13 @@ The exported web application provides **8 specialized views**, localized in both
 | Route | View Name | Capabilities |
 | :--- | :--- | :--- |
 | `#/overview` | **Overview** | Executive KPI strip, interactive rarity spectrum, modality breakdown (`PERMANENT`, `USES`, `TIMED`, `BUNDLE`, `MYSTERY`), highest-value showcase, and export metadata. |
-| `#/catalog` | **Faceted Catalog** | Multi-facet filter rail (kind switcher, multi-select rarity dots, modality chips, domain/category list, price presets & range, unrestricted server item search), view modes (`Compact 64px`, `Gallery 128px`, `Showcase 192px`, `Table` + CSV export), and a **mouse-resizable Inspector Drawer** with `1×`–`4×` pixel-art zoom, pixel grid toggle, rendered Minecraft MiniMessage lore tooltip, progression ladder, reverse package/mystery/loot cross-references, and deep-linkable `?bp=<id>` URLs. |
-| `#/families` | **Families & Ladders** | Dual-mode **Target Progression Ladders** (automatically grouping `USES → TIMED → PERMANENT` tiers for each target item) and **Domain/Category Explorer**. |
+| `#/catalog` | **Faceted Catalog** | Multi-facet filter rail (kind switcher, multi-select rarity dots, modality chips, domain/category list, price presets & range, **Level-Capped** filter when tiered enchantments exist, unrestricted server item search), view modes (`Compact 64px`, `Gallery 128px`, `Showcase 192px`, `Table` + CSV export including `max_level`), level-cap (`Lv. ≤IV`) & station pills, and a **mouse-resizable Inspector Drawer** with `1×`–`4×` pixel-art zoom, pixel grid toggle, enchantment `Max Level` & `Station` fields, tier switcher chips, rendered Minecraft MiniMessage lore tooltip, progression ladder, reverse package/mystery/loot cross-references, and deep-linkable `?bp=<id>` URLs. |
+| `#/families` | **Families & Ladders** | Dual-mode **Target Progression Ladders** (automatically grouping tiered enchantment level caps ascending → `USES → TIMED → PERMANENT` tiers for each target family) and **Domain/Category Explorer**. |
 | `#/price-map` | **2D Price Positioning Map** | Interactive Pan & Zoom 2D scatter canvas (`1×`–`16×` cursor zoom, click-and-drag pan, rarity legend toggles, median reference bands) with **Semantic Level-of-Detail (LOD)** that morphs scatter dots into crisp 128×128 pixel-art map cards as you zoom in. |
 | `#/analytics` | **Economy Analytics** | Visual charts for Rarity × Kind stacked counts, Min–Median–Max price spreads, Workstation distribution, Package discount percentages, Mystery Expected Value (EV) vs. Price ratios, and Domain × Rarity heatmaps. |
-| `#/bundles` | **Packages & Mysteries Workbench** | Master-detail explorer for Package standalone savings breakdowns and Mystery drop tables—complete with an interactive client-side **Roll Simulator** (`×1`, `×10`, `×100`, `×1000`) accurately modeling `ALLOW`, `REROLL_UNOWNED`, and `FALLBACK_SELL_PRICE` duplicate policies. |
+| `#/bundles` | **Packages & Mysteries Workbench** | Master-detail explorer for Package standalone savings breakdowns and Mystery drop tables—complete with level-cap & station badges and an interactive client-side **Roll Simulator** (`×1`, `×10`, `×100`, `×1000`) accurately modeling `ALLOW`, `REROLL_UNOWNED`, and `FALLBACK_SELL_PRICE` duplicate policies. |
 | `#/loot` | **World Loot Explorer** | Deduplicated view of all configured loot tables (`loot/*.yml`) with live **Luck Level (`+0` to `+5`)** effective probability scaling and reverse blueprint lookup. |
-| `#/progression` | **Groups, Validation & Audit** | Interactive Permission Groups Explorer (direct vs. inherited recipes), prerequisite dependency chains (`requires.permanent_blueprints`), live YAML Validation report (`full` mode), and the **Economy & Integrity Audit** (`full` mode). |
+| `#/progression` | **Groups, Validation & Audit** | Interactive Permission Groups Explorer (showing restricted targets only, tiered enchantment labels, implicit `default` group inheritance with a hide toggle), AND/OR prerequisite dependency chains (`all_permanent_blueprints` / `any_permanent_blueprint`), live YAML Validation report (`full` mode), and the **Economy & Integrity Audit** (`full` mode). |
 
 ---
 
@@ -108,14 +108,14 @@ The exported web application provides **8 specialized views**, localized in both
 When exported with `visibility: "full"`, the exporter automatically evaluates your catalog and flags common balance or configuration pitfalls under `#/progression`:
 
 1. **Sell Exploits**: Blueprints where `price > 0` and `sell_price >= price` (infinite-money buy/sell arbitrage risk).
-2. **Price Inversions**: Target families where an earlier progression tier (e.g., 1 Use or a short timed lease) costs strictly more than a superior tier (e.g., 4 Uses or Permanent).
+2. **Price Inversions**: Target families where an earlier progression tier (e.g., 1 Use, a short timed lease, or a lower permanent enchantment cap) costs strictly more than a superior tier (e.g., 4 Uses, Permanent, or a higher/uncapped enchantment tier).
 3. **Empty Composites**: Packages or Mysteries whose resolved reward pool is empty (e.g., all entries skipped on an older Minecraft version).
 4. **Broken Loot References**: Loot table entries referencing blueprint IDs not present in the active catalog.
 5. **Unobtainable Blueprints**: Blueprints with `price <= 0`, zero world loot table references, and zero mystery pool references.
 6. **Overpriced Packages**: Packages whose `price` exceeds the sum of their standalone contained blueprints (negative discount).
 7. **Mystery EV Outliers**: Mysteries with `price > 0` whose Expected Value to Price ratio is above `1.35` (arbitrage hazard) or below `0.40` (poor player value).
 8. **Uncovered Restrictions**: Restricted server targets matching `restrictions.restricted-items` that have zero `SingleItem` blueprints defined.
-9. **Prerequisite Cycles**: Circular dependency loops detected in `requires.permanent_blueprints`.
+9. **Prerequisite Cycles & Deadlocks**: Circular dependency loops in `requires.all_permanent_blueprints` and unsolvable AND/OR deadlocks involving `requires.any_permanent_blueprint`.
 
 ---
 

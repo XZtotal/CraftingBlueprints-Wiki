@@ -41,11 +41,11 @@ The **Extended Edition** exists exclusively for server administrators and commun
 | **Claim Stations & Team Sharing Hooks** (WorldGuard, GriefPrevention, Lands, Skyblock, Parties, BetterTeams) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **In-Game Map Rendering** (`Material.FILLED_MAP` via `images-on-maps`) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Theme Presets Registry** (All built-in themes: Steel, Verdigris, Technical, Royal, etc.) | :white_check_mark: 100% Free (`map: theme`) | :white_check_mark: Included |
-| **Granular Layer-by-Layer Customization** (Custom frames, stamps, contours) | :x: *(Preset themes only)* | :white_check_mark: Supporter Feature |
-| **Custom 128x128 RGBA PNG Backgrounds** (`images/backgrounds/`) | :x: | :white_check_mark: Supporter Feature |
-| **Banknote-Grade Guilloché Rosettes & Security Frames** | :x: | :white_check_mark: Supporter Feature |
-| **Custom Status Stamps & Infinity Badges** ($\infty$, Plaque, Seal text overrides) | :x: *(Theme defaults only)* | :white_check_mark: Supporter Feature |
-| **Bayer 4x4 Dithered Typography & Procedural Item Contours** | :x: | :white_check_mark: Supporter Feature |
+| **Granular Layer-by-Layer Customization (Canonical v2)** (Custom frames, badges, level badges, stamps, contours) | :x: *(Preset themes only)* | :white_check_mark: Supporter Feature |
+| **Custom 128×128 RGBA PNG Backgrounds, `raw_image` Bypass & Dithering** | :x: | :white_check_mark: Supporter Feature |
+| **Banknote-Grade Guilloché Rosettes, Clean/Double & Custom PNG Frames** | :x: | :white_check_mark: Supporter Feature |
+| **Custom Status Stamps, Custom PNG Badges & Level Badges** ($\infty$, Plaque, Seal, Enchant/Potion Tiers) | :x: *(Theme defaults only)* | :white_check_mark: Supporter Feature |
+| **Multi-Font Gradients, Free `texts:` Layers, Package/Mystery Styling & Contours** | :x: | :white_check_mark: Supporter Feature |
 
 !!! tip "Full Map Support Included in the Base Version"
     You do **not** need the Extended Edition to have beautiful in-game map blueprints! In the free base version, simply enable `images-on-maps: true` in your `config.yml` and apply any of the built-in themes (e.g. `map: steel` or `map: { theme: royal }`). Every core progression and aesthetic feature is fully unlocked and ready to use.
@@ -54,8 +54,8 @@ The **Extended Edition** exists exclusively for server administrators and commun
 
 ## Core Feature Highlights
 
-### 1. Selective Restriction Engine & World Filtering
-CraftingBlueprints is **permissive by default**. Standard recipes craft without interruption unless explicitly targeted in `restrictions.restricted-items`. Restrict exact items (`beacon`), wildcard patterns (`diamond_*`), regular expressions (`netherite_.*`), or specific workstation prefixes (`potion:strength.*`, `smelt:ancient_debris`). Multi-world servers can scope enforcement and loot injection per world via `worlds:` (`BLACKLIST` / `WHITELIST`).
+### 1. Selective Restriction Engine, Tiered Enchantment Caps & World Filtering
+CraftingBlueprints is **permissive by default**. Standard recipes craft without interruption unless explicitly targeted in `restrictions.restricted-items`. Restrict exact items (`beacon`), wildcard patterns (`diamond_*`), regular expressions (`netherite_.*`), workstation prefixes (`potion:strength.*`, `smelt:ancient_debris`, station-isolated `anvil:` / `enchant_table:`), and **tiered enchantment level thresholds** (`enchantment:sharpness@4+`, with full over-vanilla level support and optional `CLAMP_LEVEL` policies). Multi-world servers can scope enforcement and loot injection per world via `worlds:` (`BLACKLIST` / `WHITELIST`).
 
 ### 2. 7 Intercepted Workstations
 Unlike basic craft-cancellation plugins, CraftingBlueprints intercepts the entire crafting lifecycle across 7 production environments:
@@ -64,8 +64,8 @@ Unlike basic craft-cancellation plugins, CraftingBlueprints intercepts the entir
 2. **Minecraft 1.21 Crafter Blocks**: Redstone-triggered automated crafting interception with fail particles and sound feedback.
 3. **Furnaces, Blast Furnaces, Smokers & Campfires**: Smelting restriction with persistent tile container owner tracking and hopper anti-exploit guards.
 4. **Stonecutters**: Stone block slicing recipe restrictions.
-5. **Anvils**: Differential enchantment and repair level validation.
-6. **Enchanting Tables**: Enchantment tier restrictions.
+5. **Anvils**: Differential enchantment level validation, tiered `enchant@level` caps (`BLOCK` or `CLAMP_LEVEL`), and custom max repair cost support.
+6. **Enchanting Tables**: Tiered enchantment level caps with `CANCEL`, `STRIP_LOCKED`, or `CLAMP_LEVEL` policies and proactive prepare warnings.
 7. **Brewing Stands**: Potion alchemy interception with persistent tile PDC bottle tracking and ingredient refunding.
 
 ### 3. Zero-NFS Cluster File Distribution Bus

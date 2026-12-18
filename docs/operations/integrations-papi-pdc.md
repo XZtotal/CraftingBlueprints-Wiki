@@ -154,6 +154,28 @@ All dynamic arguments accept both colon (`:`) and underscore (`_`) separators. T
 
 ---
 
+### Using PlaceholderAPI Inside Blueprint Prerequisites (`requires.papi_conditions`)
+
+Beyond exposing CraftingBlueprints placeholders to external plugins, you can evaluate **any PlaceholderAPI expansion** as a blueprint unlock prerequisite inside `requires.papi_conditions`:
+
+```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
+singles:
+  master_guild_blade:
+    blueprint: NETHERITE_SWORD
+    permanent: true
+    requires:
+      papi_conditions:
+        - "%player_level% >= 30"
+        - "%luckperms_primary_group_name% == blacksmith"
+        - "%vault_rank% contains master"
+```
+
+* **Supported Operators**: `==`, `!=`, `>=`, `<=`, `>`, `<`, `contains`, `!contains`.
+* **Injection-Safe & Fail-Closed**: Operators are parsed from the raw expression *before* expanding placeholders, and any unresolved `%...%` placeholder token fails closed so players cannot spoof or bypass conditions.
+
+---
+
 ### High-Performance Caching & TPS Shielding
 
 On large servers with 100+ players, scoreboards and TAB plugins evaluate placeholders at rates between 1 Hz and 20 Hz. If placeholder evaluations trigger synchronous database I/O, main thread tick lag is guaranteed.
@@ -326,6 +348,9 @@ singles:
 1. **System Metadata**:
     - `{id}`: Blueprint identifier (`dragon_slayer_blade`).
     - `{blueprint_target}` / `{target}`: Target recipe or item (`minecraft:diamond_sword`).
+    - `{target_display}`: Humanized target label (e.g. `Sharpness IV` for tiered enchantments).
+    - `{max_level}` / `{max_level_roman}`: Numeric or Roman numeral enchantment level cap (`4` / `IV`, or `Unlimited`).
+    - `{station}`: Configured workstation scope (`ANVIL`, `ENCHANT_TABLE`, `ANY`).
     - `{permanent}`: Localized permanence boolean (`true`/`false`).
     - `{time}`: Formatted duration string (e.g. `2d 12h`).
     - `{uses}`: Configured or remaining craft uses (`5`).

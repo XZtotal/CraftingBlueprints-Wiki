@@ -384,13 +384,12 @@ The **Extended Edition** is available for server administrators and community me
 | :--- | :---: | :---: | :--- |
 | **In-game Map Rendering** (`images-on-maps: true`) | :white_check_mark: 100% Free | :white_check_mark: Included | This page |
 | **All Built-In Theme Presets** (`theme: <name>`) | :white_check_mark: 100% Free | :white_check_mark: Included | This page |
-| **Automated Durability Stamps** (Uses, Time, $\infty$) | :white_check_mark: Preset Styles | :white_check_mark: Fully Customizable | [Durability & Limits](durability-and-limits.md) |
+| **Automated Durability & Level Badges** (Uses, Time, $\infty$, Enchant/Potion Tiers) | :white_check_mark: Preset Styles | :white_check_mark: Fully Customizable | [Durability & Limits](durability-and-limits.md) |
 | **Flyweight Map ID Optimization** (Zero world bloat) | :white_check_mark: 100% Free | :white_check_mark: Included | [Storage Overview](../storage/sqlite-storage.md) |
-| **Custom 128x128 PNG Backgrounds** (`background_image`) | :x: | :white_check_mark: Supporter Feature | [Extended Backgrounds](../extended/backgrounds-and-textures.md) |
-| **Algorithmic Guilloché Security Rosettes** | :x: | :white_check_mark: Supporter Feature | [Extended Frames](../extended/frames-and-stamps.md) |
-| **Bayer 4x4 Typography Gradient Shading** | :x: | :white_check_mark: Supporter Feature | [Extended Typography](../extended/typography-and-contours.md) |
-| **Procedural Item Outline Glows** (`outline_color`) | :x: *(Theme preset defaults)* | :white_check_mark: Supporter Feature | [Extended Contours](../extended/typography-and-contours.md) |
-| **Bespoke Wax Seal Text & Temporal Capsules** | :x: *(Preset defaults)* | :white_check_mark: Supporter Feature | [Extended Stamps](../extended/frames-and-stamps.md) |
+| **Custom 128×128 PNG Backgrounds & `raw_image` Bypass** (`background.image`) | :x: | :white_check_mark: Supporter Feature | [Extended Backgrounds](../extended/backgrounds-and-textures.md) |
+| **Bespoke Frames, Custom PNG Badges & Level Badges** | :x: *(Theme preset defaults)* | :white_check_mark: Supporter Feature | [Extended Frames](../extended/frames-and-stamps.md) |
+| **Multi-Font Gradients, Free `texts:` & Item Contours** (`icon.outline`) | :x: *(Theme preset defaults)* | :white_check_mark: Supporter Feature | [Extended Typography](../extended/typography-and-contours.md) |
+| **Bespoke Wax Seal Text, Custom PNG Stamps & Clock Capsules** | :x: *(Preset defaults)* | :white_check_mark: Supporter Feature | [Extended Stamps](../extended/frames-and-stamps.md) |
 
 ---
 

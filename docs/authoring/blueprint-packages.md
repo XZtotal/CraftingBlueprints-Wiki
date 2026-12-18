@@ -116,9 +116,10 @@ flowchart TD
 
 1. **Container-Level Properties**:
     - `name:`, `lore:`, `item:`, `price:`, `sell_price:`, `rarity:`, `obtain_hint:`, `require_sneak:`, `requires:`, `unlock_effects:`, and `extra:` govern the physical package item when held, redeemed, bought, or traded in shops.
+    - **Top-Level Prerequisite Scope**: When a player redeems or buys a package, `requires:` is evaluated **exclusively on the package itself**—individual child entries' own `requires:` blocks are not checked during bundle unlocking. Likewise, `/cb buy` rejects buying a package if the player already permanently owns every included blueprint.
     - Dynamic placeholders `{blueprints_count}`, `{rarity}`, and `{rarity_id}` resolve automatically in lore.
 2. **Sub-Item Properties**:
-    - Each item in `blueprints:` dictates what crafting access is unlocked upon redemption.
+    - Each item in `blueprints:` dictates what crafting access is unlocked upon redemption (including `station:` and enchantment `max_level:` caps).
     - Once opened, the package item is consumed from the player's inventory, and each contained blueprint is registered into their progression profile.
 
 !!! note "Cross-Version Composite Safety"
@@ -140,7 +141,7 @@ CraftingBlueprints enforces a strict architectural design limit of **$\le 24$ bl
 ### Why the 24-Item Limit Exists:
 
 1. **Inventory GUI Ergonomics**: In interactive inspection menus (`/cb menu` and `/cb item info`), packages render their contents in clean, readable chest slots without requiring messy multi-page pagination for a single bundle.
-2. **Extended Map Graphics Precision**: On CraftingBlueprints Extended, packages render an architectural portfolio grid displaying miniature $16\times16$ Minecraft item sprites. A $6\times4$ grid cleanly fills the central $128\times128$ map canvas while leaving appropriate margins for headers and title plaques.
+2. **Extended Map Graphics Precision**: On CraftingBlueprints Extended, packages render an architectural portfolio grid displaying miniature $16\times16$ Minecraft item sprites—fully customizable via `map.package_grid:`, `map.header:`, `map.title:`, and `map.texts:` (see [Extended Typography & Custom Layers](../extended/typography-and-contours.md)). A $6\times4$ grid cleanly fills the central $128\times128$ map canvas while leaving appropriate margins for headers and title plaques.
 3. **Overflow Handling**: If a package accidentally contains more than 24 blueprints, the first 23 items are rendered normally, and the 24th slot displays an enameled `+N` overflow badge indicating additional contents.
 
 ---

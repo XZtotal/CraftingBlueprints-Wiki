@@ -1,15 +1,15 @@
 !!! tip "Supporter Feature (Extended Edition)"
-    Multi-color typography gradients, directional gradient angles, item sprite scaling (1x to 4x), and procedural item contour glows are exclusive to **CraftingBlueprints Extended** (Supporter Edition). On the free base edition, blueprints render maps cleanly using built-in theme presets (`map: { theme: <name> }`). See [Map Blueprints & Themes](../authoring/map-themes.md).
+    Multi-font typography, directional gradient banners, free text layers, custom icon scaling and coordinates, procedural silhouette contours, and package/mystery layout styling are exclusive to **CraftingBlueprints Extended** (Supporter Edition). On the free base edition, blueprints render maps cleanly using built-in theme presets (`map: { theme: <name> }`). See [Map Blueprints & Themes](../authoring/map-themes.md).
 
-# Typography, Scaling & Item Contours
+# Typography, Scaling, Contours & Custom Layers
 
-The nameplate banner (Layer 6) and central item sprite (Layer 3) ensure your blueprints are instantly legible, visually punchy, and aesthetically balanced. **CraftingBlueprints Extended** includes a dithered typography engine, directional linear gradients, item sprite scaling up to 4x, and procedural contour glows.
+The title nameplate, arbitrary free text layers, central item sprite, and package/mystery layouts give your schematics visual clarity and personality. **CraftingBlueprints Extended** exposes all of these through the grouped Canonical v2 `map:` schema—uniformly across **Single**, **Package**, and **Mystery** blueprints.
 
 ---
 
-## 1. Title Typography Banner (`title:`)
+## 1. Title Typography & Banners (`title:`)
 
-The title banner spans across the bottom margin of the map canvas, displaying the formatted schematic name.
+The title banner spans across the bottom margin of the map canvas (or any custom vertical `y` position) and supports four built-in pixel fonts, 1×/2× scaling, directional gradients, rainbow sweeps, and customizable backing banners.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -21,21 +21,31 @@ singles:
       theme: "royal"
       title:
         show: true
-        text: "Radiant Dawn Mace"
-        color: "gradient:#FF0077:#7700FF:45:1.2"   # 45-degree angle with 1.2 spread
-        shadow: true                               # 1px text drop shadow
-        banner: true                               # Dark backing plaque
-        banner_color: "default"                    # Backing plaque fill color
+        text: "{name}"                               # Supports {name}, {id}, %blueprint_name%, %bname%
+        uppercase: false
+        color: "gradient:#FF0077:#7700FF:45:1.2"     # 45-degree angle with 1.2 spread
+        angle: 45.0                                  # Optional explicit gradient angle
+        spread: 1.2                                  # Optional explicit gradient dispersion
+        shadow: true                                 # 1px text drop shadow
+        y: 104                                       # Vertical Y coordinate (0..120)
+        font: "minecraft"                            # minecraft | compact | serif | sans
+        scale: 1                                     # 1 (default) | 2 (crisp 2x Nearest-Neighbor)
+        banner:                                      # Boolean shorthand (true/false) OR full sub-block
+          show: true
+          style: "metallic"                          # metallic | flat | clean
+          background_color: "default"
+          border_color: "default"
+          rivet_color: "default"
 ```
 
-### Visual Comparison: Typography Modes & Banners
+### Visual Comparison: Typography Gradients, Fonts & Banners
 
-<div class="theme-grid">
+<div class="theme-grid-3">
 
   <div class="theme-card">
     <img src="../assets/images/extended/title_solid.png" alt="Solid Gold Typography" />
     <h4>Solid Palette Color</h4>
-    <code>color: "gold"</code>
+    <code>title.color: "gold"</code>
     <p>High-contrast single hex or named palette color across all glyphs.</p>
   </div>
 
@@ -56,21 +66,42 @@ singles:
   <div class="theme-card">
     <img src="../assets/images/extended/title_rainbow.png" alt="Rainbow Typography" />
     <h4>Continuous Chromatic Rainbow</h4>
-    <code>color: "rainbow"</code>
+    <code>title.color: "rainbow"</code>
     <p>8-stop chromatic rainbow sweep dynamically mapped across letter glyphs.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/title_font_compact.png" alt="Compact Pixel Font" />
+    <h4>Compact 3×5 Pixel Font</h4>
+    <code>title.font: "compact"</code>
+    <p>Ultra-crisp 3×5 micro-typography ideal for long item titles and technical callouts.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/title_font_serif.png" alt="Royal Serif Font" />
+    <h4>Serif Display Font</h4>
+    <code>title.font: "serif"</code>
+    <p>Ornate RPG serif glyphs crafted for ancient grimoires, relics, and royal blueprints.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/title_font_sans.png" alt="Clean Sans Font & Flat Banner" />
+    <h4>Clean Sans & Flat Banner</h4>
+    <code>font: "sans", banner.style: "flat"</code>
+    <p>Modern geometric sans-serif paired with a sleek flat banner backing.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/title_no_banner.png" alt="Frameless Typography" />
     <h4>Frameless (No Backing Banner)</h4>
-    <code>banner: false</code>
+    <code>title.banner: false</code>
     <p>Removes the dark backing plaque, rendering text directly on the canvas.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/title_shadow_off.png" alt="Unshadowed Typography" />
     <h4>Flat Typography (No Shadow)</h4>
-    <code>shadow: false</code>
+    <code>title.shadow: false</code>
     <p>Disables the 1px text drop shadow for a completely flat typography style.</p>
   </div>
 
@@ -78,41 +109,46 @@ singles:
 
 ### Gradient Syntax & Dispersion Tuning
 
-You can customize the angle and dispersion of any title gradient using the following syntax:
+You can customize the angle and dispersion of any title gradient using inline syntax or explicit `title.angle` and `title.spread` properties:
 
-```
+```text
 color: "gradient:<color1>:<color2>[:<color3>...][:<angle>][:<spread>]"
 ```
 
-- **Angle (`:<angle>`)**: Direction of color flow in degrees:
-  - `0`: Horizontal left-to-right (default).
-  - `90`: Vertical top-to-bottom.
-  - `45`: Diagonal sweep from bottom-left to top-right.
-- **Spread / Dispersion (`:<spread>`)**: How far the color transition stretches across the text width:
-  - `1.0`: Standard full-width transition across the text bounding box.
-  - `0.5`: **Concentrated**: Transition is compressed into the center, leaving solid outer bounds.
-  - `1.5` or `2.0`: **Expanded**: Transition extends wider than the text, creating a subtle, gentle color fusion.
+- **Angle (`:<angle>`)**: Direction of color flow in degrees (`0` = horizontal left-to-right, `90` = vertical top-to-bottom, `45` = diagonal).
+- **Spread / Dispersion (`:<spread>`)**: Controls transition width (`1.0` = standard full width, `0.5` = concentrated center transition, `1.5`–`2.0` = wide soft blend).
+- **Rainbow**: Supports optional angle and spread as well (`rainbow:45:1.5`).
 
 ### Automatic MiniMessage Color Synchronization
-If `title.color` is omitted or set to `default`, CraftingBlueprints **automatically inspects the blueprint's `name:` field**. If your display name uses MiniMessage `<gradient:...>` or `<rainbow>` tags, the map title automatically synchronizes its colors without needing duplicate configuration.
+If `title.color` is omitted or set to `default`, CraftingBlueprints **automatically inspects the blueprint's `name:` field**. If your display name uses MiniMessage `<gradient:...>` or `<rainbow>` tags, the map title inherits those exact colors without duplicate configuration.
 
-### Dynamic Placeholders
-The `title.text` field supports dynamic placeholders:
-- `%blueprint_name%` / `%bname%`: Evaluates to the formatted display name.
-- `{blueprint_target}`: Evaluates to the target item material or custom item key.
+### Supported Title Placeholders
+- `{name}` / `%blueprint_name%` / `%bname%`: Formatted display name of the blueprint.
+- `{id}`: Unique blueprint catalog identifier.
 
 ---
 
-## 2. Central Item Sprite Scaling (`icon_scale`)
+## 2. Central Item Sprite & Scaling (`icon:`)
 
-The central item sprite (Layer 3) represents the schematic's target craft. Using `icon_scale`, you can scale the sprite from a compact miniature up to a dominant hero focal point.
+The `icon:` block governs the central item graphic—allowing you to scale sprites from 1× to 4×, reposition (`x`, `y`), swap in a custom PNG (`icon.image`), hide the icon (`icon.show: false`), toggle drop shadows (`icon.shadow`), and wrap the silhouette in a glowing contour (`icon.outline`).
+
+!!! tip "Automatic Blueprint Icon Discovery"
+    If you place a PNG named `<blueprint_id>.png` inside `plugins/CraftingBlueprints/images/blueprints/`, CraftingBlueprints automatically uses it as the blueprint's primary icon without needing `icon.image:` in YAML! Explicit `icon.image:` takes highest precedence.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
-map:
-  theme: "steel"
-  icon_scale: 3            # 1 = 16x16, 2 = 32x32, 3 = 48x48, 4 = 64x64
-  drop_shadow: true        # Renders an ambient drop shadow behind the item
+singles:
+  excalibur_blade:
+    blueprint: DIAMOND_PICKAXE
+    map:
+      theme: "steel"
+      icon:
+        show: true                     # false hides the central item icon
+        # image: "custom/excalibur.png" # Optional custom PNG relative to images/
+        scale: 3                       # 1 (16px) | 2 (32px, default) | 3 (48px) | 4 (64px)
+        x: 64                          # Optional center X (0..128, default: 64)
+        y: 56                          # Optional center Y (0..128, default: 56)
+        shadow: true                   # Ambient drop shadow behind icon
 ```
 
 ### Visual Comparison: Icon Scaling Steps
@@ -121,29 +157,29 @@ map:
 
   <div class="theme-card">
     <img src="../assets/images/extended/scale_1x.png" alt="Icon Scale 1x" />
-    <h4>Scale 1 (16x16)</h4>
-    <code>icon_scale: 1</code>
+    <h4>Scale 1 (16×16)</h4>
+    <code>icon.scale: 1</code>
     <p>16×16 1:1 pixel miniature, preserving maximum background canvas space.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/scale_2x.png" alt="Icon Scale 2x" />
-    <h4>Scale 2 (32x32)</h4>
-    <code>icon_scale: 2</code>
+    <h4>Scale 2 (32×32)</h4>
+    <code>icon.scale: 2</code>
     <p>32×32 compact sprite with clean nearest-neighbor scaling.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/scale_3x.png" alt="Icon Scale 3x" />
-    <h4>Scale 3 (48x48)</h4>
-    <code>icon_scale: 3</code>
-    <p>48×48 balanced default size for weapons, tools, and armor.</p>
+    <h4>Scale 3 (48×48)</h4>
+    <code>icon.scale: 3</code>
+    <p>48×48 balanced display size for weapons, tools, and armor.</p>
   </div>
 
   <div class="theme-card">
     <img src="../assets/images/extended/scale_4x.png" alt="Icon Scale 4x" />
-    <h4>Scale 4 (64x64)</h4>
-    <code>icon_scale: 4</code>
+    <h4>Scale 4 (64×64)</h4>
+    <code>icon.scale: 4</code>
     <p>64×64 oversized focal hero display for legendary and mythic items.</p>
   </div>
 
@@ -151,11 +187,9 @@ map:
 
 ---
 
-## 3. Procedural Item Silhouette Contours (`item_outline:`)
+## 3. Procedural Item Silhouette Contours (`icon.outline:`)
 
-Dark backgrounds (such as dark basalt, volcanic slate, or obsidian) can cause dark item sprites (such as Netherite weapons, bows, or dark armor) to blend into the canvas.
-
-**CraftingBlueprints Extended** solves this with procedural item silhouette contours, wrapping the item in a glowing aura or crisp border.
+Dark backgrounds (such as basalt, volcanic slate, or obsidian) can cause dark item sprites (such as Netherite weapons or dark armor) to blend into the canvas. Wrap any icon in a solid border or feathered glowing aura with `icon.outline:`:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -165,12 +199,15 @@ singles:
     name: "<dark_purple><bold>Shadow Reaper Blade</bold></dark_purple>"
     map:
       theme: "dark"
-      item_outline:
-        enabled: true
-        width: 2               # Thickness in pixels (1 to 8)
-        color: "gold"          # "gold" | "cyan" | "rainbow" | "gradient:#FF0055:#7700FF:45"
-        opacity: 0.90          # Base opacity (0.0 to 1.0)
-        attenuation: 0.0       # Radial falloff (0.0 = sharp, 1.0 = soft feathered fade)
+      icon:
+        scale: 3
+        shadow: true
+        outline:
+          show: true
+          width: 2               # Thickness in pixels (1 to 8)
+          color: "gold"          # "gold" | "cyan" | "rainbow" | "gradient:#FF0055:#7700FF:45" | "#hex"
+          opacity: 0.90          # Base opacity (0.0 to 1.0)
+          attenuation: 0.0       # Radial falloff (0.0 = sharp solid, 1.0 = soft feathered fade)
 ```
 
 ### Visual Comparison: Item Contour Modes
@@ -180,7 +217,7 @@ singles:
   <div class="theme-card">
     <img src="../assets/images/extended/outline_none.png" alt="Without Contour" />
     <h4>Without Contour (Low Contrast)</h4>
-    <code>enabled: false</code>
+    <code>icon.outline.show: false</code>
     <p>Default without contour; dark items can blend into dark canvas backgrounds.</p>
   </div>
 
@@ -218,17 +255,134 @@ singles:
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `enabled` | Boolean | `false` | Enables or disables the procedural silhouette contour. |
-| `width` | Integer ($1..8$) | `2` | Contour thickness in pixels. Recommended: `1` or `2` for crisp balance. |
+| `show` | Boolean | `false` | Enables or disables the procedural silhouette contour. Accepts shorthand `outline: false`. |
+| `width` | Integer (`1..8`) | `2` | Contour thickness in pixels. Recommended: `1` or `2` for crisp balance. |
 | `color` | String | `"gold"` | Contour color: hex (`#ffd700`), named color (`cyan`), gradient (`gradient:...`), or `rainbow`. |
-| `opacity` | Number ($0.0..1.0$) | `0.8` | Overall base opacity of the contour against the canvas. |
-| `attenuation` | Number ($0.0..1.0$) | `0.0` | Radial falloff factor. `0.0` creates a sharp solid border; `0.8` creates a soft feathered glow. |
+| `opacity` | Number (`0.0..1.0`) | `0.8` | Overall base opacity of the contour against the canvas. |
+| `attenuation` | Number (`0.0..1.0`) | `0.0` | Radial falloff factor (`0.0` = sharp solid border; `0.8` = soft feathered glow). |
 
 ---
 
-## Complete Map Configuration Reference
+## 4. Arbitrary Free Text Layers (`texts:`)
 
-Below is a complete copy-paste blueprint showcasing all `map:` options working together in harmony:
+Add custom subtitles, rarity tags, seasonal stamps, or coordinate callouts anywhere on the 128×128 canvas using `map.texts:`. Each layer supports independent alignment, font family, scale (`1..3`), optional pill background/border, dynamic placeholders (`{name}`, `{id}`, `{uses}`, `{time}`, `{level}`, `{level_roman}`), and embedded pixel-art infinity glyphs (`∞`).
+
+```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
+singles:
+  sovereign_blade:
+    blueprint: NETHERITE_SWORD
+    name: "<gold><bold>Sovereign Blade</bold></gold>"
+    permanent: true
+    map:
+      theme: "royal"
+      texts:
+        - text: "TIER V RELIC"
+          x: 64
+          y: 24
+          align: "center"               # left | center | right
+          color: "#FDE047"
+          shadow: true
+          scale: 1                      # 1..3
+          font: "compact"               # minecraft | compact | serif | sans
+          uppercase: true
+          background_color: "#140F05"   # Optional pill fill
+          border_color: "#EAB308"       # Optional 1px pill border
+        - text: "BOUND ∞"
+          x: 64
+          y: 90
+          align: "center"
+          color: "#38BDF8"
+          font: "compact"
+```
+
+<div class="theme-grid">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/texts_free_layers.png" alt="Free Text Layers Example" />
+    <h4>Arbitrary Free Text Layers</h4>
+    <code>map.texts: [...]</code>
+    <p>Renders custom positioned callouts with optional bordered pills, compact typography, and crisp <code>∞</code> glyphs.</p>
+  </div>
+
+</div>
+
+---
+
+## 5. Package, Header & Mystery Emblem Styling (`header:`, `package_grid:`, `mystery:`)
+
+Package bundles and Mystery scrolls inherit full Canonical v2 map customization—including `title:`, `frame:`, `stamp:`, `texts:`, and dedicated blocks for top-left header tabs, miniature package grids, and arcane mystery emblems:
+
+### Top-Left Header Tab (`header:`)
+Enabled by default on `packages:` and `mysteries:` (and opt-in on `singles:`):
+```yaml
+header:
+  show: true
+  text: "ARCANE PACK"   # Supports {name}, {id}
+  color: "#EAB308"
+```
+
+### Package Miniature Grid (`package_grid:`)
+Customizes the 6×4 miniature item showcase grid rendered on `packages:` maps:
+```yaml
+package_grid:
+  show: true
+  background_color: "#120A22"
+  border_color: "#9333EA"
+  overflow_color: "#7E22CE"
+  overflow_text_color: "#FFFFFF"
+```
+
+### Mystery Arcane Emblem (`mystery:`)
+Customizes the central emblem rendered on `mysteries:` maps (and also respects `icon.shadow`, `icon.outline`, and automatic `images/blueprints/<id>.png` discovery):
+```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
+mysteries:
+  arcane_vault_scroll:
+    name: "<aqua><bold>Arcane Vault Scroll</bold></aqua>"
+    map:
+      theme: "astral"
+      header:
+        show: true
+        text: "MYSTERY"
+        color: "#22D3EE"
+      mystery:
+        show: true
+        style: "arcane"         # arcane | hex | starburst | clean | none
+        ring_radius: 24         # 10..36 px
+        ring_color: "#22D3EE"
+        dot_color: "#FDE047"
+        glow_color: "#0284C7"
+        symbol_color: "#FFFFFF"
+        symbol: "?"             # "?" renders crisp pixel-art emblem; also supports "★", "!", "∞"
+        # image: "icons/chest.png"  # Optional PNG replacing the center symbol
+        x: 64
+        y: 58
+```
+
+<div class="theme-grid">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/mystery_arcane_emblem.png" alt="Arcane Mystery Map" />
+    <h4>Arcane Ring Emblem</h4>
+    <code>mystery.style: "arcane", symbol: "?"</code>
+    <p>Upgraded pixel-art mystery emblem with orbital dots, glowing ring, and custom header tab.</p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/mystery_starburst_emblem.png" alt="Starburst Mystery Map" />
+    <h4>Starburst Jackpot Emblem</h4>
+    <code>mystery.style: "starburst", symbol: "★"</code>
+    <p>Radiant starburst geometry with star glyph for high-tier jackpot crates and boss scrolls.</p>
+  </div>
+
+</div>
+
+---
+
+## Complete Canonical v2 Map Configuration Reference
+
+Below is a complete, schema-validated copy-paste blueprint showcasing Canonical v2 `map:` blocks working together in harmony:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -240,40 +394,55 @@ singles:
     map:
       enabled: true
       theme: "royal"
-      icon_scale: 3
-      drop_shadow: true
-      
-      # Corner frame & color
-      frame: "rosette"
-      frame_color: "gradient:#facc15:#f59e0b"
-      
+
+      # Frame geometry & gradient color
+      frame:
+        style: "rosette"
+        color: "gradient:#facc15:#f59e0b"
+
+      # Central item icon, scale, shadow & silhouette contour
+      icon:
+        show: true
+        scale: 3
+        shadow: true
+        outline:
+          show: true
+          width: 2
+          color: "gold"
+          opacity: 0.85
+          attenuation: 0.0
+
       # Workstation plaque
       badge: "smithing"
-      
+
       # Authentication stamp
       stamp:
         style: "wax_seal"
         text: "inf2"
         border_color: "gold"
         outline:
-          enabled: true
+          show: true
           color: "gold"
           width: 2
           attenuation: 0.5
-          
-      # Item silhouette contour
-      item_outline:
-        enabled: true
-        width: 2
-        color: "gold"
-        opacity: 0.85
-        attenuation: 0.0
-        
+
       # Bottom typography banner
       title:
         show: true
         text: "Grandmaster Broadsword"
+        font: "serif"
         color: "gradient:#fde047:#f59e0b:45:1.0"
         shadow: true
-        banner: true
+        banner:
+          show: true
+          style: "metallic"
+
+      # Optional free callout label
+      texts:
+        - text: "GRANDMASTER"
+          x: 64
+          y: 22
+          align: "center"
+          font: "compact"
+          color: "#FDE047"
 ```

@@ -123,13 +123,13 @@ CraftingBlueprints does not force a redundant internal party management system. 
 
 The plugin connects to third-party team and island systems through a decoupled, reflection-isolated adapter layer:
 
-* **`auto` (Automatic Detection)**: Automatically selects the first installed and enabled provider in order: `parties` → `betterteams` → `superiorskyblock2` → `bentobox` → `scoreboard`.
-* **`parties` (Parties by AlessioDP)**: First-class primary provider with real-time cache invalidation on join, leave, and disband events.
-* **`betterteams` (BetterTeams)**: Resolves team IDs and member rosters directly from BetterTeams.
-* **`superiorskyblock2` (SuperiorSkyblock2)**: Resolves island team rosters using official island members only (strictly excluding temporary co-op guests).
-* **`bentobox` (BentoBox)**: Resolves island team rosters using official `MEMBER_RANK`+ members only (strictly excluding temporary `COOP` and `TRUSTED` guests).
-* **`scoreboard` (Vanilla Scoreboard Teams)**: Lightweight fallback provider utilizing standard Minecraft scoreboard teams (`/team`). Ideal for mini-games, vanilla-style SMPs, or servers without third-party party plugins.
-* **Custom External Providers (API)**: Third-party clan, guild, or faction plugins can register their own `TeamHookProvider` via `CraftingBlueprintsProvider.get().providers().registerTeamHookProvider(plugin, provider)`. External providers persist cleanly across `/cb reload` and auto-unregister on plugin disable. See the [Developer API Guide](developer-api.md).
+* **`auto` (Automatic Priority Detection)**: Merges built-in and registered external SPI providers and selects the highest-priority available provider (`parties` `100` → `betterteams` `90` → `superiorskyblock2` `80` → `bentobox` `80` → external SPI default `50` → `scoreboard` `10`). Third-party clan/guild plugins using the default priority (`50`) are automatically preferred over vanilla `scoreboard` without manual `config.yml` edits, and may specify priority `> 100` to supersede built-in integrations.
+* **`parties` (Parties by AlessioDP, priority `100`)**: First-class primary provider with real-time cache invalidation on join, leave, and disband events.
+* **`betterteams` (BetterTeams, priority `90`)**: Resolves team IDs and member rosters directly from BetterTeams.
+* **`superiorskyblock2` (SuperiorSkyblock2, priority `80`)**: Resolves island team rosters using official island members only (strictly excluding temporary co-op guests).
+* **`bentobox` (BentoBox, priority `80`)**: Resolves island team rosters using official `MEMBER_RANK`+ members only (strictly excluding temporary `COOP` and `TRUSTED` guests).
+* **`scoreboard` (Vanilla Scoreboard Teams, priority `10`)**: Lightweight fallback provider utilizing standard Minecraft scoreboard teams (`/team`). Ideal for mini-games, vanilla-style SMPs, or servers without third-party party plugins.
+* **Custom External Providers (API, default priority `50`)**: Third-party clan, guild, or faction plugins can register their own `TeamHookProvider` via `CraftingBlueprintsProvider.get().providers().registerTeamHookProvider(plugin, provider)`. External providers persist cleanly across `/cb reload` and auto-unregister on plugin disable. See the [Developer API Guide](developer-api.md).
 * **`disabled`**: Disables team sharing entirely; all players must unlock blueprints individually.
 
 ### 2.2 Strict Sharing Safety Invariants
@@ -142,6 +142,9 @@ To maintain economic balance and prevent blueprint duplication exploits, team sh
 | **Active Timed Blueprint** (`finishDate > now`) | :white_check_mark: **YES** | Teammates can craft the item until the owner's duration timer expires. |
 | **Finite Uses Blueprint** (`uses > 0`) | :x: **NEVER** | Strictly private to the owner. Cannot be shared with team members under any condition. |
 | **Expired Timed Blueprint** | :x: **NO** | Sharing automatically terminates once the duration expires. |
+
+!!! note "Strict Workstation Isolation"
+    Team-shared blueprints strictly respect workstation boundaries (e.g., an `anvil:sharpness@4` or `blast_furnace:cooked_beef` blueprint owned by a teammate only authorizes crafting on that specific workstation and never leaks across unrelated stations).
 
 > [!WARNING]
 > If a recipe is locked behind a blueprint with finite charges (`uses > 0`), party members attempting to craft it will receive a locked recipe notice:
@@ -176,8 +179,8 @@ In cooperative servers, players often log on at different hours. CraftingBluepri
 
 To ensure that party checks never cause lag spikes during high-frequency crafting or redstone cycles:
 
-* **$\mathcal{O}(1)$ Lookup Time**: Unlocked blueprint identifiers are aggregated per team in a concurrent in-memory cache.
-* **Event-Driven Invalidation**: The cache refreshes automatically on `BlueprintUnlockEvent`, `BlueprintExpireEvent`, party membership changes (join/leave/disband), or via a sliding 60-second time-to-live (TTL).
+* **$\mathcal{O}(1)$ Lookup Time**: Per-player teammate sets are resolved from the active provider in a concurrent in-memory cache.
+* **Event-Driven Invalidation**: The cache refreshes automatically on `BlueprintUnlockEvent`, `BlueprintExpireEvent`, party membership changes (join/leave/disband), or via a sliding 15-second time-to-live (TTL).
 
 ---
 
