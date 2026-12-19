@@ -159,8 +159,11 @@ Every player maintains full control over whether their unlocked knowledge is acc
 /cb share [on|off|toggle|status]
 ```
 
-- **Permission**: `craftingblueprints.share` (enabled by default for all players).
-- **Default State**: Enabled (`true`) upon first profile creation.
+- **Permissions**:
+  - `craftingblueprints.share` (default `true`): Allows using `/cb share`.
+  - `craftingblueprints.share.use` (default `true`): Allows sharing your unlocked blueprints with teammates.
+  - `craftingblueprints.share.receive` (default `true`): Allows crafting using teammates' shared blueprints.
+- **Default State**: Controlled by `integrations.team-sharing.default-member-sharing` (`true` by default) upon first profile creation.
 - **Immediate Cache Eviction**: When a player toggles sharing off via `/cb share off`, their blueprints are instantly evicted from the team shared cache. Party members lose crafting access immediately.
 
 #### In-Game Feedback Messages:
@@ -205,9 +208,8 @@ integrations:
     # blueprints of any registered claim/island owner
     claim-station-automation: true
 
-    # Strict invariant: blueprints with finite uses (uses > 0) cannot be
-    # automated by hoppers or Crafter blocks (must be crafted manually in GUI)
-    disallow-limited-uses-automation: true
+    # Maximum number of claim/island owners evaluated per automated station (safety cap)
+    max-owners-per-claim: 10
 
     # Per-provider toggles (all reflection-isolated; safely ignored if plugin not installed)
     providers:
@@ -216,13 +218,6 @@ integrations:
       lands: true
       superiorskyblock2: true
       bentobox: true
-
-  # WorldGuard-specific settings (retained for backwards compatibility & flag enforcement)
-  worldguard:
-    enabled: true
-    claim-station-automation: true
-    enforce-claim-permissions: true
-    disallow-limited-uses-automation: true
 
   # ----------------------------------------------------------------------------
   # Party, Team & Island Blueprint Sharing
@@ -233,13 +228,16 @@ integrations:
 
     # Available providers: "auto", "parties", "betterteams", "superiorskyblock2",
     # "bentobox", "scoreboard", "disabled" (or custom API provider ID)
-    provider: "parties"
+    provider: "auto"
 
     # Share permanent blueprints with party members
     share-permanent: true
 
     # Share active temporal blueprints with party members
     share-timed: true
+
+    # Share blueprints inherited via permission groups (craftingblueprints.group.<id>)
+    share-group-blueprints: true
 
     # If true, requires the blueprint owner to be online for party members
     # to use their shared blueprints. If false, offline owners' blueprints are valid.
@@ -250,7 +248,13 @@ integrations:
 
     # Default sharing state for newly created player profiles
     default-member-sharing: true
+
+    # Sliding TTL (seconds) for cached teammate lookups
+    cache-ttl-seconds: 15
 ```
+
+!!! note "Strict Finite-Use Invariant & Legacy Migration"
+    Finite-use blueprints (`uses > 0`) are unconditionally excluded from automated claim stations and team sharing. Legacy `integrations.worldguard.*` keys from older `config.yml` versions are migrated automatically to `integrations.claims.*` and `integrations.claims.providers.worldguard`.
 
 ---
 
@@ -269,7 +273,7 @@ integrations:
 | Symptom | Probable Cause | Remediation |
 | :--- | :--- | :--- |
 | **Furnace array stops smelting restricted ores** | The recipe requires a limited-use blueprint (`uses > 0`). | Finite-use blueprints cannot be automated via hoppers. The owner must smelt the item manually in the furnace GUI. |
-| **Hopper not feeding restricted items in claim** | `integrations.worldguard.claim-station-automation` is disabled or region flag `cb-claim-blueprints` is `DENY`. | Enable `claim-station-automation: true` in `config.yml` or run `/rg flag <region> cb-claim-blueprints allow`. |
+| **Hopper not feeding restricted items in claim** | `integrations.claims.claim-station-automation` is disabled or WorldGuard region flag `cb-claim-blueprints` is `DENY`. | Enable `integrations.claims.claim-station-automation: true` in `config.yml` or run `/rg flag <region> cb-claim-blueprints allow`. |
 | **Party member cannot craft teammate's blueprint** | Teammate has toggled sharing off (`/cb share off`), or blueprint has finite charges (`uses > 0`). | Have teammate verify sharing with `/cb share on`. Confirm that the blueprint is permanent or timed, not limited-use. |
 | **Teammate's blueprint stops working after logout** | `integrations.team-sharing.require-owner-online` is set to `true`. | Set `require-owner-online: false` in `config.yml` and execute `/cb reload` to enable offline sharing. |
 | **Crafter clicks with smoke particles in claim** | No claim owner has unlocked the required blueprint, or recipe requires finite uses. | Verify that at least one region owner has unlocked the blueprint permanently. |

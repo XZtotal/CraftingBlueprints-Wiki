@@ -79,9 +79,9 @@ Run `/cb status` on the Master and several Worker nodes:
 ### Root Cause Analysis
 A Worker node failed to mirror files from `cb_cluster_files` due to one of the following:
 
-1. `cluster-file-sync.sync-on-startup` was disabled (`false`), and the server booted while offline from the database.
+1. `cluster.file-sync.sync-on-startup` was disabled (`false`), and the server booted while offline from the database.
 2. A network timeout caused the Worker to miss a `CLUSTER_FILES_SYNC` heartbeat signal ping.
-3. Disk write permissions prevented `WorkerMirrorConsumer` from writing to `plugins/CraftingBlueprints/images/`.
+3. Disk write permissions prevented the Worker sync service from writing to `plugins/CraftingBlueprints/images/`.
 
 ### Remediation Procedure
 
@@ -213,11 +213,12 @@ max_allowed_packet = 64M
 In `plugins/CraftingBlueprints/config.yml` on your Minecraft servers, ensure `max-file-size-mb` matches your expectations:
 
 ```yaml
-cluster-file-sync:
-  # Cap file uploads to prevent runaway packet sizes (default: 10, safe under 16MB max_allowed_packet)
-  max-file-size-mb: 10
-  # Ensure GZIP compression is enabled for text files
-  gzip-text-files: true
+cluster:
+  file-sync:
+    # Cap file uploads to prevent runaway packet sizes (default: 10, safe under 16MB max_allowed_packet)
+    max-file-size-mb: 10
+    # Ensure GZIP compression is enabled for text files
+    gzip-text-files: true
 ```
 
 #### Step 4: Re-attempt File Push
@@ -247,7 +248,8 @@ Select an existing Worker node (e.g., `Survival-01`) to become the new temporary
 1. Open `plugins/CraftingBlueprints/config.yml` on `Survival-01`.
 2. Change the node role to Master:
    ```yaml
-   is-master: true
+   cluster:
+     is-master: true
    ```
 
 3. Save the file and reload:
@@ -283,8 +285,8 @@ The server now possesses full authority to compile YAML files, execute `/cb pres
 
 ### Root Cause Analysis
 
-1. **Large Network Backfill Exceeding Lock Timeout**: The default distributed lock wait (`database-migration-lock-timeout-seconds: 120`) was shorter than a long backfill on a high-volume network.
-2. **Mixed Plugin Versions During Rolling Upgrade (Runtime Schema Fence)**: A newer plugin release upgraded the shared database schema to a higher version while older nodes were still running or booting. The fail-closed startup guard and runtime schema fence (`shutdown-server-on-schema-incompatible: true`) intentionally blocked database writes on outdated nodes to guarantee zero data corruption or legacy overwrites.
+1. **Large Network Backfill Exceeding Lock Timeout**: The default distributed lock wait (`database.migrations.lock-timeout-seconds: 120`) was shorter than a long backfill on a high-volume network.
+2. **Mixed Plugin Versions During Rolling Upgrade (Runtime Schema Fence)**: A newer plugin release upgraded the shared database schema to a higher version while older nodes were still running or booting. The fail-closed startup guard and runtime schema fence (`database.migrations.shutdown-on-schema-incompatible: true`) intentionally blocked database writes on outdated nodes to guarantee zero data corruption or legacy overwrites.
 3. **Interrupted Upgrade or Manual DDL Edit**: A previous database upgrade was interrupted or a table/migration record was altered manually.
 
 ### Remediation Procedure

@@ -64,8 +64,8 @@ CraftingBlueprints officially supports **Paper, Purpur, and compatible forks** f
 
 #### 13. What is the difference between a Master node and a Worker node?
 
-- **Master Node (`is-master: true`)**: The authoritative administrative server (typically the Hub or staging server). Compiles YAML blueprints into the shared database, deploys presets, and manages cluster file synchronization.
-- **Worker Node (`is-master: false`)**: Read-only mirror servers (Survival, Skyblock, Minigames). Workers automatically mirror compiled recipes, configuration fragments, and map graphics from the database via heartbeat signals.
+- **Master Node (`cluster.is-master: true`)**: The authoritative administrative server (typically the Hub or staging server). Compiles YAML blueprints into the shared database, deploys presets, and manages cluster file synchronization.
+- **Worker Node (`cluster.is-master: false`)**: Read-only mirror servers (Survival, Skyblock, Minigames). Workers automatically mirror compiled recipes, configuration fragments, and map graphics from the database via heartbeat signals.
 
 #### 14. Do I need an NFS shared drive to run multi-server clusters?
 **No.** CraftingBlueprints includes a built-in **Cluster File Distribution Bus** (`cb_cluster_files`). All blueprint YAML files, modular configurations, and custom map PNG textures are synchronized across servers directly through the shared MySQL database with zero NFS or rsync dependencies. See [Network Cluster Tutorial](tutorials/network-cluster.md).
@@ -74,10 +74,10 @@ CraftingBlueprints officially supports **Paper, Purpur, and compatible forks** f
 CraftingBlueprints maintains an in-memory runtime cache for all active blueprints and online players. If MySQL or MariaDB becomes temporarily unreachable, active gameplay and crafting operations continue uninterrupted from cache. HikariCP handles automatic background reconnection.
 
 #### 16. Can I migrate an existing SQLite server to MySQL or MariaDB without losing player progress?
-**Yes.** Configure your target database credentials in `config.yml` (while keeping `database-type: sqlite` active), preview the transfer from the console with `cb db migrate-storage mysql` (or `mariadb`), and execute it with `cb db migrate-storage mysql --confirm`. The migrator transfers all player unlocks, blueprint items, timestamps, and cluster files with automatic post-copy verification.
+**Yes.** Configure your target `database.mysql.*` credentials in `config.yml` (while keeping `database.type: sqlite` active), preview the transfer from the console with `cb db migrate-storage mysql` (or `mariadb`), and execute it with `cb db migrate-storage mysql --confirm`. The migrator transfers all player unlocks, blueprint items, timestamps, and cluster files with automatic post-copy verification.
 
 #### 17. Will upgrading the plugin overwrite my custom `config.yml`, `groups:`, or `lang/*.yml`?
-**No.** By default (`auto-update-config: true` and `auto-update-lang: true`), CraftingBlueprints performs a non-destructive, comment-preserving merge that adds new configuration and translation keys while preserving your custom values, custom `groups:`, and comments—and automatically saves timestamped backups in `backups/config/` and `backups/lang/` first.
+**No.** By default (`updates.auto-update-config: true` and `updates.auto-update-lang: true`), CraftingBlueprints performs a non-destructive, comment-preserving merge that adds new configuration and translation keys—and automatically migrates legacy v4/v5 keys to v6—while preserving your custom values, custom `groups:`, custom `rarities:`, and comments, saving timestamped backups in `backups/config/` and `backups/lang/` first.
 
 #### 18. What data does bStats collect, and how do I opt out?
 CraftingBlueprints collects strictly anonymous, aggregated usage telemetry via **[bStats](https://bstats.org/plugin/bukkit/CraftingBlueprints/35707)** (Minecraft/Java version, storage engine, enabled stations, and blueprint counts—zero PII, no player names, UUIDs, IPs, or YAML contents). Set `metrics.enabled: false` in `config.yml` (or disable globally in `plugins/bStats/config.yml`) and restart the server to opt out.

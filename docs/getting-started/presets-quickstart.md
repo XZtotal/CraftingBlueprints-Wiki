@@ -17,7 +17,10 @@ CraftingBlueprints solves this through the `/cb preset` subsystem:
 5. **Instant Clean Removal**: You can uninstall any active preset at any time with `/cb preset remove <id>`, leaving zero residual data or orphan keys in memory.
 
 !!! note "Master Node Requirement"
-    On multi-server networks with MySQL synchronization, preset deployment (`/cb preset apply`), uninstallation (`/cb preset remove`), and downloading (`/cb preset download`) must be executed on the designated **Master Node** (`is-master: true`). Worker nodes reject these commands to prevent database desynchronization.
+    On multi-server networks with MySQL synchronization, preset deployment (`/cb preset apply`), uninstallation (`/cb preset remove`), and downloading (`/cb preset download`) must be executed on the designated **Master Node** (`cluster.is-master: true`). Worker nodes reject these commands to prevent database desynchronization.
+
+!!! warning "Community Preset Command Guard (`security.allow-preset-commands`)"
+    For security, third-party/community presets containing `unlock_effects.commands` are blocked by default. To deploy a trusted community preset that executes console commands on unlock, you must explicitly enable `security.allow-preset-commands: true` in `config.yml` **and** pass `--allow-commands` to `/cb preset apply`.
 
 ---
 

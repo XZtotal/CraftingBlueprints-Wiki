@@ -154,7 +154,6 @@ stations:
     clamp-unowned-fallback: "CANCEL"
     clamp-prepare-offers: true
     warn-on-prepare: true
-    cancel-if-locked: true
     send-fail-message: true
 ```
 

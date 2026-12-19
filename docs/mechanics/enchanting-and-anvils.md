@@ -58,7 +58,7 @@ flowchart TD
 
 Configure how Enchanting Tables respond to locked or over-cap enchantments under `stations.enchanting-table.mode`:
 
-* **`CANCEL` *(Default)***: If *any* enchantment in the roll is locked or exceeds the player's unlocked level cap (when `cancel-if-locked: true`), the entire enchantment is cleanly cancelled with **0 Experience Levels and 0 Lapis Lazuli consumed**, and `warning.blueprint.enchant_table.locked` notifies the player.
+* **`CANCEL` *(Default)***: If *any* enchantment in the roll is locked or exceeds the player's unlocked level cap, the entire enchantment is cleanly cancelled with **0 Experience Levels and 0 Lapis Lazuli consumed**, and `warning.blueprint.enchant_table.locked` notifies the player.
 * **`STRIP_LOCKED`**:
   * If **at least one** permitted enchantment remains after removing locked or over-cap enchantments, CraftingBlueprints deducts 1 use per kept restricted blueprint, strips only the locked enchantments from the roll, lets the enchantment succeed with the permitted enchantments, and notifies the player (`warning.blueprint.enchant_table.stripped`).
   * If **all** rolled enchantments would be removed, it falls back cleanly to cancellation with **0 XP and 0 Lapis Lazuli consumed**.
@@ -201,9 +201,6 @@ stations:
 
     # Warn the player in advance when a hinted enchantment offer is locked or over-cap
     warn-on-prepare: true
-
-    # Cancel the enchantment if the player lacks the required blueprint (used in CANCEL mode)
-    cancel-if-locked: true
 
     # Dispatch an informative notification naming missing, stripped, or clamped blueprints
     send-fail-message: true

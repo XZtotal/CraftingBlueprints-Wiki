@@ -27,33 +27,31 @@ The storage configuration is defined in `plugins/CraftingBlueprints/config.yml`:
 # ------------------------------------------------------------ #
 # DATABASE STORAGE CONFIGURATION
 # ------------------------------------------------------------ #
-
-# Storage engine backend: sqlite, mysql, or mariadb (default: sqlite)
-database-type: sqlite
-
-# Database name (default: craftingblueprints)
-database-name: craftingblueprints
-
-# Table name prefix (default: "cb_", allowed: [a-zA-Z0-9_], max 32 chars)
-database-table-prefix: "cb_"
-
-# Preventive SQLite pre-migration backup policy
-database-migration-max-backups: 10
-database-migration-abort-on-backup-failure: true
-
-# Fail-closed guard: shut down the server if the database schema is newer than this plugin JAR supports
-shutdown-server-on-schema-incompatible: true
+database:
+  # Storage engine backend: sqlite, mysql, or mariadb (default: sqlite)
+  type: sqlite
+  # Table name prefix (default: "cb_", allowed: [a-zA-Z0-9_], max 32 chars)
+  table-prefix: "cb_"
+  sqlite:
+    # SQLite database file path relative to plugins/CraftingBlueprints/
+    path: "craftingblueprints.db"
+  # Schema migration safety and backup policy
+  migrations:
+    max-backups: 10
+    abort-on-backup-failure: true
+    # Fail-closed guard: shut down the server if the database schema is newer than this plugin JAR supports
+    shutdown-on-schema-incompatible: true
 
 # ------------------------------------------------------------ #
 # CLUSTER & NETWORK ROLES
 # ------------------------------------------------------------ #
-# Standalone servers operate in standalone mode (leave is-master: false).
-# This server does not broadcast multi-server network reload signals.
-is-master: false
+cluster:
+  # Standalone servers leave is-master: false (no multi-server sync signals broadcast).
+  is-master: false
 ```
 
 !!! note "Automatic Direct Baseline & Fail-Closed Schema Guard"
-    On a fresh installation, CraftingBlueprints installs the complete canonical `V1` baseline schema automatically—creating player profiles (`cb_player_data`), blueprint catalog (`cb_items`), and schema ledgers (`cb_schema_version`). Future upgrades execute sequentially and create a preventive `VACUUM INTO` snapshot in `backups/` first. If a server ever attempts to boot an older plugin JAR against a newer database schema, the fail-closed downgrade guard halts initialization without mutating the database (and cleanly shuts down the server when `shutdown-server-on-schema-incompatible: true`).
+    On a fresh installation, CraftingBlueprints installs the complete canonical `V1` baseline schema automatically—creating player profiles (`cb_player_data`), blueprint catalog (`cb_items`), and schema ledgers (`cb_schema_version`). Future upgrades execute sequentially and create a preventive `VACUUM INTO` snapshot in `backups/` first. If a server ever attempts to boot an older plugin JAR against a newer database schema, the fail-closed downgrade guard halts initialization without mutating the database (and cleanly shuts down the server when `database.migrations.shutdown-on-schema-incompatible: true`).
 
 ---
 
@@ -194,20 +192,18 @@ All database write operations execute on asynchronous background daemon worker t
 
 ---
 
-## Custom Database Path (`sqlite-database-path`)
+## Custom Database Path (`database.sqlite.path`)
 
-By default, the SQLite database resides in `plugins/CraftingBlueprints/craftingblueprints.db`. If you operate local staging instances or wish to place the database file on a high-speed NVMe or RAM disk, you can configure a custom location using `sqlite-database-path`.
+By default, the SQLite database resides in `plugins/CraftingBlueprints/craftingblueprints.db`. If you operate local staging instances or wish to place the database file on a high-speed NVMe or RAM disk, you can configure a custom location using `database.sqlite.path`.
 
 In `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
-# ------------------------------------------------------------ #
-# ADVANCED SQLITE PATH
-# ------------------------------------------------------------ #
-# Specify a custom path for the SQLite database file.
-# - Absolute paths: "D:/minecraft_data/craftingblueprints.db"
-# - Relative paths: resolved relative to the server root (two directories above plugins/)
-sqlite-database-path: "run/shared/craftingblueprints.db"
+database:
+  type: sqlite
+  sqlite:
+    # Absolute paths ("D:/minecraft_data/craftingblueprints.db") or relative paths
+    path: "run/shared/craftingblueprints.db"
 ```
 
 ### Resolution Rules:
@@ -230,8 +226,8 @@ CraftingBlueprints includes a native, transaction-consistent `VACUUM INTO` snaps
 ```
 
 * Writes a clean, self-contained snapshot to `plugins/CraftingBlueprints/backups/<db>-manual_<yyyyMMdd_HHmmss>.db`.
-* Automatically prunes old snapshots according to `database-migration-max-backups` (default: `10`, set `0` for unlimited).
-* **Automatic Pre-Migration Safety**: Before any schema upgrade on an existing SQLite database, the plugin also creates an automatic snapshot (`backups/<db>-pre-v<target>.db`). With `database-migration-abort-on-backup-failure: true` (default), upgrades safely abort if the disk is full or unwritable.
+* Automatically prunes old snapshots according to `database.migrations.max-backups` (default: `10`, set `0` for unlimited).
+* **Automatic Pre-Migration Safety**: Before any schema upgrade on an existing SQLite database, the plugin also creates an automatic snapshot (`backups/<db>-pre-v<target>.db`). With `database.migrations.abort-on-backup-failure: true` (default), upgrades safely abort if the disk is full or unwritable.
 
 ### Option 2: External Hot Backup (Server Running)
 
@@ -271,7 +267,7 @@ If you use external backup scripts, either use SQLite's `.backup` command or cop
 
 When your server grows into a multi-server network, you can transfer all player profiles, blueprints, timestamps, and cluster files directly into MySQL or MariaDB from the server console using `/cb db migrate-storage`:
 
-1. Configure your target `database-host`, `database-port`, `database-name`, `database-user`, and `database-password` in `config.yml` (keeping `database-type: sqlite` active while migrating).
+1. Configure your target `database.mysql.*` (`host`, `port`, `name`, `user`, `password`) in `config.yml` (keeping `database.type: sqlite` active while migrating).
 2. Preview the migration safely (dry-run):
    ```text
    cb db migrate-storage mysql
@@ -281,7 +277,7 @@ When your server grows into a multi-server network, you can transfer all player 
    ```text
    cb db migrate-storage mysql --confirm
    ```
-4. Once verification succeeds, change `database-type: mysql` (or `mariadb`) in `config.yml` and restart your server.
+4. Once verification succeeds, change `database.type: mysql` (or `mariadb`) in `config.yml` and restart your server.
 
 ---
 

@@ -12,7 +12,7 @@ CraftingBlueprints is engineered specifically for modern Paper-based server soft
 | :--- | :--- | :--- |
 | **Server Engine** | **Paper**, **Purpur** (`1.18.2` – `1.21.x`, `26.x+`) | Modern Paper forks are required. Legacy Spigot and CraftBukkit are not supported due to missing Adventure, PersistentDataContainer (PDC), and event lifecycle APIs. Forward-compatible with Minecraft 26.x releases. |
 | **Java Runtime (JVM)** | **Java 17**, **Java 21**, or **Java 25+** | Minecraft 1.18.2–1.20.4 requires Java 17+. Minecraft 1.20.5+ and 1.21+ require Java 21+. Paper 26.x runs on Java 25+. The plugin is compiled with a Java 17 bytecode release target, executing natively and forward-compatibly across Java 17, 21, and 25+. |
-| **Storage Engine** | **SQLite** (Embedded), **MySQL 8.0+**, or **MariaDB 10.5+** | Single servers run out-of-the-box on embedded SQLite with WAL (Write-Ahead Logging) concurrency. Multi-server networks connect to a shared MySQL (`database-type: mysql`) or native MariaDB (`database-type: mariadb`) database with HikariCP connection pooling. |
+| **Storage Engine** | **SQLite** (Embedded), **MySQL 8.0+**, or **MariaDB 10.5+** | Single servers run out-of-the-box on embedded SQLite with WAL (Write-Ahead Logging) concurrency. Multi-server networks connect to a shared MySQL (`database.type: mysql`) or native MariaDB (`database.type: mariadb`) database with HikariCP connection pooling. |
 | **Network Proxies** | Velocity, BungeeCord, Waterfall | Full support for multi-server networks with instant heartbeat cache synchronization and database-backed cluster file mirroring. |
 
 ### Optional Integrations
@@ -90,13 +90,13 @@ plugins/CraftingBlueprints/
 │   └── web-export/             # Optional self-contained static web catalog (/cb export web-export)
 ├── backups/                    # Automatic safety snapshots (config, lang, blueprints, SQLite pre-migration)
 ├── images/                     # Custom visual assets for map drafting (Extended Edition)
-└── craftingblueprints.db       # SQLite database file (when database-type: sqlite)
+└── craftingblueprints.db       # SQLite database file (when database.type: sqlite)
 ```
 
 ### Directory Roles & Functions
 
-* **`config.yml`**: The central configuration file. Defines database credentials (`sqlite`, `mysql`, or `mariadb`), default server locale (`locale`), base recipe restriction rules (`restrictions.restricted-items`), global group hierarchies (`groups:`), workstation interception toggles, telemetry opt-out (`metrics.enabled`), and performance settings.
-* **`lang/`**: The localization directory. Stores all MiniMessage translation files (`en_us.yml`, `es_es.yml`, or custom community locales). The engine dynamically scans this directory and resolves messages per-player based on client locale with fallback to `locale` in `config.yml`.
+* **`config.yml`**: The central configuration file (`config-version: 6`). Defines auto-update controls (`updates.*`), general settings (`general.locale`, `general.debug`), OP isolation (`permissions.op-bypass`), blueprint item protections (`items.*`), security guardrails (`security.*`), database credentials (`database.*`), cluster sync (`cluster.*`), recipe restrictions (`restrictions.*`), groups (`groups:`), rarities (`rarities:`), workstations (`stations.*`), and telemetry opt-out (`metrics.enabled`).
+* **`lang/`**: The localization directory. Stores all MiniMessage translation files (`en_us.yml`, `es_es.yml`, or custom community locales). The engine dynamically scans this directory and resolves messages per-player based on client locale with fallback to `general.locale` in `config.yml`.
 * **`loot/`**: The world loot generation directory. Houses default (`loot.yml`) and modular chest injection tables. Discovers and merges all `.yml` files in this directory to inject blueprints into dungeon chests, trial chambers, and archaeology sites.
 * **`blueprints/`**: The directory scanned by the declarative blueprint loader. Place all `.yml` files defining single blueprints (`singles:`), packages (`packages:`), and mystery scrolls (`mysteries:`) here. Files can be organized into arbitrary subfolders (e.g. `blueprints/weapons/`, `blueprints/armor/`).
 * **`configs/`**: Modular configuration directory. Any YAML file placed in this folder containing a `groups:`, `restrictions:`, or `rarities:` section is parsed and merged into server memory via mathematical set union without modifying `config.yml`.
@@ -112,16 +112,20 @@ When upgrading CraftingBlueprints to a newer release, the plugin automatically r
 
 ```yaml
 # plugins/CraftingBlueprints/config.yml
-config-version: 5
-auto-update-config: true   # Add new config keys & comments automatically on upgrade
-auto-update-lang: true     # Add missing translation keys to lang/*.yml automatically
-locale: "es_es"            # Default server/console fallback language
+config-version: 6
+updates:
+  auto-update-config: true   # Add new config keys & comments automatically on upgrade
+  auto-update-lang: true     # Add missing translation keys to lang/*.yml automatically
+  max-backups: 10            # Retained safety snapshots per file under backups/
+general:
+  debug: false
+  locale: "es_es"            # Default server/console fallback language
 ```
 
-* **Comment-Preserving Merge**: Newly introduced options are inserted in canonical order together with their explanatory comments while preserving your existing values, custom `groups:`, and intentionally empty lists.
-* **Legacy Key Migration**: Deprecated configuration keys from older releases are automatically migrated to their modern canonical paths.
-* **Safety Backups & Atomic Writes**: Before modifying `config.yml` or `lang/*.yml`, a timestamped snapshot is saved to `backups/config/` or `backups/lang/` (retaining the latest 10 backups per file) and updated atomically via temp-file swap.
-* **Opt-Out**: Set `auto-update-config: false` or `auto-update-lang: false` if you prefer to manage files strictly manually (for example, under external GitOps pipelines).
+* **Comment-Preserving Merge**: Newly introduced options are inserted in canonical order together with their explanatory comments while preserving your existing values, custom `groups:`, custom `rarities:`, and intentionally empty lists.
+* **Legacy Key Migration**: Deprecated configuration keys from v4/v5 releases (such as flat `database-*`, `cluster-file-sync`, `op-bypass`, `item-ownership`, and `integrations.worldguard`) are automatically migrated to their v6 canonical paths on startup or `/cb reload`.
+* **Safety Backups & Atomic Writes**: Before modifying `config.yml` or `lang/*.yml`, a timestamped snapshot is saved to `backups/config/` or `backups/lang/` (retaining the latest `updates.max-backups` per file) and updated atomically via temp-file swap.
+* **Opt-Out**: Set `updates.auto-update-config: false` or `updates.auto-update-lang: false` if you prefer to manage files strictly manually (for example, under external GitOps pipelines).
 
 ---
 
@@ -154,7 +158,7 @@ This diagnostic report provides real-time verification of all core subsystems:
 * **Engine & Version Adapter**: Confirms the active Paper version and corresponding capability adapter (`Adapter_v1_21_R1`, `Adapter_v1_20_R3`, or `Adapter_v1_18_R2`).
 * **Storage Backend & Schema**: Confirms connection health (`SQLite`, `MySQL`, or `MariaDB`), active table prefix, schema version status (`Baseline` / `Up to date` / `Pending`), loaded `config-version`, connection pool statistics, and round-trip query latency.
 * **Blueprint Metrics**: Reports total loaded blueprints across `singles`, `packages`, and `mysteries`.
-* **Network Node Role**: Displays whether the server operates as a **Master Node** (`is-master: true`) or a **Worker Node** (`is-master: false`).
+* **Network Node Role**: Displays whether the server operates as a **Master Node** (`cluster.is-master: true`) or a **Worker Node** (`cluster.is-master: false`).
 * **Group & Restriction Counts**: Summarizes loaded permission groups and active recipe restriction patterns.
 
 ### 2. Test Configuration Reload (`/cb reload`)

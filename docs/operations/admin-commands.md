@@ -132,9 +132,9 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 | Component / Metric | Status / Value | Operational Notes |
 | :--- | :--- | :--- |
 | **Server ID** | `9e7f4c21-b32a-49e0-811d-25a80f83ec10` | Unique node cluster instance |
-| **Role** | `Master` (`is-master: true`) | Primary file watcher &amp; signal coordinator |
+| **Role** | `Master` (`cluster.is-master: true`) | Primary file watcher &amp; signal coordinator |
 | **Database** | `MySQL` / `MariaDB` / `SQLite` (Ping: 4ms \| Pool: 2/10) | Active persistent storage pool & table prefix (`cb_`) |
-| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 5` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
+| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 6` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
 | **File Watcher** | `Active` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `142 total` (138 file-managed, 4 manual) | Fast $\mathcal{O}(1)$ in-memory index |
 | **Storage Exporter** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
@@ -144,7 +144,7 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 
 - **Database Ping Latency**: Measures live query latency (`SELECT 1`) to the central database.
 - **Node Role Verification**: Confirms whether the instance is acting as an authoritative **Master** or read-only **Worker**.
-- **Master Conflict Alert**: Warns if multiple servers have misconfigured `is-master: true`, preventing database split-brain desynchronization.
+- **Master Conflict Alert**: Warns if multiple servers have misconfigured `cluster.is-master: true`, preventing database split-brain desynchronization.
 
 ---
 

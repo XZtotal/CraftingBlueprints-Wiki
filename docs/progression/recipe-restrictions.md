@@ -26,7 +26,7 @@ flowchart TD
 
 1. **Unrestricted Recipes**: If an item does *not* match any pattern defined in `restrictions.restricted-items`, players can craft, smelt, brew, or stonecut it freely without needing a blueprint or permission node. Basic materials (sticks, torches, wooden planks, stone tools, furnaces) remain naturally accessible.
 2. **Restricted Recipes**: If an item matches any rule in `restrictions.restricted-items`, CraftingBlueprints intercepts the workstation and checks whether the player has learned the corresponding blueprint or belongs to an authorized permission group (`craftingblueprints.group.<id>`).
-3. **Universal Progression Mode**: If your server design requires gating *every* recipe behind research or unlocks, you can enable universal gating simply by adding `".*"` or `"*"` to the restrictions list.
+3. **Universal Progression Mode (`ALL_RESTRICTED`)**: If your server design requires gating *every* recipe behind research or unlocks, set `restrictions.mode: ALL_RESTRICTED` and list any freely craftable exceptions (such as sticks or wooden planks) under `restrictions.exempt-items`.
 
 ---
 
@@ -40,9 +40,14 @@ The restriction rules are configured under the `restrictions:` section in `confi
 # ==============================================================================
 
 restrictions:
-  # List of items, materials, potions, or enchantments that require blueprints.
+  # Enforcement mode:
+  # - RESTRICTED_ONLY (default): Only patterns listed under 'restricted-items' require blueprints.
+  # - ALL_RESTRICTED: All recipes require blueprints EXCEPT patterns listed under 'exempt-items'.
+  mode: RESTRICTED_ONLY
+
+  # List of items, materials, potions, or enchantments that require blueprints (used in RESTRICTED_ONLY mode).
   # Supports exact names, glob wildcards (*), regular expressions (.*),
-  # and workstation/category prefixes (craft:, smelt:, potion:, enchant:, stonecut:).
+  # and workstation/category prefixes (craft:, smelt:, potion:, enchant:, anvil:, stonecut:, enchant_table:).
   restricted-items:
     # 1. Exact Material Matching
     - "beacon"
@@ -66,6 +71,12 @@ restrictions:
     - "stonecut:stone_bricks"
     - "enchant_table:silk_touch"
     - "enchant_table:.*@4+"           # Restricts any Level IV+ roll at Enchanting Tables
+
+  # Explicit exceptions always freely usable without a blueprint (overrides restricted-items and ALL_RESTRICTED).
+  # Supports the exact same exact/wildcard/regex/category syntax as restricted-items.
+  exempt-items:
+    - "stick"
+    - ".*_planks"
 ```
 
 ---
@@ -115,12 +126,16 @@ Enchantment restriction rules (`enchant:`, `enchantment:`, `anvil:`, `enchant_ta
 
 See [Enchanting Tables & Anvil Rules](../mechanics/enchanting-and-anvils.md) for tiered `enchant@level` blueprints and `CLAMP_LEVEL` policies.
 
-### 5. Universal Progression Mode
-To mandate blueprints for all recipes on the server:
+### 5. Universal Progression Mode (`ALL_RESTRICTED` + `exempt-items`)
+To mandate blueprints for all recipes on the server while keeping basic starter items unlocked:
 ```yaml
 restrictions:
-  restricted-items:
-    - ".*"    # Universal progression: every recipe requires a blueprint
+  mode: ALL_RESTRICTED
+  exempt-items:
+    - "stick"
+    - "torch"
+    - "crafting_table"
+    - ".*_planks"
 ```
 
 ---
@@ -168,19 +183,28 @@ Servers hosting multiple worlds on a single instance (e.g., Survival + Creative 
 
 ```yaml
 worlds:
+  # Default enforcement filter for crafting/station restrictions, previews, and recipe book sync.
   # BLACKLIST (default): Active in all worlds EXCEPT those listed below.
   # WHITELIST: Active ONLY in the worlds listed below.
   mode: BLACKLIST
   list:
     - "world_creative"
     - "lobby"
+
+  # Optional independent world filter for natural chest/mob loot injection (loot/*.yml).
+  # When inherit: true (default), loot uses worlds.mode and worlds.list above.
+  loot:
+    inherit: true
+    mode: BLACKLIST
+    list: []
 ```
 
 * **Case-Insensitive Matching**: World names match case-insensitively (unrecognized `mode` values default safely to `BLACKLIST`).
+* **Independent Loot World Filter (`worlds.loot`)**: Set `worlds.loot.inherit: false` to allow or restrict blueprint loot drops independently from crafting restrictions (for example, letting blueprints drop in dungeon worlds while restricting crafting everywhere).
 * **Complete Bypass in Disabled Worlds**:
   1. **All 7 Workstations Bypass Instantly**: Crafting Tables, Smithing Tables, Furnaces/Smokers/Blast Furnaces/Campfires, Stonecutters, Brewing Stands, Automated Crafters, Anvils, and Enchanting Tables operate freely without deducting blueprint uses.
   2. **Previews & Recipe Book Bypass**: Locked preview overlays are not injected and vanilla recipe book discoveries are not hidden in disabled worlds.
-  3. **Loot Injection Bypass**: Natural chest/mob blueprint loot generation skips disabled worlds automatically (individual loot tables can also set per-table `worlds:` lists in `loot/*.yml`).
+  3. **Loot Injection Bypass**: Natural chest/mob blueprint loot generation honors `worlds.loot.*` (and individual loot tables can also set per-table `worlds:` lists in `loot/*.yml`).
 
 ---
 

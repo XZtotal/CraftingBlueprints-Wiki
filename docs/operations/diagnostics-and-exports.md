@@ -21,7 +21,7 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 | **Server ID** | `e89f2a1b-4cd3-49fa-9871-38290f84ac12` | Unique node cluster instance |
 | **Node Role** | `Master` (`is-master: true`) | Primary file watcher &amp; signal coordinator |
 | **DB Engine** | `MySQL` / `MariaDB` / `SQLite` (Ping: 3ms \| Pool: 2/10) | Low-latency storage pool & active table prefix (`cb_`) |
-| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 5` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
+| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 6` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
 | **File Watcher** | `Enabled` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `148 total` (142 file-managed, 6 manual) | Fast $\mathcal{O}(1)$ in-memory index |
 | **In-Game Export** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |

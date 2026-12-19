@@ -1,6 +1,6 @@
 # Multi-Server MySQL & MariaDB Synchronization
 
-CraftingBlueprints provides enterprise-grade multi-server synchronization for Minecraft networks running behind **Velocity**, **BungeeCord**, or **RedisBungee**. By connecting all backend Paper or Purpur instances to a centralized **MySQL 8.0+** (`database-type: mysql`) or native **MariaDB 10.5+** (`database-type: mariadb`) database, player progression (unlocked blueprints, remaining craft usage counts, and expiration dates) is seamlessly synchronized across hubs, survival worlds, skyblock realms, and minigames.
+CraftingBlueprints provides enterprise-grade multi-server synchronization for Minecraft networks running behind **Velocity**, **BungeeCord**, or **RedisBungee**. By connecting all backend Paper or Purpur instances to a centralized **MySQL 8.0+** (`database.type: mysql`) or native **MariaDB 10.5+** (`database.type: mariadb`) database, player progression (unlocked blueprints, remaining craft usage counts, and expiration dates) is seamlessly synchronized across hubs, survival worlds, skyblock realms, and minigames.
 
 ---
 
@@ -34,11 +34,11 @@ flowchart TD
 To prevent split-brain database divergence, race conditions, and corrupted recipe states, CraftingBlueprints enforces strict role separation across the cluster.
 
 !!! important "The Golden Rule of Network Clusters"
-    **Exactly ONE server** in your entire network must be designated as the Master node (`is-master: true`). Every other backend server (Hubs, Survival, Skyblock, Factions, Prison) must be configured with `is-master: false`.
+    **Exactly ONE server** in your entire network must be designated as the Master node (`cluster.is-master: true`). Every other backend server (Hubs, Survival, Skyblock, Factions, Prison) must be configured with `cluster.is-master: false`.
 
 ### Role Comparison Matrix
 
-| Capability / Responsibility | Master Node (`is-master: true`) | Worker Nodes (`is-master: false`) |
+| Capability / Responsibility | Master Node (`cluster.is-master: true`) | Worker Nodes (`cluster.is-master: false`) |
 | :--- | :---: | :---: |
 | **Blueprint YAML Compilation** |  Compiles local YAML files into database | ❌ Blocked (loads directly from MySQL) |
 | **Database Schema Migrations** |  Installs direct `V1` baseline or upgrades under distributed lock |  Zero-lock fast path when up to date; runtime schema fence protects rolling upgrades |
@@ -53,66 +53,72 @@ To prevent split-brain database divergence, race conditions, and corrupted recip
 
 #### Master Node (`plugins/CraftingBlueprints/config.yml`):
 ```yaml
-# Supported engines: sqlite, mysql, mariadb
-database-type: mysql           # Use "mariadb" for native MariaDB Connector/J
-database-host: "mysql.internal.network"
-database-port: 3306
-database-name: "craftingblueprints"
-database-table-prefix: "cb_"   # Allowed: [a-zA-Z0-9_], max 32 chars
-database-user: "cb_master"
-database-password: "SecureMasterPasswordHere"
+database:
+  # Supported engines: sqlite, mysql, mariadb
+  type: mysql                  # Use "mariadb" for native MariaDB Connector/J
+  table-prefix: "cb_"          # Allowed: [a-zA-Z0-9_], max 32 chars
+  mysql:
+    host: "mysql.internal.network"
+    port: 3306
+    name: "craftingblueprints"
+    user: "cb_master"
+    password: "SecureMasterPasswordHere"
+    # TLS/SSL encryption (see MariaDB SSL note below)
+    use-ssl: false
+    properties: {}
+  # HikariCP connection pool tuning
+  pool:
+    maximum-pool-size: 10
+    minimum-idle: 2
+    connection-timeout-ms: 30000
+    idle-timeout-ms: 600000
+    max-lifetime-ms: 1800000
+  # Schema migration safety and cluster upgrade protection
+  migrations:
+    # Max wait (seconds) for distributed schema migration lock on cluster startup (default: 120, min: 5)
+    lock-timeout-seconds: 120
+    # Shut down the server (fail-closed) if the database schema is newer than this JAR supports
+    shutdown-on-schema-incompatible: true
 
-# TLS/SSL encryption (see MariaDB SSL note below)
-database-use-ssl: false
-database-properties: {}
-
-# HikariCP connection pool tuning
-database-pool:
-  maximum-pool-size: 10
-  minimum-idle: 2
-  connection-timeout-ms: 30000
-  idle-timeout-ms: 600000
-  max-lifetime-ms: 1800000
-
-# Max wait (seconds) for distributed schema migration lock on cluster startup (default: 120, min: 5)
-database-migration-lock-timeout-seconds: 120
-
-# Shut down the server (fail-closed) if the database schema is newer than this JAR supports
-# (both on startup and if another cluster node upgrades the database live)
-shutdown-server-on-schema-incompatible: true
-
-# Authoritative Master node
-is-master: true
+cluster:
+  # Authoritative Master node
+  is-master: true
 ```
 
 #### Worker Node (`plugins/CraftingBlueprints/config.yml`):
 ```yaml
-database-type: mysql           # Must match the engine (mysql or mariadb) used on Master
-database-host: "mysql.internal.network"
-database-port: 3306
-database-name: "craftingblueprints"
-database-table-prefix: "cb_"   # Must match Master exactly
-database-user: "cb_worker"
-database-password: "SecureWorkerPasswordHere"
-database-use-ssl: false
+database:
+  type: mysql                  # Must match the engine (mysql or mariadb) used on Master
+  table-prefix: "cb_"          # Must match Master exactly
+  mysql:
+    host: "mysql.internal.network"
+    port: 3306
+    name: "craftingblueprints"
+    user: "cb_worker"
+    password: "SecureWorkerPasswordHere"
+    use-ssl: false
 
-# Read-only Worker node
-is-master: false
+cluster:
+  # Read-only Worker node
+  is-master: false
 ```
 
 !!! note "MariaDB Native Driver & TLS/SSL Hardening"
-    When `database-type: mariadb` is configured, CraftingBlueprints connects via the native **MariaDB Connector/J** driver (`jdbc:mariadb://`) with bulk statement batching (`useBulkStmts=true`).
+    When `database.type: mariadb` is configured, CraftingBlueprints connects via the native **MariaDB Connector/J** driver (`jdbc:mariadb://`) with bulk statement batching (`useBulkStmts=true`).
     
-    * When `database-use-ssl: true` on MariaDB, the plugin defaults to `sslMode=trust` so encrypted connections work out-of-the-box with self-signed game-host certificates.
-    * To enforce strict CA and hostname certificate verification in production, override `sslMode` in `database-properties`:
+    * When `database.mysql.use-ssl: true` on MariaDB, the plugin defaults to `sslMode=trust` so encrypted connections work out-of-the-box with self-signed game-host certificates.
+    * To enforce strict CA and hostname certificate verification in production, override `sslMode` in `database.mysql.properties`:
       ```yaml
-      database-use-ssl: true
-      database-properties:
-        sslMode: "verify-full"
+      database:
+        mysql:
+          use-ssl: true
+          properties:
+            sslMode: "verify-full"
       ```
+    * Dangerous JDBC properties (such as `allowLoadLocalInfile`, `autoDeserialize`, or custom `socketFactory`) and URL injection characters in `host`/`name` are blocked automatically.
 
-!!! tip "Shared Database Table Prefix (`database-table-prefix`)"
-    If you share a single MySQL/MariaDB schema with other plugins, customize `database-table-prefix` (default: `"cb_"`, up to 32 alphanumeric/underscore characters). All application and migration tables automatically resolve under `<prefix>player_data`, `<prefix>items`, `<prefix>cluster_files`, `<prefix>schema_version`, etc. All nodes in a cluster **must** use the exact same prefix.
+!!! tip "Shared Database Table Prefix (`database.table-prefix`)"
+    If you share a single MySQL/MariaDB schema with other plugins, customize `database.table-prefix` (default: `"cb_"`, up to 32 alphanumeric/underscore characters). All application and migration tables automatically resolve under `<prefix>player_data`, `<prefix>items`, `<prefix>cluster_files`, `<prefix>schema_version`, etc. All nodes in a cluster **must** use the exact same prefix.
 
 ---
 
@@ -165,11 +171,11 @@ sequenceDiagram
 
 CraftingBlueprints integrates **HikariCP 5.1.0**, the industry standard for high-performance, low-latency JDBC connection pooling.
 
-### Recommended Production Connection Pool Settings (`database-pool`)
+### Recommended Production Connection Pool Settings (`database.pool`)
 
-Tune HikariCP directly in `config.yml` under `database-pool:`:
+Tune HikariCP directly in `config.yml` under `database.pool:`:
 
-| Parameter (`database-pool.*`) | Default / Recommended | Description |
+| Parameter (`database.pool.*`) | Default / Recommended | Description |
 | :--- | :---: | :--- |
 | `maximum-pool-size` | `10` (up to `15`–`20`) | Maximum number of active and idle connections in the pool. For nodes with 150+ concurrent players, increase to `15`–`20`. |
 | `minimum-idle` | `2` (up to `5`) | Minimum number of idle connections maintained. Prevents cold-start connection latency during sudden player join spikes. |
@@ -185,8 +191,8 @@ Both MySQL and MariaDB pools automatically configure:
 * **InnoDB & `utf8mb4`**: All tables explicitly use `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC` so foreign-key cascades and 4-byte UTF-8 characters (custom resource-pack glyphs and emojis) work reliably on any host.
 * **Batched Prepared Statements**: Enables `cachePrepStmts=true`, `useServerPrepStmts=true`, `tcpKeepAlive=true`, plus `rewriteBatchedStatements=true` on MySQL and `useBulkStmts=true` on MariaDB.
 * **Zero-Lock Fast-Path Startups**: When booting Worker nodes against an already up-to-date schema, CraftingBlueprints completes a read-only schema pre-check without acquiring `GET_LOCK`, eliminating boot-storm contention across large clusters.
-* **Fail-Closed Startup Guard & Live Runtime Schema Fence**: Before acquiring locks or issuing DDL, booting nodes run a read-only downgrade check so an older JAR never mutates a newer schema. During live rolling upgrades across a multi-server cluster, a three-state runtime fence (`READY` → `MIGRATION_IN_PROGRESS` → `SCHEMA_INCOMPATIBLE`) pauses database reads/writes on older running nodes while another node holds a migration lock, and permanently fences (and safely shuts down when `shutdown-server-on-schema-incompatible: true`) any outdated node if the schema version advances—including a final pre-flush check during `onDisable()` so rapid rolling restarts can never overwrite newer rows with legacy payloads.
-* **Custom Properties (`database-properties`)**: Pass any additional JDBC parameters (such as `allowPublicKeyRetrieval: true`, `connectTimeout: 10000`, or `sslMode: verify-full`) directly in `config.yml`.
+* **Fail-Closed Startup Guard & Live Runtime Schema Fence**: Before acquiring locks or issuing DDL, booting nodes run a read-only downgrade check so an older JAR never mutates a newer schema. During live rolling upgrades across a multi-server cluster, a three-state runtime fence (`READY` → `MIGRATION_IN_PROGRESS` → `SCHEMA_INCOMPATIBLE`) pauses database reads/writes on older running nodes while another node holds a migration lock, and permanently fences (and safely shuts down when `database.migrations.shutdown-on-schema-incompatible: true`) any outdated node if the schema version advances—including a final pre-flush check during `onDisable()` so rapid rolling restarts can never overwrite newer rows with legacy payloads.
+* **Custom Properties (`database.mysql.properties`)**: Pass any additional safe JDBC parameters (such as `allowPublicKeyRetrieval: true`, `connectTimeout: 10000`, or `sslMode: verify-full`) directly in `config.yml`.
 
 ---
 

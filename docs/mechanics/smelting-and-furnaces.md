@@ -124,7 +124,7 @@ flowchart TD
 
 1. **Hopper Placement Tagging**: When a player places a hopper, it is stamped with a `craftingblueprints:hopper_owner` PDC tag.
 2. **Ownership Inheritance**: When a hopper transfers items into a furnace, the furnace updates its ownership to match the hopper's owner.
-3. **Unowned Hoppers & WorldGuard Claim Inheritance**: If an unowned hopper (such as a naturally generated hopper or hopper minecart) attempts to insert materials, the furnace checks if it resides within a protected WorldGuard claim. If `integrations.worldguard.claim-station-automation` is enabled, the station inherits the blueprint knowledge of all registered claim owners.
+3. **Unowned Hoppers & Claim Inheritance**: If an unowned hopper (such as a naturally generated hopper or hopper minecart) attempts to insert materials, the furnace checks if it resides within a protected claim/region. If `integrations.claims.claim-station-automation` is enabled, the station inherits the unlimited blueprint knowledge of all registered claim owners.
 4. **Strict Limited-Use Automation Prohibition**: Blueprints with finite charges (`uses > 0`) can **never** be processed via hoppers or unattended automation. If an automated smelt requires a limited-use blueprint, the process is blocked and paused at 100% to protect the owner from unintended charge loss. The recipe must be refined manually by the player in the station GUI.
 5. **Team Sharing Access**: When party sharing is enabled, a furnace owner can also smelt recipes unlocked by their party teammates (see [Claim Stations & Team Sharing](../operations/integrations-claims-parties.md)).
 6. **Smelt Freeze Guarantee**: When a smelt is cancelled due to missing blueprints:

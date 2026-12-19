@@ -46,31 +46,33 @@ On **all three servers**, edit `plugins/CraftingBlueprints/config.yml` to point 
 # ============================================================
 #                 DATABASE STORAGE CONFIGURATION
 # ============================================================
-# Supported engines: sqlite, mysql, mariadb
-database-type: mysql            # Use "mariadb" for native MariaDB Connector/J
-database-name: "network_blueprints"
-database-table-prefix: "cb_"    # Must match across all nodes in the cluster
-database-host: "10.0.0.5"
-database-port: 3306
-database-user: "crafting_user"
-database-password: "SecureProductionPassword123!"
-database-use-ssl: false
-database-properties: {}
-
-# HikariCP connection pool tuning
-database-pool:
-  maximum-pool-size: 10
-  minimum-idle: 2
-  connection-timeout-ms: 30000
-  idle-timeout-ms: 600000
-  max-lifetime-ms: 1800000
-
-# Distributed migration lock wait timeout on cluster startup (seconds)
-database-migration-lock-timeout-seconds: 120
+database:
+  # Supported engines: sqlite, mysql, mariadb
+  type: mysql                  # Use "mariadb" for native MariaDB Connector/J
+  table-prefix: "cb_"          # Must match across all nodes in the cluster
+  mysql:
+    host: "10.0.0.5"
+    port: 3306
+    name: "network_blueprints"
+    user: "crafting_user"
+    password: "SecureProductionPassword123!"
+    use-ssl: false
+    properties: {}
+  # HikariCP connection pool tuning
+  pool:
+    maximum-pool-size: 10
+    minimum-idle: 2
+    connection-timeout-ms: 30000
+    idle-timeout-ms: 600000
+    max-lifetime-ms: 1800000
+  # Distributed migration lock wait timeout on cluster startup (seconds)
+  migrations:
+    lock-timeout-seconds: 120
+    shutdown-on-schema-incompatible: true
 ```
 
 !!! important
-    Ensure all three servers specify identical `database-name` and `database-table-prefix` values so they share the `cb_player_data`, `cb_items`, `cb_cluster_files`, and `cb_sync_signals` tables. If migrating an existing standalone SQLite server into your new cluster, run `cb db migrate-storage mysql --confirm` from the console before switching `database-type`.
+    Ensure all three servers specify identical `database.mysql.name` and `database.table-prefix` values so they share the `cb_player_data`, `cb_items`, `cb_cluster_files`, and `cb_sync_signals` tables. If migrating an existing standalone SQLite server into your new cluster, run `cb db migrate-storage mysql --confirm` from the console before switching `database.type`.
 
 ---
 
@@ -84,20 +86,16 @@ On the **Hub Server**, open `plugins/CraftingBlueprints/config.yml`:
 # ------------------------------------------------------------
 # MULTI-SERVER CLUSTER SETTINGS
 # ------------------------------------------------------------
-# Master Node: Compiles YAML into database and distributes assets
-is-master: true
-
-# Cluster File Distribution Bus
-cluster-file-sync:
-  # Enable asset synchronization across the network
-  enabled: true
-  
-  # Heartbeat ping rate in seconds to broadcast signals
-  heartbeat-interval: 5
+cluster:
+  # Master Node: Compiles YAML into database and distributes assets
+  is-master: true
+  # Cluster File Distribution Bus
+  file-sync:
+    enabled: true
 ```
 
 !!! caution "Strict Single-Master Invariant"
-    Never configure `is-master: true` on more than one server connected to the same database. Multiple active Masters can trigger split-brain conflicts, overwriting database files and causing hash divergence.
+    Never configure `cluster.is-master: true` on more than one server connected to the same database. Multiple active Masters can trigger split-brain conflicts, overwriting database files and causing hash divergence.
 
 ---
 
@@ -111,19 +109,17 @@ On **Survival** and **Skyblock**, open `plugins/CraftingBlueprints/config.yml`:
 # ------------------------------------------------------------
 # MULTI-SERVER CLUSTER SETTINGS
 # ------------------------------------------------------------
-# Worker Node: Read-only mirror pulling from shared MySQL
-is-master: false
-
-# Cluster File Distribution Bus
-cluster-file-sync:
-  enabled: true
-
-  # Download missing or updated assets synchronously on server boot
-  # before initializing items, ensuring zero missing map graphics.
-  sync-on-startup: true
-
-  # Check for updates and mirror deltas when receiving heartbeat signals
-  sync-on-heartbeat: true
+cluster:
+  # Worker Node: Read-only mirror pulling from shared MySQL
+  is-master: false
+  # Cluster File Distribution Bus
+  file-sync:
+    enabled: true
+    # Download missing or updated assets synchronously on server boot
+    # before initializing items, ensuring zero missing map graphics.
+    sync-on-startup: true
+    # Check for updates and mirror deltas when receiving heartbeat signals
+    sync-on-heartbeat: true
 ```
 
 ---

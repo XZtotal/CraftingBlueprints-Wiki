@@ -140,14 +140,16 @@ To prevent malicious or malformed database records from executing Arbitrary File
 * **Canonical Real-Path Check**:
   $$\text{targetPath.toRealPath().startsWith(dataFolder.toRealPath())} == \text{true}$$
 
+* **Tracked & Protected Allowlist Enforcement on Workers**: Workers strictly verify that every remote manifest entry belongs to a tracked directory (`blueprints/`, `images/`, `configs/`, `loot/`) and never matches a protected file (`config.yml`, `craftingblueprints.db`, etc.), rejecting tampered database rows before writing to disk.
+
 Any path failing these checks is immediately blocked with a security console alert, and the download is discarded.
 
-### 2. MySQL / MariaDB Packet Overflow Defense
+### 2. MySQL / MariaDB Packet Overflow & GZIP Bomb Defense
 MySQL and MariaDB servers enforce a `max_allowed_packet` size (commonly 16MB on shared hosts).
 
-* Files exceeding `cluster-file-sync.max-file-size-mb` (default: `10` MB, leaving safe headroom for SQL framing under 16MB limits) are rejected before upload.
+* Files exceeding `cluster.file-sync.max-file-size-mb` (default: `10` MB, leaving safe headroom for SQL framing under 16MB limits) are rejected before upload.
 * Worker downloads automatically split large deltas into bounded chunks (at most 50 files and 8 MB per query).
-* Text-based files (YAML, JSON, TXT) larger than 2 KB are transparently compressed using **GZIP**, reducing packet size by up to 85%.
+* Text-based files (YAML, JSON, TXT) larger than 2 KB are transparently compressed using **GZIP**, reducing packet size by up to 85%, with a strict **16 MiB** decompressed ceiling on Workers to block GZIP-bomb payloads.
 
 ### 3. SHA-256 Cryptographic Verification
 Before moving any downloaded file from `.tmp` to its permanent destination, Worker nodes compute:
@@ -158,7 +160,7 @@ If $\text{CalculatedHash} \neq \text{RemoteManifest.sha256}$, the download is re
 
 ## Configuration Reference (`config.yml`)
 
-The cluster distribution engine is configured under `cluster-file-sync`:
+The cluster distribution engine is configured under `cluster.file-sync`:
 
 ```yaml
 # ------------------------------------------------------------------------------
@@ -167,28 +169,30 @@ The cluster distribution engine is configured under `cluster-file-sync`:
 # Allows Worker nodes to automatically mirror local assets from the Master
 # (blueprints, images, templates, deployed presets, loot tables) via MySQL.
 # Tracked directories (blueprints/, images/, configs/, loot/) are fixed & canonical.
-cluster-file-sync:
-  # Master toggle for database file distribution across the cluster
-  enabled: true
+cluster:
+  is-master: false
+  file-sync:
+    # Master toggle for database file distribution across the cluster
+    enabled: true
 
-  # If true, Worker nodes download missing/updated files synchronously on server boot
-  # before initializing items, recipes, and graphics, guaranteeing zero missing textures.
-  sync-on-startup: true
+    # If true, Worker nodes download missing/updated files synchronously on server boot
+    # before initializing items, recipes, and graphics, guaranteeing zero missing textures.
+    sync-on-startup: true
 
-  # If true, Worker nodes check for updates when receiving heartbeat signals
-  sync-on-heartbeat: true
+    # If true, Worker nodes check for updates when receiving heartbeat signals
+    sync-on-heartbeat: true
 
-  # If true, Worker nodes automatically delete (prune) local files within tracked directories
-  # that were deleted on the Master node.
-  # Safe fail-safe: Never prunes files matching protected patterns or outside tracked roots.
-  prune-deleted: true
+    # If true, Worker nodes automatically delete (prune) local files within tracked directories
+    # that were deleted on the Master node.
+    # Safe fail-safe: Never prunes files matching protected patterns or outside tracked roots.
+    prune-deleted: true
 
-  # Maximum allowed single file size in megabytes (MB) (default: 10, safe under 16MB max_allowed_packet)
-  max-file-size-mb: 10
+    # Maximum allowed single file size in megabytes (MB) (default: 10, safe under 16MB max_allowed_packet)
+    max-file-size-mb: 10
 
-  # Transparently GZIP-compress text-based files (YAML, JSON, TXT) before database persistence.
-  # Images (PNG, JPG) are already compressed and will skip GZIP automatically.
-  gzip-text-files: true
+    # Transparently GZIP-compress text-based files (YAML, JSON, TXT) before database persistence.
+    # Images (PNG, JPG) are already compressed and will skip GZIP automatically.
+    gzip-text-files: true
 ```
 
 ---
