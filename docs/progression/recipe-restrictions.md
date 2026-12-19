@@ -26,7 +26,7 @@ flowchart TD
 
 1. **Unrestricted Recipes**: If an item does *not* match any pattern defined in `restrictions.restricted-items`, players can craft, smelt, brew, or stonecut it freely without needing a blueprint or permission node. Basic materials (sticks, torches, wooden planks, stone tools, furnaces) remain naturally accessible.
 2. **Restricted Recipes**: If an item matches any rule in `restrictions.restricted-items`, CraftingBlueprints intercepts the workstation and checks whether the player has learned the corresponding blueprint or belongs to an authorized permission group (`craftingblueprints.group.<id>`).
-3. **Universal Progression Mode (`ALL_RESTRICTED`)**: If your server design requires gating *every* recipe behind research or unlocks, set `restrictions.mode: ALL_RESTRICTED` and list any freely craftable exceptions (such as sticks or wooden planks) under `restrictions.exempt-items`.
+3. **Universal Progression Mode (`"*"` / `".*"` + `exempt-items`)**: If your server design requires gating *every* recipe behind research or unlocks, add `"*"` (or `".*"`) to `restrictions.restricted-items` and list any freely craftable exceptions (such as sticks or wooden planks) under `restrictions.exempt-items`.
 
 ---
 
@@ -40,14 +40,10 @@ The restriction rules are configured under the `restrictions:` section in `confi
 # ==============================================================================
 
 restrictions:
-  # Enforcement mode:
-  # - RESTRICTED_ONLY (default): Only patterns listed under 'restricted-items' require blueprints.
-  # - ALL_RESTRICTED: All recipes require blueprints EXCEPT patterns listed under 'exempt-items'.
-  mode: RESTRICTED_ONLY
-
-  # List of items, materials, potions, or enchantments that require blueprints (used in RESTRICTED_ONLY mode).
+  # List of items, materials, potions, or enchantments that require blueprints.
   # Supports exact names, glob wildcards (*), regular expressions (.*),
   # and workstation/category prefixes (craft:, smelt:, potion:, enchant:, anvil:, stonecut:, enchant_table:).
+  # To require blueprints for ALL recipes (universal progression mode), include "*" or ".*".
   restricted-items:
     # 1. Exact Material Matching
     - "beacon"
@@ -72,7 +68,7 @@ restrictions:
     - "enchant_table:silk_touch"
     - "enchant_table:.*@4+"           # Restricts any Level IV+ roll at Enchanting Tables
 
-  # Explicit exceptions always freely usable without a blueprint (overrides restricted-items and ALL_RESTRICTED).
+  # Explicit exceptions always freely usable without a blueprint (overrides restricted-items, including "*" / ".*").
   # Supports the exact same exact/wildcard/regex/category syntax as restricted-items.
   exempt-items:
     - "stick"
@@ -126,11 +122,12 @@ Enchantment restriction rules (`enchant:`, `enchantment:`, `anvil:`, `enchant_ta
 
 See [Enchanting Tables & Anvil Rules](../mechanics/enchanting-and-anvils.md) for tiered `enchant@level` blueprints and `CLAMP_LEVEL` policies.
 
-### 5. Universal Progression Mode (`ALL_RESTRICTED` + `exempt-items`)
+### 5. Universal Progression Mode (`"*"` / `".*"` + `exempt-items`)
 To mandate blueprints for all recipes on the server while keeping basic starter items unlocked:
 ```yaml
 restrictions:
-  mode: ALL_RESTRICTED
+  restricted-items:
+    - "*"
   exempt-items:
     - "stick"
     - "torch"
