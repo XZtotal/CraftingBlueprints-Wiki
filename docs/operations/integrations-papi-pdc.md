@@ -2,7 +2,7 @@
 
 In modern Minecraft networks, CraftingBlueprints is designed to interoperate seamlessly with the broader server ecosystem. Rather than locking features into an isolated silo, CraftingBlueprints provides three high-performance interoperability channels:
 
-1. **Channel 1 (Vault Economy)**: Buy and sell blueprints via server currency with command-based execution.
+1. **Channel 1 (Multi-Currency Economy, Composite Costs & Limits)**: Buy and sell blueprints using Vault, vanilla XP/levels, physical/custom items, PlayerPoints, CoinsEngine, or custom Java SPI currencies—with atomic composite costs and per-player quotas/cooldowns.
 2. **Channel 2 (PlaceholderAPI Expansion)**: Expose real-time player unlocks, remaining uses, expiration timers, and metadata to scoreboards, TAB lists, and custom menus.
 3. **Channel 3 (PersistentDataContainer / PDC)**: Read and verify immutable NBT tags stamped directly into physical blueprint items without executing console commands.
 
@@ -22,13 +22,51 @@ flowchart LR
 
 ---
 
-## Channel 1: Vault Economy Integration
+## Channel 1: Multi-Currency Economy, Composite Costs & Purchase Limits
 
-CraftingBlueprints connects to **Vault** (`net.milkbowl.vault.economy.Economy`) through an automatic soft-dependency. When any Vault-compatible economy engine (e.g. EssentialsX Economy, CoinsEngine, PlayerPoints, TheNewEconomy) is active, server operators can monetize blueprint progression.
+CraftingBlueprints provides a native **Multi-Currency Economy Engine** with optional soft-dependencies on **Vault**, **PlayerPoints**, and **CoinsEngine**, plus built-in vanilla currencies (`xp`, `xp_levels`, `item:<MATERIAL|custom_id>`) that work **even without Vault installed**.
 
-### 1. Configuring Blueprint Prices
+### 1. Built-In Currencies & Global Aliases (`config.yml`)
 
-Prices are declared at the root level of any blueprint or reusable template in YAML:
+| Currency Spec | Provider | Notes |
+| :--- | :--- | :--- |
+| `vault` *(default)* | Vault Economy | Uses any Vault-compatible economy plugin (EssentialsX, CMI, TNE, etc.). |
+| `xp` | Vanilla XP Points | Exact vanilla Minecraft XP level-curve math (zero drift). |
+| `xp_levels` *(alias: `levels`)* | Vanilla XP Levels | Whole Minecraft experience levels. |
+| `item:<MATERIAL\|custom_id>` | Inventory Item Currency | Matches vanilla materials (e.g. `item:EMERALD`, `item:NETHER_STAR`) or custom items (`item:ia:ruby`, `item:nexo:coin`). Automatically skips CraftingBlueprints scrolls. |
+| `playerpoints` | PlayerPoints *(softdepend)* | Deducts/deposits integer points via PlayerPoints. |
+| `coinsengine:<id>` | CoinsEngine *(softdepend)* | Uses any CoinsEngine currency ID (e.g. `coinsengine:gems`). |
+| `<custom_id>` | Custom `CurrencyProvider` SPI | Registered dynamically by third-party plugins via the [Developer API](developer-api.md). |
+
+You can set the global default currency and define reusable named aliases in `config.yml`:
+
+```yaml
+economy:
+  enabled: true
+  default-currency: "vault"
+  currencies:
+    gems:
+      provider: "coinsengine"
+      currency: "gems"
+      format: "<amount> Gems"
+    emeralds:
+      provider: "item"
+      item: "EMERALD"
+      format: "<amount>x Emerald"
+  buy:
+    enabled: true
+    require-explicit-enabled: false
+    allow-as-item: true
+    default-mode: "DIRECT_UNLOCK"
+  sell:
+    enabled: true
+    require-explicit-enabled: false
+    default-price-ratio: 0.0
+```
+
+### 2. Configuring Prices, Composite Costs & Limits
+
+Prices, currencies, composite `extra_costs`, and per-player limits are declared on any blueprint or reusable template in YAML:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -37,23 +75,45 @@ singles:
     blueprint: "minecraft:netherite_chestplate"
     name: "<gradient:#434343:#000000><bold>Netherite Plate Blueprint</bold></gradient>"
     permanent: true
-    price: 15000.0        # Vault purchase cost
-    sell_price: 3500.0    # Vault buyback value
+    price: 15000.0        # Primary buy cost
+    sell_price: 3500.0    # Sell payout value
     rarity: "mythic"      # Canonical rarity ID from rarities: registry
+    economy:
+      buy:
+        enabled: true
+        currency: "vault"
+        extra_costs:      # Charged atomically alongside primary price
+          - currency: "item:EMERALD"
+            amount: 5
+          - currency: "xp_levels"
+            amount: 10
+        max_purchases: 1
+        cooldown: "24h"
+        limit_period: "7d"
+        limit_group: "weekly_netherite"
+        limit_overrides:
+          - group: "vip"
+            max_purchases: 3
+            cooldown: "6h"
+      sell:
+        enabled: true
+        currency: "vault"
     extra:
       tier: "S+"
       tradeable: true
 ```
 
-- **`price`** (*Double*): Cost to purchase blueprint access or a physical voucher. If set to `0.0` or omitted, the blueprint cannot be purchased.
-- **`sell_price`** (*Double*): Currency awarded when a player sells the physical blueprint item held in hand. If set to `0.0` or omitted, the blueprint cannot be sold.
+- **Currency Precedence**: `economy.buy.currency` → `economy.currency` → `config.yml` `economy.default-currency` → `"vault"` (and identically for `economy.sell.currency`).
+- **Two-Phase Atomic Composite Withdrawal**: When a blueprint defines `economy.buy.extra_costs`, CraftingBlueprints verifies currency availability and aggregated balances across **every** cost before withdrawing anything. If any withdrawal or delivery step fails mid-transaction, all previously deducted currencies are automatically refunded in reverse order.
+- **Per-Player Quotas & Cooldowns**: Tracked directly inside the player's consolidated profile (zero extra SQL tables, zero bytes stored for unlimited blueprints). Supports lifetime caps (`limit_period: 0`), rolling windows (`limit_period: "24h"` / `"7d"`), shared quota buckets (`limit_group`), rank overrides (`limit_overrides`, where `max_purchases: 0` grants unlimited), bypass permission `craftingblueprints.buy.limits.bypass` (`default: false`), and `/cb economy reset-limits <player> [id|group:<id>|all]`.
+- **Mystery Duplicate Refunds**: `MysteryDuplicatePolicy.FALLBACK_SELL_PRICE` automatically pays out in the mystery scroll's effective sell currency.
 
 !!! tip
     Both `price` and `sell_price` support global scaling during preset deployment via `--price-scale <factor>` and `--sell-ratio <ratio>`. See [Admin Operations](admin-commands.md).
 
 ---
 
-### 2. Purchasing Blueprints (`/cb buy`)
+### 3. Purchasing Blueprints (`/cb buy`)
 
 Players purchase blueprints using the `/cb buy` command:
 
@@ -61,26 +121,26 @@ Players purchase blueprints using the `/cb buy` command:
 /cb buy <blueprint_id> [--item]
 ```
 
-- **Permission**: `craftingblueprints.buy` (granted by default).
-- **Direct Knowledge Unlock (Default)**: Omitting `--item` deducts `price` from the player's balance and unlocks the blueprint directly in their account profile. The player can immediately craft the recipe.
-- **Physical Item Delivery (`--item`)**: Supplying `--item` deducts `price` and deposits a physical, unredeemed blueprint item directly into the player's inventory. If the inventory is full, the transaction is rejected to prevent item loss.
+- **Permission**: `craftingblueprints.buy` (granted by default); `--item` additionally checks `craftingblueprints.buy.item` and effective `allow_as_item`.
+- **Direct Knowledge Unlock (Default)**: Unlocks the blueprint directly in the player's profile (unless `economy.buy.mode` or global `economy.buy.default-mode` is `PHYSICAL_ITEM`).
+- **Physical Item Delivery (`--item`)**: Delivers an unredeemed physical blueprint item (respecting `economy.buy.bind_owner` and `ownership:`). Overflow items drop safely at `player.location`.
 
 #### Purchase Execution Logic:
 
-1. Validates that `<blueprint_id>` exists in the blueprint registry.
-2. Reads `price`. If `price <= 0`, aborts: `<red>This blueprint is not available for purchase.</red>`.
-3. Verifies that the player's profile is fully loaded with no pending background tasks (if still loading on join, aborts cleanly without touching Vault economy or firing events).
-4. Checks if the player already owns the blueprint permanently. If so, aborts: `<red>You already own this blueprint permanently.</red>`.
-5. Validates that `economy.getBalance(player) >= price`. If insufficient, aborts with remaining balance feedback.
-6. Withdraws funds via `economy.withdrawPlayer(player, price)`.
-7. Fires `BlueprintBuyEvent` (see [Developer API](developer-api.md)).
-8. Unlocks knowledge or delivers physical item, plays sound `ENTITY_PLAYER_LEVELUP`, and sends confirmation.
+1. Validates that `<blueprint_id>` exists, is effectively buyable, and its primary currency is available.
+2. Enforces `allow_as_item`, `economy.buy.worlds`, and `available_from` / `available_until` UTC time windows.
+3. Verifies that the player's profile is fully loaded with no pending background tasks.
+4. Evaluates purchase-only prerequisites (`economy.buy.requires`) and root unlock prerequisites (`requires:`).
+5. Rejects repeat purchases if permanently owned (unless `allow_if_owned: true` on physical item purchases).
+6. Enforces per-player `max_purchases` and `cooldown` (honoring `limit_overrides` and `craftingblueprints.buy.limits.bypass`).
+7. Applies the best matching `economy.buy.discounts` modifier and fires cancellable `BlueprintBuyEvent` (see [Developer API](developer-api.md)).
+8. Validates balances across the primary price and all `extra_costs`, withdraws atomically with reverse-order rollback on failure, delivers the blueprint, records purchase history when limits/cooldowns are configured, plays unlock effects/sound, and confirms the purchase.
 
 ---
 
-### 3. Selling Blueprints (`/cb sell`)
+### 4. Selling Blueprints (`/cb sell`)
 
-Players can liquidate physical blueprint scrolls or vouchers for server currency:
+Players can liquidate physical blueprint scrolls or vouchers for their configured sell currency:
 
 ```bash
 /cb sell
@@ -88,16 +148,15 @@ Players can liquidate physical blueprint scrolls or vouchers for server currency
 
 - **Permission**: `craftingblueprints.sell` (granted by default).
 - **Execution Workflow**:
-    1. Inspects the `ItemStack` held in the player's main hand.
-    2. Verifies that the item is an authentic CraftingBlueprints item via its PersistentDataContainer tag.
-    3. Resolves the blueprint definition and retrieves `sell_price`. If `sell_price <= 0`, aborts: `<red>This item cannot be sold.</red>`.
-    4. Fires `BlueprintSellEvent`.
-    5. Removes 1 unit of the item from the main hand.
-    6. Deposits funds via `economy.depositPlayer(player, sell_price)` and sends transaction details.
+    1. Inspects the `ItemStack` held in the player's main hand and authenticates its PersistentDataContainer tag.
+    2. Enforces ownership protection according to the blueprint's effective `ownership:` setting (honoring `craftingblueprints.item.ownership.bypass`).
+    3. Evaluates effective sellability (`economy.sell.enabled`, `mystery_fallback_only`, `sell_price` or `default-price-ratio`), `economy.sell.worlds`, `economy.sell.requires`, and `economy.sell.bonuses`.
+    4. Verifies the blueprint's effective sell currency is available and fires cancellable `BlueprintSellEvent`.
+    5. Removes 1 unit of the item from the main hand, deposits the payout in the resolved sell currency (restoring the item if deposit fails), and confirms the transaction.
 
 ---
 
-### 4. The Command-Only Economy Architecture
+### 5. The Command-Only Economy Architecture
 
 A common administrator question is why CraftingBlueprints does not feature a built-in `/cb shop` GUI.
 
@@ -146,8 +205,15 @@ All dynamic arguments accept both colon (`:`) and underscore (`_`) separators. T
 | `%craftingblueprints_uses_left:<id>%`<br>`%craftingblueprints_uses_<id>%` | Integer | `3` (`0` if unlimited) | Remaining craft/smelt/brew usages for the blueprint. |
 | `%craftingblueprints_time_left:<id>%`<br>`%craftingblueprints_time_<id>%` | String | `2d 5h` (`permanent`) | Formatted remaining time until temporal expiration. |
 | `%craftingblueprints_is_permanent:<id>%` | Boolean | `true` / `false` | Whether the blueprint is permanently unlocked for the player. |
-| `%craftingblueprints_price:<id>%`<br>`%craftingblueprints_price_<id>%` | Double | `15000.0` | Configured Vault purchase cost for blueprint `<id>`. |
-| `%craftingblueprints_sell_price:<id>%`<br>`%craftingblueprints_sell_price_<id>%` | Double | `3500.0` | Configured Vault sell value for blueprint `<id>`. |
+| `%craftingblueprints_price:<id>%`<br>`%craftingblueprints_price_<id>%` | Double | `15000.0` | Configured primary purchase cost for blueprint `<id>`. |
+| `%craftingblueprints_sell_price:<id>%`<br>`%craftingblueprints_sell_price_<id>%` | Double | `3500.0` | Configured sell value for blueprint `<id>`. |
+| `%craftingblueprints_buyable:<id>%` | Boolean | `true` / `false` | Whether blueprint `<id>` is effectively buyable (honoring `economy.buy.enabled`, `price`, `extra_costs`, and opt-in mode). |
+| `%craftingblueprints_sellable:<id>%` | Boolean | `true` / `false` | Whether blueprint `<id>` is effectively sellable via `/cb sell`. |
+| `%craftingblueprints_can_buy:<id>%` | Boolean | `true` / `false` | Whether the viewing player currently satisfies all purchase guards (worlds, time window, currencies, limits, cooldown, and requirements). |
+| `%craftingblueprints_ownership:<id>%` | Boolean | `true` / `false` | Effective physical item ownership state for blueprint `<id>` (per-blueprint override or global default). |
+| `%craftingblueprints_purchases:<id>%` | Integer | `2` | Effective purchase count for the viewing player on `<id>` (or its `limit_group`) in the current window. |
+| `%craftingblueprints_purchases_left:<id>%` | String / Integer | `3` / `unlimited` | Remaining allowed purchases for the viewing player (`unlimited` when uncapped or bypassed). |
+| `%craftingblueprints_buy_cooldown:<id>%` | String | `14m 30s` / `0s` | Remaining purchase cooldown duration for the viewing player (`0s` when ready). |
 | `%craftingblueprints_rarity:<id>%`<br>`%craftingblueprints_rarity_<id>%` | String | `<gradient:#00F5FF:#FF4DFF>Mythic</gradient>` | Formatted rarity display string resolved from the centralized `rarities:` registry. |
 | `%craftingblueprints_rarity_id:<id>%`<br>`%craftingblueprints_rarity_id_<id>%` | String | `MYTHIC` | Canonical uppercase rarity identifier for blueprint `<id>`. |
 | `%craftingblueprints_extra:<id>:<key>%`<br>`%craftingblueprints_extra_<id>_<key>%` | Any | `S+`, `40`, `true` | Reads arbitrary attribute `<key>` from the blueprint's `extra:` YAML sandbox. |
@@ -352,6 +418,7 @@ singles:
     - `{max_level}` / `{max_level_roman}`: Numeric or Roman numeral enchantment level cap (`4` / `IV`, or `Unlimited`).
     - `{station}`: Configured workstation scope (`ANVIL`, `ENCHANT_TABLE`, `ANY`).
     - `{permanent}`: Localized permanence boolean (`true`/`false`).
+    - `{ownership}`: Localized effective ownership state (`Bound` / `Shareable`) honoring per-blueprint `ownership:`.
     - `{time}`: Formatted duration string (e.g. `2d 12h`).
     - `{uses}`: Configured or remaining craft uses (`5`).
     - `{price}`: Formatted Vault purchase price.

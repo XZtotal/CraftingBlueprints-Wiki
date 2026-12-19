@@ -129,6 +129,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | **`craftingblueprints.admin.generate`** | `op` | Automated YAML recipe scaffolder (`/cb generate`). | — |
 | **`craftingblueprints.admin.cluster`** | `op` | Multi-server cluster file sync (`/cb cluster`). | `admin.cluster.status`, `admin.cluster.files`, `admin.cluster.diff`, `admin.cluster.push`, `admin.cluster.pull` |
 | **`craftingblueprints.admin.db`** | `op` | Database schema, validation, backups & migrations (`/cb db`). | `admin.db.status`, `admin.db.history`, `admin.db.validate`, `admin.db.backup`, `admin.db.migrate-storage` |
+| **`craftingblueprints.admin.economy`** | `op` | Administrative per-player economy quota & cooldown tools (`/cb economy`). | `admin.economy.reset-limits` (`/cb economy reset-limits`) |
 | **`craftingblueprints.admin.loot`** | `op` | World loot management (`/cb loot`). | `admin.loot.reload`, `admin.loot.roll`, `admin.loot.test` |
 | **`craftingblueprints.admin.debug`** | `op` | Diagnostic debug command (`/cb debug`). | — |
 | **`craftingblueprints.item.*`** | `op` | In-game blueprint item CRUD (`/cb item ...`). | `item.create`, `item.edit`, `item.edit-name`, `item.edit-lore`, `item.delete`, `item.delete-undo`, `item.list`, `item.remove-owner`, `item.get`, `item.get-raw`, `item.duplicate` |
@@ -151,6 +152,7 @@ In certain administrative or creative workflows, staff members may need to bypas
 | **`craftingblueprints.enchant-table.bypass`** | Bypasses Enchanting Table restrictions only. |
 | **`craftingblueprints.brew.bypass`** | Bypasses Brewing Stands and potion alchemy restrictions. |
 | **`craftingblueprints.requirements.bypass`** | Bypasses declarative `requires:` unlock prerequisites *(explicitly evaluated; never auto-granted via OP alone)*. |
+| **`craftingblueprints.buy.limits.bypass`** | Bypasses per-player purchase caps (`max_purchases`) and buy `cooldown`s *(never auto-granted via OP alone)*. |
 | **`craftingblueprints.redeem.require-sneak.bypass`** | Bypasses the `redeem.require-sneak` shift-right-click confirmation requirement. |
 | **`craftingblueprints.item.ownership.bypass`** | Allows redeeming or selling physical blueprints owned by another player. |
 | **`craftingblueprints.item.auto-assign-owner.bypass`** | Prevents ownerless blueprints from auto-binding to the staff member when picked up or clicked. |

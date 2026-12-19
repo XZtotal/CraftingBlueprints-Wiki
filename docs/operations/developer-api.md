@@ -86,10 +86,10 @@ if (CraftingBlueprintsProvider.isAvailable()) {
 | `api.catalog()` | `BlueprintCatalogService` | Read-only access to blueprint definitions (`SINGLE`, `PACKAGE`, `MYSTERY`), reverse target lookups, rarities, permission groups, default targets, and read-only mystery rolls. |
 | `api.items()` | `BlueprintItemService` | Create physical blueprint `ItemStack`s (with optional owner and stack amount), manage ownership, inspect item metadata, redeem scrolls programmatically, and resolve custom item identifiers. |
 | `api.stations()` | `StationRestrictionService` | Evaluate item, recipe, and level-capped enchantment restrictions on a `CraftingStation`, query world/loot filters, station enablement toggles, tracked workstation owners, and claim automation. |
-| `api.providers()` | `ProviderRegistry` | Register/unregister custom external `ItemIdentifierProvider`, `TeamHookProvider`, `ClaimHookProvider`, and `RequirementConditionProvider` SPI extensions, plus team cache invalidation. |
+| `api.providers()` | `ProviderRegistry` | Register/unregister custom external `ItemIdentifierProvider`, `TeamHookProvider`, `ClaimHookProvider`, `RequirementConditionProvider`, and `CurrencyProvider` SPI extensions, plus team cache invalidation. |
 | `api.loot()` | `BlueprintLootService` | Inspect configured world loot pools and tables, and roll blueprint rewards programmatically with optional luck scaling and world filtering. |
 | `api.ui()` | `BlueprintUiService` | Open native CraftingBlueprints player progression menus, catalog browser, and blueprint inspection GUIs, plus detect or close active menu sessions. |
-| `api.economy()` | `BlueprintEconomyService` | Query effective buy/sell prices (honoring fallback sell ratios) and execute official Vault purchases and physical blueprint sales with ownership, prerequisite, and event checks. |
+| `api.economy()` | `BlueprintEconomyService` | Query effective buyability/sellability and prices (honoring declarative `economy:` policies and fallback sell ratios) and execute official multi-currency, composite-cost, limit-enforced purchases and physical blueprint sales with ownership, prerequisite, and event checks. |
 
 ---
 
@@ -145,16 +145,16 @@ Strictly separates **main-thread-safe O(1) cache reads** from **asynchronous `Co
 
 ### 2. Catalog, Items, Stations, Loot, UI & Economy
 
-- **`BlueprintCatalogService` (`api.catalog()`)**: `getDefinition(id)`, `getDefinitions()`, `getDefinitions(BlueprintDefinitionKind)`, `findDefinitionsByTarget(targetKey)` (reverse lookup across Singles, Packages, and Mysteries; off-thread calls automatically merge any evicted dynamic items from storage without ever blocking the main thread), `isTargetRegistered(targetKey)`, `getDefaultUnlockedTargets()`, `getRarities()`, `getRarity(idOrDisplay)`, `getGroups()`, `getGroup(groupId)`, `rollMystery(mysteryDefinitionId)` (read-only weighted roll without granting or firing events). `BlueprintDefinition` exposes typed metadata including `getRarityId()`, `getRarityDisplay()`, `getObtainHint()`, `getRequireSneakOverride()`, `getMaxEnchantmentLevel()`, `getItemVisuals()`, `getRequirements()`, and `hasUnlockEffects()`.
+- **`BlueprintCatalogService` (`api.catalog()`)**: `getDefinition(id)`, `getDefinitions()`, `getDefinitions(BlueprintDefinitionKind)`, `findDefinitionsByTarget(targetKey)` (reverse lookup across Singles, Packages, and Mysteries; off-thread calls automatically merge any evicted dynamic items from storage without ever blocking the main thread), `isTargetRegistered(targetKey)`, `getDefaultUnlockedTargets()`, `getRarities()`, `getRarity(idOrDisplay)`, `getGroups()`, `getGroup(groupId)`, `rollMystery(mysteryDefinitionId)` (read-only weighted roll without granting or firing events). `BlueprintDefinition` exposes typed metadata including `getRarityId()`, `getRarityDisplay()`, `getObtainHint()`, `getRequireSneakOverride()`, `getOwnershipOverride()`, `getMaxEnchantmentLevel()`, `getItemVisuals()`, `getRequirements()`, `getEconomyConfig()` (`BlueprintEconomyConfigInfo`), and `hasUnlockEffects()`.
 - **`BlueprintItemService` (`api.items()`)**: `createBlueprintItem(definitionId [, ownerUuid [, amount]])`, `getOwner(item)`, `setOwner(item, ownerUuid)`, `clearOwner(item)`, `redeemBlueprintItem(player, item)` → `CompletableFuture<BlueprintMutationResult>` (validates ownership, `requires:`, mystery rolls, and unlock effects, decrementing stack amount by 1 only on `APPLIED`), `isBlueprintItem(item)` (rejects forged `ITEM_RAW_LORE` unless `security.allow-legacy-lore-raw-items` is enabled), `inspectItem(item)` → `Optional<PhysicalBlueprintInfo>`, `resolveItemIdentifier(item)`, `resolveIdentifierCandidates(item, recipe)`.
 - **`StationRestrictionService` (`api.stations()`)**: `isWorldEnabled(World|String)`, `isLootWorldEnabled(World|String)`, `isStationEnabled(CraftingStation)`, `isBlueprintRequired(targetKey, BlueprintType|CraftingStation)`, `isEnchantmentBlueprintRequired(enchantmentKey, level, BlueprintType)`, `findBindingRequirement(resultItem, recipe, CraftingStation)`, `evaluate(resultItem, recipe, CraftingStation)` (all honoring `stations.<station>.enabled`), `getTrackedBlockOwner(block)`, `getEffectiveClaimOwners(location)`, `isClaimStationAutomationAllowed(location)`.
 - **`BlueprintLootService` (`api.loot()`)**: `isLootEnabled()`, `getPoolIds()`, `getPool(poolId)` → `Optional<LootPoolInfo>`, `rollPool(poolId [, luck], ignoreChance)` → `List<ItemStack>`, `getLootTableKeys()`, `rollTable(lootTableKey [, luck, worldName])` → `List<ItemStack>`.
 - **`BlueprintUiService` (`api.ui()`)**: `openPlayerMenu(viewer)`, `openPlayerMenu(viewer, targetUuid)` → `CompletableFuture<Boolean>`, `openBlueprintInfo(viewer, definitionId)`, `openCatalogMenu(viewer)`, `hasOpenMenu(player)`, `closeMenu(player)`.
-- **`BlueprintEconomyService` (`api.economy()`)**: `isEconomyEnabled()`, `isBuyEnabled()`, `isSellEnabled()`, `getEffectiveBuyPrice(definitionId)`, `getEffectiveSellPrice(definitionId)` (resolving explicit `sell_price` or `price * economy.sell.default-price-ratio`), `buyBlueprint(player, definitionId, asPhysicalItem)` → `BlueprintEconomyResult`, `sellBlueprintItem(player, item)` → `BlueprintEconomyResult`.
+- **`BlueprintEconomyService` (`api.economy()`)**: `isEconomyEnabled()`, `isBuyEnabled()`, `isSellEnabled()`, `isDefinitionBuyable(definitionId)`, `isDefinitionSellable(definitionId)`, `getEffectiveBuyPrice(definitionId)`, `getEffectiveSellPrice(definitionId)` (resolving explicit `sell_price` or `price * economy.sell.default-price-ratio` and `economy.sell` policies), `buyBlueprint(player, definitionId, asPhysicalItem)` → `BlueprintEconomyResult` (statuses include `LIMIT_REACHED`, `ON_COOLDOWN`, `REQUIREMENTS_NOT_MET`, `INSUFFICIENT_FUNDS`, `ALREADY_OWNED`, `NOT_FOR_SALE`, `ECONOMY_DISABLED`), `sellBlueprintItem(player, item)` → `BlueprintEconomyResult`.
 
 ### 3. Custom External SPI Providers (`ProviderRegistry`)
 
-Third-party plugins can plug into CraftingBlueprints' custom item matcher, team sharing engine, claim station automation engine, or unlock requirement evaluator. External providers survive `/cb reload` automatically, support owner-scoped unregistration (`unregister*(Plugin owner, String id)`), and are cleaned up on `PluginDisableEvent`:
+Third-party plugins can plug into CraftingBlueprints' custom item matcher, team sharing engine, claim station automation engine, unlock requirement evaluator, or multi-currency economy engine. External providers survive `/cb reload` automatically, support owner-scoped unregistration (`unregister*(Plugin owner, String id)`), and are cleaned up on `PluginDisableEvent`:
 
 ```java
 CraftingBlueprintsApi api = CraftingBlueprintsProvider.get();
@@ -172,6 +172,9 @@ api.providers().registerClaimHookProvider(myPlugin, customClaimProvider);
 
 // Register a custom RequirementConditionProvider (me.xztotal.plugins.craftingblueprints.api.requirement.RequirementConditionProvider)
 api.providers().registerRequirementProvider(myPlugin, customRpgSkillProvider);
+
+// Register a custom CurrencyProvider (me.xztotal.plugins.craftingblueprints.api.economy.CurrencyProvider)
+api.providers().registerCurrencyProvider(myPlugin, customTokenCurrencyProvider);
 ```
 
 #### `ItemIdentifierProvider` Contract
@@ -234,6 +237,24 @@ public interface RequirementConditionProvider {
 }
 ```
 *(Registered providers run alongside built-in `requires:` checks during physical scroll redemption, `/cb buy`, `BlueprintEconomyService.buyBlueprint`, `evaluateRequirements`, and `grantDefinedBlueprint(..., GrantOptions.checkRequirements(true))`.)*
+
+#### `CurrencyProvider` Contract
+```java
+package me.xztotal.plugins.craftingblueprints.api.economy;
+
+public interface CurrencyProvider {
+    String getId();
+    boolean isAvailable();
+    default boolean isAvailable(@Nullable String currencyArg) { return isAvailable(); }
+    default boolean supportsDecimals() { return true; }
+    double getBalance(@NotNull Player player, @Nullable String currencyArg);
+    default boolean has(@NotNull Player player, double amount, @Nullable String currencyArg) { ... }
+    boolean withdraw(@NotNull Player player, double amount, @Nullable String currencyArg);
+    boolean deposit(@NotNull Player player, double amount, @Nullable String currencyArg);
+    String format(double amount, @Nullable String currencyArg);
+}
+```
+*(Referenced directly in blueprint YAML as `economy.currency: "<id>"`, `"<id>:<arg>"`, inside `economy.buy.extra_costs`, or mapped to a friendly alias under `economy.currencies` in `config.yml`.)*
 
 ---
 
@@ -330,12 +351,12 @@ Fired when a temporal blueprint expires and is evicted from a player's profile (
 - Fields: `getPlayerUuid()`, `getBlueprintId()`, `getType()`.
 
 ### 6. `BlueprintBuyEvent` *(Cancellable)*
-Fired during `/cb buy <id>` before withdrawing Vault currency. Listeners may adjust the final charge via `setPrice(double)` or cancel the purchase.
-- Fields: `getPlayer()`, `getBlueprintId()`, `getPrice()` / `setPrice(double)`, `isPhysicalItem()`, `getItemKind()` (`@Nullable BlueprintDefinitionKind`).
+Fired during `/cb buy <id>` before withdrawing funds. Listeners may adjust the final primary charge via `setPrice(double)` or cancel the purchase.
+- Fields: `getPlayer()`, `getBlueprintId()`, `getPrice()` / `setPrice(double)`, `getCurrencyId()`, `isPhysicalItem()`, `getItemKind()` (`@Nullable BlueprintDefinitionKind`).
 
 ### 7. `BlueprintSellEvent` *(Cancellable)*
-Fired during `/cb sell` before consuming the held item and depositing Vault currency. Listeners may adjust the payout via `setSellPrice(double)` or cancel the sale.
-- Fields: `getPlayer()`, `getBlueprintId()`, `getSellPrice()` / `setSellPrice(double)`, `getItem()`, `getItemKind()` (`@Nullable BlueprintDefinitionKind`).
+Fired during `/cb sell` before consuming the held item and depositing the payout. Listeners may adjust the payout via `setSellPrice(double)` or cancel the sale.
+- Fields: `getPlayer()`, `getBlueprintId()`, `getSellPrice()` / `setSellPrice(double)`, `getCurrencyId()`, `getItem()`, `getItemKind()` (`@Nullable BlueprintDefinitionKind`).
 
 ### 8. `BlueprintSharedAccessEvent` *(Cancellable)*
 Fired when a player crafts using a teammate's or claim owner's shared blueprint.

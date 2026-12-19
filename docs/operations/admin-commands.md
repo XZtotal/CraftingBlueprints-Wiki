@@ -15,6 +15,7 @@ All administrative commands require elevated operator status or explicit permiss
 | **`/cb validate`** | `[--fix]` | `craftingblueprints.admin` | `op` | Executes dry-run linting across all YAML files in `blueprints/` and `configs/`. With `--fix`, safely auto-migrates legacy map visual keys & frame aliases with backups in `backups/blueprints/`. |
 | **`/cb status`** | None | `craftingblueprints.status` | `op` | Displays the node health dashboard, database schema & `config-version`, table prefix, ping latency, memory buffers, and cluster sync state. |
 | **`/cb db`** | `<status\|history\|validate\|backup\|migrate-storage>` | `craftingblueprints.admin.db` | `op` | Inspects database schema state/history, validates checksums & integrity, triggers manual SQLite `VACUUM INTO` backups, and migrates storage between SQLite and MySQL/MariaDB (`migrate-storage` is console-only). |
+| **`/cb economy`** | `reset-limits <player> [id\|group:<id>\|all]` | `craftingblueprints.admin.economy.reset-limits` | `op` | Resets per-player purchase limits and buy cooldowns for a specific blueprint, shared `limit_group`, or all entries. |
 | **`/cb generate`** | `<source> [flags]` | `craftingblueprints.admin.generate` | `op` | Scans server recipes or external plugins (ItemsAdder, Nexo, Oraxen) and auto-scaffolds valid YAML blueprints. |
 | **`/cb preset`** | `<subcommand> [flags]` | `craftingblueprints.admin.preset` | `op` | Deploys (`apply`), uninstalls (`remove`), lists, exports, or downloads 1-click progression presets. |
 | **`/cb item list`** | None | `craftingblueprints.item.list` | `false` | Opens the paginated administrative catalog displaying all registered blueprints and immutability badges. |
@@ -180,7 +181,24 @@ cb db migrate-storage <sqlite|mysql|mariadb> --confirm [--overwrite] [--no-clust
 
 ---
 
-### 6. In-Game Catalog & Immutability (`/cb item`)
+### 6. Per-Player Economy Quotas & Cooldown Reset (`/cb economy`)
+
+Governed by permission `craftingblueprints.admin.economy.reset-limits` (child of `craftingblueprints.admin.economy` / `craftingblueprints.admin`, default `op`), clears per-player purchase limits and cooldown timestamps stored in a player's consolidated profile:
+
+```bash
+# Reset all purchase limits and cooldowns for player Alex:
+/cb economy reset-limits Alex all
+
+# Reset limits for a specific blueprint (automatically resolves shared limit_group if configured):
+/cb economy reset-limits Alex arcane_anvil_blueprint
+
+# Reset a shared quota group directly:
+/cb economy reset-limits Alex group:daily_forge
+```
+
+---
+
+### 7. In-Game Catalog & Immutability (`/cb item`)
 
 The `/cb item` command suite provides administrative inspection and duplication tools.
 

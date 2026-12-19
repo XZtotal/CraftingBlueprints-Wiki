@@ -70,6 +70,53 @@ templates:
       tier: "LEGENDARY"
       tradeable: false
       required_guild_rank: "GRANDMASTER"
+
+  # ----------------------------------------------------------------------------
+  # Trade Policy & Ownership Mixins (economy: & ownership:)
+  # ----------------------------------------------------------------------------
+  market_loot_only:
+    ownership: false               # Freely shareable & tradeable (never binds owner)
+    economy:
+      buy: false                   # Keeps price for catalog/EV reference without allowing /cb buy
+      sell:
+        enabled: true
+        use_default_price_ratio: false
+
+  market_vip_shop:
+    ownership: true                # Always soulbound even if global ownership is disabled
+    economy:
+      buy:
+        enabled: true
+        allow_as_item: false       # Prevents VIPs from reselling --item scrolls
+        denial_message: "<gold>Requires <yellow>VIP+</yellow> rank to purchase.</gold>"
+        requires:
+          any_group: ["vip", "mvp"]
+        discounts:
+          - group: "mvp"
+            percent: 20
+      sell: false
+
+  market_daily_composite:
+    economy:
+      buy:
+        enabled: true
+        currency: "vault"
+        extra_costs:
+          - currency: "item:EMERALD"
+            amount: 5
+          - currency: "xp_levels"
+            amount: 10
+        max_purchases: 2
+        cooldown: "1h"
+        limit_period: "24h"
+        limit_group: "daily_forge"
+        limit_overrides:
+          - group: "vip"
+            max_purchases: 5
+            cooldown: "15m"
+      sell:
+        enabled: true
+        currency: "xp_levels"
 ```
 
 ---
@@ -175,9 +222,9 @@ flowchart TD
 
 | Data Type | Target Fields | Merging Behavior |
 | :--- | :--- | :--- |
-| **Maps / Dictionaries** | `item`, `extra` | **Recursive Deep-Merge**: Keys defined in later stages overwrite matching keys from earlier stages. Distinct keys are merged additively. |
-| **Lists** | `lore`, `blueprints`, `pool` | **Full Replacement**: A non-empty list declared in a later stage completely replaces any previous list. Lists do not concatenate. |
-| **Scalars** | `name`, `blueprint`, `permanent`, `uses`, `time`, `price`, `sell_price`, `station` | **Scalar Overwrite**: The latest defined scalar value wins. |
+| **Maps / Dictionaries** | `item`, `map`, `extra`, `requires`, `unlock_effects`, `economy` | **Recursive Deep-Merge**: Keys defined in later stages overwrite matching keys from earlier stages (including nested `economy.buy` and `economy.sell` blocks, after normalizing boolean/shorthand aliases). Distinct keys are merged additively. |
+| **Lists** | `lore`, `blueprints`, `pool`, `extra_costs`, `discounts`, `bonuses`, `limit_overrides` | **Full Replacement**: A non-empty list declared in a later stage completely replaces any previous list. Lists do not concatenate. |
+| **Scalars** | `name`, `blueprint`, `permanent`, `uses`, `time`, `price`, `sell_price`, `station`, `rarity`, `obtain_hint`, `require_sneak`, `ownership` | **Scalar Overwrite**: The latest defined scalar value wins. |
 | **Explicit Target** | `blueprint` | **Highest Priority**: An explicit `blueprint:` target declared on the item always overrides any template target. |
 
 ### Concrete Merge Example
@@ -239,7 +286,7 @@ If a template defines fields that do not apply to the target domain model, Craft
 | `permanent`, `uses`, `time` | Applied | Ignored (consumed on open) | Ignored (rolled on open) |
 | `blueprints` | Ignored | Applied | Ignored |
 | `pool` | Ignored | Ignored | Applied |
-| `item`, `price`, `sell_price`, `extra` | Applied | Applied | Applied |
+| `item`, `price`, `sell_price`, `economy`, `ownership`, `require_sneak`, `requires`, `unlock_effects`, `extra` | Applied | Applied | Applied |
 | `name`, `lore` | Applied | Applied | Applied |
 
 !!! tip "Shared Visual and Economic Tiers"

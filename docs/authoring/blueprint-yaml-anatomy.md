@@ -150,6 +150,7 @@ CraftingBlueprints automatically interpolates dynamic `{placeholder}` tokens ins
 | `{rarity}` | The formatted MiniMessage display string from the `rarities:` registry. | `<gold>Legendary</gold>` |
 | `{rarity_id}` | The canonical uppercase rarity identifier. | `LEGENDARY` |
 | `{permanent}` | Localized boolean indicating permanent unlock status. | `Permanent`, `Temporary` |
+| `{ownership}` | Localized effective ownership state (`Bound` / `Shareable`) honoring per-blueprint `ownership:`. | `Bound`, `Shareable` |
 
 ---
 
@@ -228,11 +229,14 @@ singles:
 
 ---
 
-## Safe Redemption, Unlock Effects & Rewards (`require_sneak`, `unlock_effects`)
+## Safe Redemption, Ownership Override, Unlock Effects & Rewards (`require_sneak`, `ownership`, `unlock_effects`)
 
 All three blueprint types (`singles:`, `packages:`, `mysteries:`) and reusable `templates:` support:
 
 * **`require_sneak: true | false`**: Prevents accidental consumption when holding a blueprint item—players must hold Sneak (`Shift`) while right-clicking to redeem. When omitted on a blueprint, falls back to global `redeem.require-sneak` in `config.yml`.
+* **`ownership: true | false`**: Overrides global `items.ownership.enabled` for individual blueprints or templates:
+  * **`ownership: false`**: Physical items of this blueprint **never** auto-bind an owner on pickup, drop, or inventory click, and are freely tradeable, redeemable, and sellable by any player—even when global ownership is enabled.
+  * **`ownership: true`**: Physical items acquire ownership and enforce non-owner redemption/sale protection (honoring `items.ownership.assign-on-*`, `items.ownership.block-*-by-non-owner`, and `craftingblueprints.item.ownership.bypass`), even if global `items.ownership.enabled` is `false`.
 * **`unlock_effects:`**: Plays native audio-visual feedback and optionally grants progression or economy rewards when a player unlocks the blueprint via right-click redemption or direct `/cb buy`:
   * **Audio & Particles**: `sound`, `sound_volume`, `sound_pitch`, `particle`, `particle_count` (clamped `1..100`, automatically mapped across Minecraft 1.18–1.21+ particle aliases).
   * **Messages & Announcements**: `title`, `subtitle`, `actionbar`, and server-wide `broadcast` (MiniMessage strings supporting `<player>`, `<blueprint_name>`, `<blueprint_id>`, `<xp>`, `<xp_levels>`, and `<money>`).
@@ -240,6 +244,73 @@ All three blueprint types (`singles:`, `packages:`, `mysteries:`) and reusable `
   * **Progression & Economy Rewards**: `xp` (raw XP points, `0..1,000,000`), `xp_levels` (whole XP levels, `0..1,000`), `money` (deposited via Vault when active), and `commands:` (ordered list of console commands supporting `<player>`, `%player%`, `<uuid>`, `<blueprint_id>`, and `<blueprint_name>`).
   * **No-Benefit Guard (`trigger_without_benefit`)**: Defaults to `true`. Set `trigger_without_benefit: false` to restrict effects and rewards strictly to redemptions that actually grant new progression benefit (preventing players from farming rewards on duplicate physical blueprints they already permanently own). Independently, `/cb buy` rejects purchasing a single or package when all included blueprints are already permanently owned.
   * Global defaults can be defined under `redeem.default-unlock-effects` in `config.yml`.
+
+---
+
+## Declarative Economy & Trade Policy (`economy:`)
+
+Beyond simple `price` and `sell_price` numbers, `singles:`, `packages:`, `mysteries:`, and reusable `templates:` can declare an `economy:` policy block controlling **explicit buyability/sellability**, **purchase-only or sale-only prerequisites**, **multi-currency pricing**, **composite multi-costs**, **per-player purchase limits & cooldowns**, **rank discounts/bonuses**, **world & time-window guards**, and **delivery overrides**:
+
+```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
+singles:
+  arcane_anvil_blueprint:
+    blueprint: ANVIL
+    permanent: false
+    uses: 3
+    price: 500.0
+    sell_price: 5.0
+    ownership: true
+    economy:
+      currency: "vault"               # Default currency for both buy and sell (optional)
+      buy:
+        enabled: true                 # Explicit toggle independent of price > 0 (allows free claims at price: 0)
+        currency: "vault"             # Primary buy currency override
+        extra_costs:                  # Additional composite costs charged atomically alongside primary price
+          - currency: "item:EMERALD"
+            amount: 5
+          - currency: "xp_levels"
+            amount: 10
+        max_purchases: 2              # Per-player cap (alias: max_purchases_per_player; 0 = unlimited)
+        cooldown: "1h"                # Minimum elapsed time between purchases by the same player
+        limit_period: "24h"           # Rolling reset window (0 = lifetime cap)
+        limit_group: "daily_forge"    # Shared quota & cooldown bucket across multiple blueprints
+        limit_overrides:              # Per-group or per-permission limit/cooldown overrides
+          - group: "vip"
+            max_purchases: 5          # Use 0 for unlimited override
+            cooldown: "15m"
+        mode: DIRECT_UNLOCK           # Overrides global economy.buy.default-mode (DIRECT_UNLOCK | PHYSICAL_ITEM)
+        allow_as_item: false          # Overrides global economy.buy.allow-as-item (blocks --item resale)
+        allow_if_owned: false         # Allow repeat physical --item purchases even if permanently owned
+        bind_owner: true              # Immediately stamps buyer UUID on physical item purchase
+        hidden: false                 # Hide from /cb buy tab-completion while remaining purchasable by ID
+        worlds: ["world", "market"]   # Case-insensitive world whitelist for purchasing
+        available_from: "2026-10-01"  # Optional ISO-8601 UTC start date/timestamp
+        available_until: "2026-10-31" # Optional ISO-8601 UTC end date/timestamp
+        denial_message: "<gold>Requires <yellow>VIP</yellow> rank to buy this schematic.</gold>"
+        requires:                     # Purchase-only prerequisites (do NOT block redeeming a gifted scroll!)
+          any_group: ["vip", "mvp"]
+        discounts:                    # Lowest resulting price wins
+          - group: "mvp"
+            percent: 20               # Or multiplier: 0.8
+      sell:
+        enabled: true                 # Explicit toggle independent of sell_price
+        currency: "xp_levels"         # Payout currency override (can differ from buy currency)
+        use_default_price_ratio: false
+        mystery_fallback_only: false  # If true, blocks manual /cb sell while keeping Mystery duplicate refunds active
+        worlds: ["market"]
+        denial_message: "<red>Only merchants may sell this blueprint.</red>"
+        requires:
+          permission: "server.merchant"
+        bonuses:                      # Highest resulting payout wins
+          - permission: "server.merchant"
+            percent: 25               # Or multiplier: 1.25
+```
+
+### Convenience Shorthands & Opt-In Mode
+* **Shorthands**: Root aliases `buyable: true|false`, `sellable: true|false`, `buy_requires: { ... }`, `sell_requires: { ... }`, and boolean forms `economy.buy: false` / `economy.sell: false` normalize directly into the canonical `economy:` structure and compose seamlessly across templates.
+* **Separate Purchase vs. Redemption Gating**: Placing rank/group gates under `economy.buy.requires` restricts **who can buy** the blueprint from `/cb buy`, while still allowing other players to redeem a physical scroll if gifted or found in world loot.
+* **Strict Opt-In Shop Mode**: Set `economy.buy.require-explicit-enabled: true` or `economy.sell.require-explicit-enabled: true` in `config.yml` so blueprints with reference `price` values are only buyable/sellable when `economy.buy.enabled: true` / `economy.sell.enabled: true` is explicitly declared.
 
 ### Custom Placeholders (`extra:`)
 

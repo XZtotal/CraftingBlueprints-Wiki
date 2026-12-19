@@ -14,8 +14,8 @@ All player subcommands are executed using the root `/cb` or `/craftingblueprints
 | **`/cb return`** | None | `craftingblueprints.return` | `false` | Re-opens the previous GUI menu from the LIFO navigation stack or restores an ESC-closed session. |
 | **`/cb cani`** | `[item]` | `craftingblueprints.cani` | `true` | Checks if you possess the blueprint knowledge to craft, smelt, stonecut, brew, or enchant a target item. |
 | **`/cb info`** | `[id]` | `craftingblueprints.info` | `true` | Opens the blueprint inspection menu (`SingleInfoMenu`) displaying target recipe preview and usage bounds. |
-| **`/cb buy`** | `<id> [--item]` | `craftingblueprints.buy` | `true` | Purchases blueprint access (or a physical voucher item with `--item`) via Vault economy. |
-| **`/cb sell`** | None | `craftingblueprints.sell` | `true` | Sells the physical blueprint item held in your main hand for Vault currency. |
+| **`/cb buy`** | `<id> [--item]` | `craftingblueprints.buy` | `true` | Purchases blueprint access (or a physical voucher item with `--item`) using the blueprint's configured currency and any composite `extra_costs`. |
+| **`/cb sell`** | None | `craftingblueprints.sell` | `true` | Sells the physical blueprint item held in your main hand for its configured sell currency. |
 | **`/cb owner`** | None | `craftingblueprints.owner` | `true` | Displays the original author, creator, or bound owner of the blueprint item held in hand. |
 | **`/cb share`** | `[on\|off\|toggle\|status]` | `craftingblueprints.share` | `true` | Toggles or queries blueprint sharing with party or team members. |
 
@@ -148,7 +148,7 @@ Inspects the comprehensive recipe preview, economy price, remaining durability, 
 #### Information Displayed:
 
 - **Interactive Recipe Grid**: Visualizes the exact 3x3 crafting grid, brewing stand slots, or furnace input required.
-- **Discovery Compass**: Automatically combines any custom `obtain_hint`, `/cb buy <id>` shop price (when purchasable), human-readable world loot table names where the blueprint drops, and any `requires:` unlock prerequisites.
+- **Discovery Compass**: Automatically combines any custom `obtain_hint`, `/cb buy <id>` shop price (formatted in the blueprint's effective currency plus any composite `extra_costs`, purchase limits, cooldowns, worlds, and availability windows), ownership status (`Bound` / `Shareable`), human-readable world loot table names where the blueprint drops, and both unlock (`requires:`) and purchase-only (`economy.buy.requires`) prerequisites.
 - **Enchantment Cap & Workstation Scope**: Displays a dedicated **Max Enchantment Level Cap** indicator (`ENCHANTED_BOOK`, e.g. `IV (4)` or `Unlimited`) on enchantment blueprints and a **Workstation Scope** indicator whenever a blueprint targets a specific station (`station != ANY`).
 - **Durability Bounds**: Shows permanent status, finite craft counts, or duration clock.
 - **Economy Valuation**: Shows purchase cost (`/cb buy`) and pawn shop redemption value (`/cb sell`).
@@ -157,7 +157,7 @@ Inspects the comprehensive recipe preview, economy price, remaining durability, 
 
 ### 5. Economy Purchase Flow (`/cb buy`)
 
-Allows players to purchase blueprint access or physical blueprint items directly using server currency through the **Vault** economy hook.
+Allows players to purchase blueprint access or physical blueprint items directly using the blueprint's configured currency (Vault, vanilla XP/levels, physical/custom items, PlayerPoints, CoinsEngine, or custom SPI currencies) plus any atomic composite `extra_costs`.
 
 ```bash
 # Purchase and immediately unlock blueprint knowledge:
@@ -170,15 +170,15 @@ Allows players to purchase blueprint access or physical blueprint items directly
 #### Purchase Modes:
 
 1. **Direct Unlock (Default)**:
-    - Verifies any configured `requires:` prerequisites (`all_permanent_blueprints`, `any_permanent_blueprint`, permissions, groups, XP level, unlocked count, Vault balance, and `papi_conditions`) before deducting funds.
+    - Evaluates world guards (`economy.buy.worlds`), time windows (`available_from` / `available_until`), purchase-only prerequisites (`economy.buy.requires`), root unlock prerequisites (`requires:`), per-player purchase limits (`max_purchases`, `limit_period`, `limit_group`, `limit_overrides`), and `cooldown` before deducting any currency.
     - Rejects repeat purchases if you already permanently own the blueprint (or every blueprint inside a package, including enchantment level subsumption), preventing wasted currency or reward farming.
-    - Deducts the configured `price:` from your Vault economy balance.
+    - Applies the best matching `economy.buy.discounts` rank/permission discount, validates balances across the primary currency and all `extra_costs`, and withdraws atomically (with automatic reverse-order rollback on failure).
     - Immediately binds the recipe knowledge to your account in the database and triggers configured `unlock_effects` (audio, particles, titles, broadcast, firework, XP/money/command rewards) or global `redeem.default-unlock-effects`.
     - You can start crafting at workstations instantly without carrying any physical voucher items.
 2. **Physical Item Voucher (`--item`)**:
-    - Deducts the configured `price:` from your balance.
-    - Generates a physical blueprint item into your inventory.
-    - Physical vouchers can be traded with other players, sold on auction houses, placed in display item frames, or stored in storage chests.
+    - Respects `craftingblueprints.buy.item`, per-blueprint `economy.buy.allow_as_item`, `allow_if_owned`, `bind_owner`, and `ownership: true | false`.
+    - Deducts the configured primary price and any `extra_costs` atomically and delivers a physical blueprint item into your inventory.
+    - Physical vouchers (when not bound by ownership) can be traded with other players, sold on auction houses, placed in display item frames, or stored in storage chests.
 
 !!! warning
     If your inventory is completely full when purchasing with `--item`, the engine safely drops the item at your feet via `world.dropItem(...)` to prevent silent item loss.
