@@ -1,51 +1,45 @@
 # CraftingBlueprints Documentation
 
-**CraftingBlueprints** is an enterprise-grade recipe restriction, progression gating, and physical schematic engine engineered for modern Paper and Purpur Minecraft servers (1.18.2 through 1.21.x and 26.x+). 
-
-It bridges game balance, economy sinks, and immersive RPG progression by giving server administrators complete declarative control over what players can craft, smelt, brew, and forge across every in-game workstation.
+**CraftingBlueprints** is a recipe restriction and blueprint progression plugin for Paper and Purpur Minecraft servers (1.18.2 through 1.21.x and 26.x+). It lets administrators gate crafting, smelting, brewing, stonecutting, enchanting, and smithing recipes behind physical blueprints or permission groups.
 
 ---
 
-## What is CraftingBlueprints?
+## Core Capabilities
 
-In vanilla Minecraft, players instantly unlock and craft recipes as soon as materials touch their inventory. This bypasses server economies, collapses RPG progression tiers, and trivializes endgame gear acquisition.
-
-CraftingBlueprints transforms crafting into an intentional, unlockable discipline:
-
-* **Selective Restriction**: Keep wood, stone, iron, and farming tools 100% free while gating elite gear (Netherite weapons, Beacons, Mending enchantments, Strength II potions) behind physical blueprints or permission groups.
-* **Physical & Virtual Blueprints**: Distribute blueprints as tradeable, physical in-game items (parchment scrolls, books, custom models) with finite craft uses or temporal durations, or grant them virtually via permission nodes.
-* **Workstation Interception**: Enforces restrictions across 7 distinct crafting workstations—including the Minecraft 1.21 redstone-powered Crafter block, Brewing Stands, Furnaces, and Anvils—with complete anti-exploit and hopper injection protection.
-* **Multi-Server Network Architecture**: Built from the ground up for high-traffic networks running Velocity or BungeeCord, offering instant MySQL synchronization and a database-backed zero-NFS cluster file distribution bus.
+* **Selective Restriction**: Keep early-game recipes (wood, stone, iron) free while gating late-game gear (Netherite, Beacons, Mending, Strength II potions) behind blueprints or permission groups.
+* **Physical & Virtual Blueprints**: Distribute blueprints as tradeable items (paper, books, custom models, or maps) with permanent, timed, or limited-use access, or grant them through permission groups.
+* **7 Intercepted Workstations**: Enforces rules across Crafting Tables, 1.21 Crafter blocks, Furnaces/Smokers/Blast Furnaces/Campfires, Stonecutters, Anvils, Enchanting Tables, and Brewing Stands—with hopper protection.
+* **Multi-Server Sync**: Supports Velocity/BungeeCord networks with shared MySQL/MariaDB synchronization and database-backed file mirroring.
 
 ---
 
-## Project Philosophy & Editions
+## Editions
 
-A guiding principle of CraftingBlueprints is that **the plugin is designed to be 100% free for everyone**. All core gameplay mechanics—including recipe restrictions, all 7 workstation interceptions, automated Crafter blocking, multi-server MySQL synchronization, cluster file distribution, multi-currency economy, all built-in in-game menus and the auto-generated Blueprint Shop, and full in-game map blueprint rendering with all built-in themes—**will always remain completely free and fully accessible in the base version**.
+All core gameplay mechanics—recipe restrictions, all 7 workstations, multi-server sync, multi-currency economy, all built-in in-game menus and the Blueprint Shop, and in-game map rendering with all built-in themes—are **100% free in the Base Edition**.
 
-The **Extended Edition** exists exclusively for server administrators and community members who want to **support the ongoing development of the project**. As a token of gratitude for supporters, Extended unlocks deep cosmetic and UI customization: **Map Drafting** (importing custom 128×128 PNG backgrounds, Guilloché security rosettes, custom stamp text, level badges, and Bayer 4×4 dithered typography gradients) and **Custom Menu Configuration** (overriding built-in menus in `menus/*.yml`, custom layouts, custom hubs in `menus/custom/`, custom shop categories in `shop_categories.yml`, resource-pack UI models, conditional states, and declarative actions).
+The **Extended Edition** is a supporter upgrade that unlocks cosmetic and UI customization: **custom map drafting** (custom 128×128 PNG backgrounds, custom corner frames, custom stamps and badges, level badges, and gradient titles) and **custom menu configuration** (overriding built-in menus in `menus/*.yml`, custom layouts, custom hubs in `menus/custom/`, custom `shop_categories.yml`, resource-pack UI models, conditional states, and click actions).
 
 ### Edition Comparison Matrix
 
-| Capability / Feature | Base Edition (Free for Everyone) | Extended Edition (Supporter) |
+| Capability / Feature | Base Edition (Free) | Extended Edition (Supporter) |
 | :--- | :---: | :---: |
-| **Complete Recipe Restriction Engine** (Selective & Universal `.*`) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **All 7 Workstation Interceptions** (Crafter, Anvil, Brewing, Smelting, etc.) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Physical Blueprint Items** (`PAPER`, `BOOK`, CustomModelData, PDC Tags) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Hierarchical Permission Groups & DAG Cycle Detection** | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **1-Click Modality Presets & Scaffolder** (`/cb preset`, `/cb generate`, including `survival_master`) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Static Web Catalog & Economy Analytics** (`/cb export web-export`) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Multi-Server MySQL Synchronization & Cluster File Bus** | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Custom Items SPI** (ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Multi-Currency Economy, Limits, Rarity Registry & PlaceholderAPI** | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Claim Stations & Team Sharing Hooks** (WorldGuard, GriefPrevention, Lands, Skyblock, Parties, BetterTeams) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **All Built-In In-Game Menus & Auto-Generated Shop** (`/cb menu`, `/cb shop`, Recipe Viewer, Info, Admin Catalog) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **In-Game Map Rendering & All 26 Built-In Themes** (`Material.FILLED_MAP` via `map: theme`) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Custom Menu Configuration (`menus/*.yml`)** (Custom layouts, overriding built-in menus, custom hubs, custom `shop_categories.yml`, resource-pack UI models, custom states & actions) | :x: *(Built-in default menus only)* | :white_check_mark: Supporter Feature |
-| **Granular Map Layer Customization (Canonical v2)** (Custom 128×128 PNGs, `raw_image`, Guilloché frames, custom PNG badges & stamps, level badges, free `texts:`, contours & gradients) | :x: *(Built-in preset themes only)* | :white_check_mark: Supporter Feature |
+| **Recipe Restriction Engine** (Selective & Universal `.*`) | :white_check_mark: Included | :white_check_mark: Included |
+| **All 7 Workstation Interceptions** (Crafter, Anvil, Brewing, Smelting, etc.) | :white_check_mark: Included | :white_check_mark: Included |
+| **Physical Blueprint Items** (`PAPER`, `BOOK`, CustomModelData, PDC Tags) | :white_check_mark: Included | :white_check_mark: Included |
+| **Hierarchical Permission Groups & OP Isolation** | :white_check_mark: Included | :white_check_mark: Included |
+| **1-Click Presets & Scaffolder** (`/cb preset`, `/cb generate`, including `survival_master`) | :white_check_mark: Included | :white_check_mark: Included |
+| **Static Web Catalog & Economy Audit** (`/cb export web-export`) | :white_check_mark: Included | :white_check_mark: Included |
+| **Multi-Server MySQL Sync & Cluster File Bus** | :white_check_mark: Included | :white_check_mark: Included |
+| **Custom Items Integration** (ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems) | :white_check_mark: Included | :white_check_mark: Included |
+| **Multi-Currency Economy, Purchase Limits, Rarities & PlaceholderAPI** | :white_check_mark: Included | :white_check_mark: Included |
+| **Claim Stations & Team Sharing** (WorldGuard, GriefPrevention, Lands, Skyblock, Parties, BetterTeams) | :white_check_mark: Included | :white_check_mark: Included |
+| **All Built-In In-Game Menus & Blueprint Shop** (`/cb menu`, `/cb shop`, Recipe Viewer, Info, Admin Catalog) | :white_check_mark: Included | :white_check_mark: Included |
+| **In-Game Map Rendering & All 26 Built-In Themes** (`FILLED_MAP` via `map: theme`) | :white_check_mark: Included | :white_check_mark: Included |
+| **Custom Menu Configuration (`menus/*.yml`)** (Custom layouts, menu overrides, custom hubs, custom `shop_categories.yml`, resource-pack UI models, states & actions) | :x: *(Built-in defaults only)* | :white_check_mark: Supporter Feature |
+| **Layer-by-Layer Map Customization (Canonical v2)** (Custom 128×128 PNGs, `raw_image`, custom frames/badges/stamps, level badges, free `texts:`, contours & gradients) | :x: *(Built-in themes only)* | :white_check_mark: Supporter Feature |
 
-!!! tip "Full Maps & All Built-In Menus Included in the Base Version"
-    You do **not** need the Extended Edition to enjoy in-game map blueprints or the full menu & shop suite! In the free base version, enable `images-on-maps: true` to use all 26 built-in themes (`map: steel`, `map: royal`, etc.), and use `/cb menu`, `/cb shop`, the visual 3×3 Recipe Viewer, and `/cb info` right out of the box. Extended unlocks deep YAML customization for both maps and menus.
+!!! tip "Maps & Built-In Menus Are Included in the Base Version"
+    You do **not** need Extended to use map blueprints or in-game menus. Enable `images-on-maps: true` in `config.yml` to use all 26 built-in themes (`map: steel`, `map: royal`, etc.), and use `/cb menu`, `/cb shop`, the 3×3 Recipe Viewer, and `/cb info` out of the box. Extended unlocks deep YAML customization for both maps and menus.
 
 ---
 
@@ -74,14 +68,12 @@ Players immediately understand their progression boundaries:
 * **Visual Overlays**: Displays red barrier overlays (`LOCKED_OVERLAY`) or custom lore hints in workstation output slots when an unlearned recipe is placed on the grid.
 * **Recipe Book Synchronization**: Automatically removes restricted recipes from the vanilla Minecraft Recipe Book until unlocked, preventing player confusion.
 
-### 5. 1-Click Modality Presets (`/cb preset`) & Static Web Catalog (`/cb export web-export`)
-Eliminate the "blank-page problem." Deploy fully balanced, pre-configured progression suites—including the flagship **Survival Master** (`450+` blueprints with modular loot tables), **Hardcore SMP**, **RPG Tiers**, **Skyblock Co-op**, or **OP Prison**—in seconds with built-in economy scaling and zero modification to your global `config.yml`. When ready to share or audit your catalog, generate a self-contained offline/static **Web Catalog & Analytics** site via `/cb export web-export`.
+### 5. 1-Click Presets (`/cb preset`) & Static Web Catalog (`/cb export web-export`)
+Deploy pre-configured progression packs—including **Survival Master** (`450+` blueprints with modular loot tables), **Hardcore SMP**, **RPG Tiers**, **Skyblock Co-op**, or **OP Prison**—in one command without modifying `config.yml`. Generate an offline or static web catalog and economy audit at any time with `/cb export web-export`.
 
 ---
 
-## Documentation Roadmap Navigator
-
-Explore the comprehensive customer manual structured across the 7 Core Pillars:
+## Documentation Roadmap
 
 <div class="grid cards" markdown>
 
@@ -89,25 +81,25 @@ Explore the comprehensive customer manual structured across the 7 Core Pillars:
 
     ---
 
-    System prerequisites (Java 17+, Paper 1.18.2–1.21.x/26.x), 3-step installation, 1-Click presets (`/cb preset`), and authoring your first blueprint in 3 minutes.
+    Requirements (Java 17+, Paper 1.18.2–1.21.x/26.x), installation, 1-Click presets (`/cb preset`), and your first blueprint.
 
 -   :material-shield-lock:{ .lg .middle } __[2. Progression Gating & Rules](progression/recipe-restrictions.md)__
 
     ---
 
-    Pattern-based recipe restrictions, category prefixes (`craft:`, `smelt:`, `potion:`), hierarchical permission groups with DAG cycle checks, OP isolation rules, and modular `configs/`.
+    Recipe restriction patterns, station prefixes (`craft:`, `smelt:`, `potion:`), hierarchical permission groups, OP isolation, and modular `configs/`.
 
--   :material-book-open-page-variant:{ .lg .middle } __3. Blueprint Authoring (Core)__
+-   :material-book-open-page-variant:{ .lg .middle } __[3. Blueprint Authoring (Core)](authoring/blueprint-yaml-anatomy.md)__
 
     ---
 
-    Declarative YAML syntax (`singles:`, `packages:`, `mysteries:`), `default:` cascading, timed durations, craft use limits, reusable templates, and IDE schema validation (`blueprint.schema.json`).
+    YAML syntax (`singles:`, `packages:`, `mysteries:`), `default:` cascading, durations, use limits, templates, built-in map themes, and IDE schema validation.
 
 -   :material-palette:{ .lg .middle } __[4. Extended Edition (Map Drafting & Custom Menus)](extended/drafting-overview.md)__
 
     ---
 
-    *Extended Edition exclusive*: bespoke 128×128 map drafting (custom PNGs, Guilloché rosettes, stamps, gradients) and full declarative [Custom Menu Configuration](extended/custom-menus-overview.md) (`menus/*.yml`, custom hubs, resource-pack UI models, and custom shop categories).
+    *Extended Edition*: custom 128×128 map layers (custom PNGs, frames, stamps, gradients) and [Custom Menu Configuration](extended/custom-menus-overview.md) (`menus/*.yml`, custom hubs, resource-pack UI models, and custom shop categories).
 
 -   :material-hammer-wrench:{ .lg .middle } __[5. Workstations & Player Experience](mechanics/workstations-matrix.md)__
 

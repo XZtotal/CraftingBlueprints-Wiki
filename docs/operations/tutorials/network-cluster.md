@@ -1,10 +1,6 @@
 # Tutorial: Multi-Server Cluster Deployment (Velocity / BungeeCord)
 
-In modern Minecraft networks powered by Velocity or BungeeCord proxies, players switch seamlessly between servers (e.g. Hub, Survival, Skyblock, and Minigames). 
-
-Running independent, isolated blueprint files on each sub-server creates severe operational overhead: administrators must manually duplicate YAML files across nodes, players lose learned blueprints when jumping servers, and custom map textures desynchronize.
-
-This tutorial guides you through configuring a **zero-NFS, high-performance Master-Worker network cluster** using shared MySQL and the **Cluster File Distribution Bus** (`cb_cluster_files`).
+This tutorial walks through setting up a **Master-Worker network cluster** across Velocity or BungeeCord servers using shared MySQL/MariaDB and the **Cluster File Distribution Bus** (`cb_cluster_files`), so player unlocks, YAML blueprints, modular configs, menus, and map images stay synchronized across all sub-servers without NFS or manual file copying.
 
 ```mermaid
 flowchart TD

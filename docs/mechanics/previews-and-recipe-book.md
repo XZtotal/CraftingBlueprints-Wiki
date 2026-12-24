@@ -90,21 +90,15 @@ flowchart TD
     Diff --> Packet
 ```
 
-### Incremental Diffs (Zero Per-Tick Lag)
+### Incremental Diffs (Minimal Packet Traffic)
 
-Unlike naive synchronization plugins that re-index hundreds of recipes every second, `RecipeBookSyncService` operates strictly on **minimal diffs**:
+Recipe book synchronization sends only changed recipes rather than re-sending the entire catalog:
 
-* **On Server Startup (Station-Aware Index)**: The engine builds an $O(1)$ bidirectional index of server crafting recipes—and, when `ux.vanilla-recipe-book.sync-smelting-recipes: true` and `stations.smelting.enabled: true`, also indexes **Furnace**, **Blast Furnace**, and **Smoker** recipes independently so station-prefixed unlocks (e.g., `furnace:iron_ingot` vs. `blast_furnace:iron_ingot`) synchronize cleanly without cross-station leakage.
-* **On Player Login**: As soon as the player's profile finishes loading, the engine compares their unlocked blueprints against their active recipe book and dispatches a single batched synchronization packet.
-* **On Blueprint Lifecycle Events**:
-    * Unlocking a blueprint (`BlueprintUnlockEvent`) immediately calls `player.discoverRecipes(...)` for the matching crafting or smelting recipe keys.
-    * Expiring a blueprint (`BlueprintExpireEvent`) calls `player.undiscoverRecipes(...)` if no other group or permission still grants access.
-* **On Permission Group Changes**: The background `CyclicTask` monitors rank promotions (e.g. LuckPerms group changes). If groups change, it computes:
-  $$\text{gained} = \text{newGroupBlueprints} - \text{oldGroupBlueprints}$$
-  $$\text{lost} = \text{oldGroupBlueprints} - \text{newGroupBlueprints}$$
-  And synchronizes only the differential delta.
-
-* **Discovery Guard (`PlayerRecipeDiscoverEvent`)**: If `hide-locked-recipes: true` is configured, vanilla natural recipe discoveries (e.g. picking up iron for the first time) are cancelled for recipes that require locked blueprints.
+* **On Server Startup (Station-Aware Index)**: Indexes server crafting recipes—and, when `ux.vanilla-recipe-book.sync-smelting-recipes: true` and `stations.smelting.enabled: true`, indexes **Furnace**, **Blast Furnace**, and **Smoker** recipes independently so station-prefixed unlocks (e.g. `furnace:iron_ingot` vs. `blast_furnace:iron_ingot`) sync without cross-station leakage.
+* **On Player Login**: Compares the player's unlocked blueprints against their recipe book and sends a single batched update.
+* **On Blueprint Unlock or Expiration**: Immediately adds newly unlocked recipes or removes expired ones if no other group/permission still grants access.
+* **On Permission Group Changes**: Detects rank promotions or demotions automatically and sends only the recipes gained or lost.
+* **Discovery Guard**: When `hide-locked-recipes: true` is set, vanilla natural recipe discoveries (such as picking up iron for the first time) are blocked for restricted recipes until unlocked.
 
 ---
 

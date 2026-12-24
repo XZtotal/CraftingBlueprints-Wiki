@@ -84,28 +84,17 @@ singles:
 
 ---
 
-## Shift-Click Multi-Slicing Mathematics
+## Shift-Click Multi-Slicing Limits
 
-Like the 3×3 crafting table, stonecutters allow players to shift-click the output slot to slice an entire stack of blocks at once.
-
-To prevent blueprint durability exploits, the `StonecutterRulePipeline` evaluates the three capacity bounds:
-
-1. **Input Ingredient Bound ($N_{\text{input}}$)**: The number of blocks present in input slot 0.
-2. **Bottom Inventory Space Bound ($N_{\text{fits}}$)**: How many sliced blocks can fit in the player's empty or matching inventory slots.
-3. **Blueprint Uses Bound ($N_{\text{uses}}$)**: The player's remaining craft uses $U$.
-
-$$\text{Blocks Sliced} = \min(N_{\text{input}}, N_{\text{fits}}, N_{\text{uses}})$$
+When a player shift-clicks the Stonecutter result slot, the number of blocks sliced is capped at the smallest of three limits: **blocks in the input slot**, **free inventory space**, and **remaining blueprint uses** (`min(input_blocks, inventory_space, remaining_uses)`).
 
 ### Bounded Slicing Example
 
-* A player places **64 Stone Blocks** into the Stonecutter and selects **Stone Slabs** (which yields 2 slabs per stone block).
-* The player has a finite blueprint with **3 uses remaining**.
-* When shift-clicking the result slot:
-    * The engine calculates $N_{\text{uses}} = 3$.
-    * Exactly **3 stone blocks** are consumed from slot 0.
-    * Exactly **6 stone slabs** are delivered into the player's inventory.
-    * Exactly **3 uses** are deducted from the blueprint.
-    * The remaining **61 stone blocks** remain safely in slot 0.
+* A player places **64 Stone Blocks** into the Stonecutter and selects **Stone Slabs** (2 slabs per block).
+* The player has **3 uses remaining** on the blueprint.
+* On shift-click:
+    * Exactly **3 stone blocks** are consumed, **6 stone slabs** are delivered, and **3 uses** are deducted.
+    * The remaining **61 stone blocks** stay safely in the input slot.
 
 ---
 

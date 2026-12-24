@@ -18,55 +18,27 @@ When a player places ingredients into a 3×3 Crafting Table or a 2×2 inventory 
 
 ---
 
-## Shift-Crafting Capacity Mathematics
+## Shift-Crafting Capacity Limits
 
-In vanilla Minecraft, shift-clicking the crafting result slot processes as many craft iterations as possible until either the grid ingredients are exhausted or the player's inventory is full.
-
-On servers with finite-use blueprints (e.g. an RPG scroll granting 3 crafts of a `diamond_sword`), naive shift-crafting presents a severe balance hazard: a player could shift-click a full grid of 64 diamonds and 64 sticks to produce 64 swords while consuming only 1 blueprint use, or craft 64 items when they only had permission to craft 3.
-
-To solve this, CraftingBlueprints implements an exact mathematical capacity model (`ShiftCraftCalculator`) that evaluates **three independent bounds** before executing a shift-craft transaction:
+When a player shift-clicks the crafting result slot, CraftingBlueprints limits the number of crafted items to the **smallest of three bounds** so finite-use blueprints cannot be bypassed and extra items are never lost:
 
 ```mermaid
 flowchart TD
     Init["<b>Player Shift-Clicks Crafting Result</b>"]
-    Bounds["<b>1. Capacity Bounds Evaluation</b><br/>• <code>N_matrix</code> = minimum stacks in 3×3 grid<br/>• <code>N_fits</code> = available inventory space<br/>• <code>N_uses</code> = finite blueprint uses remaining"]
-    Calc["<b>2. Yield Calculation</b><br/><code>N_craft = min(N_matrix, N_fits, N_uses)</code>"]
-    Exec["<b>3. Atomic Transaction</b><br/>Deducts <code>N_craft</code> uses &amp; delivers items"]
+    Bounds["<b>1. Evaluate Bounds</b><br/>• Grid ingredients available<br/>• Free inventory space<br/>• Remaining blueprint uses"]
+    Calc["<b>2. Craft Count</b><br/><code>min(grid, inventory_space, remaining_uses)</code>"]
+    Exec["<b>3. Atomic Craft</b><br/>Deducts exact uses &amp; leaves surplus ingredients in grid"]
 
     Init --> Bounds
     Bounds --> Calc
     Calc --> Exec
 ```
 
-### 1. Grid Matrix Bound ($N_{\text{matrix}}$)
+1. **Grid Ingredients**: The smallest stack size among non-empty slots in the crafting grid (e.g., 10 iron ingots + 4 sticks allows at most 4 crafts).
+2. **Inventory Space**: The maximum number of output batches that fit in empty or matching slots of the player's inventory (respecting each item's stack size, such as 64 for arrows or 1 for swords).
+3. **Remaining Uses**: Unlimited for permanent/timed blueprints, or the exact remaining charge count for finite-use blueprints.
 
-The maximum number of crafts supported by the physical ingredient stacks present in the crafting grid matrix $M$:
-
-$$N_{\text{matrix}} = \min \{ \text{item.amount} \mid \text{item} \in M, \text{item.type} \neq \text{AIR} \}$$
-
-*Example*: If a recipe requires 1 iron ingot and 1 stick, and the grid contains 10 iron ingots and 4 sticks, $N_{\text{matrix}} = \min(10, 4) = 4$.
-
-### 2. Bottom Inventory Space Bound ($N_{\text{fits}}$)
-
-The maximum number of recipe output batches that can physically fit into the player's main inventory (slots 0 through 35), accounting for empty slots and partial stacks of similar items:
-
-$$\text{Capacity} = \sum_{s \in \text{Slots}} \begin{cases} R.\text{maxStackSize} & \text{if } s = \text{AIR} \\ \max(0, R.\text{maxStackSize} - s.\text{amount}) & \text{if } s \text{ isSimilar } R \\ 0 & \text{otherwise} \end{cases}$$
-
-$$N_{\text{fits}} = \left\lfloor \frac{\text{Capacity}}{R.\text{amount}} \right\rfloor$$
-
-Where $R$ is the recipe output item stack, $R.\text{amount}$ is the quantity produced per craft cycle, and $R.\text{maxStackSize}$ is its maximum stack size (e.g. 64 for arrows, 16 for ender pearls, 1 for swords).
-
-### 3. Blueprint Usage Bound ($N_{\text{uses}}$)
-
-The player's remaining finite blueprint uses $U$:
-
-$$N_{\text{uses}} = \begin{cases} \infty & \text{if } U = -1 \text{ (Permanent / Unlimited)} \\ U & \text{if } U \ge 0 \end{cases}$$
-
-### Final Iteration Resolution ($N_{\text{craft}}$)
-
-The engine resolves the exact number of allowed crafts by taking the minimum across all bounds:
-
-$$N_{\text{craft}} = \min(N_{\text{matrix}}, N_{\text{fits}}, N_{\text{uses}})$$
+Final craft count = `min(grid_ingredients, inventory_space, remaining_uses)`.
 
 ---
 
@@ -77,8 +49,8 @@ The capacity model guarantees two non-negotiable player experience invariants:
 1. **No Blueprint Use Bypasses**:  
    If a player has 2 uses remaining on their `netherite_ingot` blueprint and shift-clicks a grid with 16 ancient debris and 16 gold ingots, the engine crafts **exactly 2 netherite ingots**, deducts 2 uses, and decrements 2 items from each grid slot. The remaining 14 ingredients remain safely untouched in the crafting grid.
 
-2. **Zero Inventory Overflow or Voiding**:  
-   If a player's inventory can only accommodate 12 arrows before reaching full capacity, shift-clicking a recipe that produces 4 arrows per craft will execute exactly $N_{\text{fits}} = \lfloor 12 / 4 \rfloor = 3$ crafts (12 arrows total). Surplus ingredients remain in the grid, preventing items from spilling onto the floor or being voided.
+2. **No Inventory Overflow or Item Loss**:  
+   If a player's inventory can only hold 12 more arrows, shift-clicking a recipe that produces 4 arrows per craft executes exactly 3 crafts (12 arrows total) and leaves surplus ingredients in the grid.
 
 !!! warning "Exploit Prevention in High-Speed Networks"
     In vanilla Bukkit, modified or fast-clicking clients can attempt to fire multiple shift-clicks within a single server tick. CraftingBlueprints locks the player transaction synchronously, guaranteeing that uses are decremented before the inventory state is updated.
@@ -103,25 +75,18 @@ flowchart LR
 
 ### Slot Evaluation (Minecraft 1.20+)
 
-In modern Minecraft (1.20+), the Smithing Table utilizes three input slots:
+On Minecraft 1.20+, the Smithing Table uses three input slots:
 
 * **Slot 0**: Smithing Template (`netherite_upgrade_smithing_template`, armor trims)
 * **Slot 1**: Base Item (e.g. `diamond_chestplate`, `diamond_pickaxe`)
 * **Slot 2**: Addition Material (e.g. `netherite_ingot`, amethyst shard)
 
-*(On legacy Minecraft 1.18.2–1.19.4 servers, the 2-slot base + addition layout is evaluated automatically).*
+*(On Minecraft 1.18.2–1.19.4, the 2-slot base + addition layout is evaluated automatically.)*
 
-### Shift-Smithing Capacity Model
+### Shift-Smithing Behavior
 
-Smithing tables support shift-click operations:
-
-1. **Input Slot Bound**:
-   $$N_{\text{smith\_inputs}} = \min \{ \text{stack.amount} \mid \text{stack} \in \text{InputSlots}, \text{stack.type} \neq \text{AIR} \}$$
-
-2. **Net Smith Iterations**:
-    * **Regular Click**: $N_{\text{smith}} = 1$.
-    * **Shift-Click**: $N_{\text{smith}} = \max(1, \min(N_{\text{smith\_inputs}}, N_{\text{fits}}, N_{\text{uses}}))$.
-3. **Transaction Deduction**: Deducts $N_{\text{smith}}$ uses from the corresponding smithing blueprint. If remaining uses are insufficient, the transaction is cancelled and ingredients remain intact.
+* **Regular Click**: Crafts 1 item and deducts 1 use.
+* **Shift-Click**: Crafts `min(smallest_input_stack, inventory_space, remaining_uses)` items and deducts that exact number of uses. If remaining uses are insufficient, the smithing operation is cancelled and inputs remain untouched.
 
 ---
 
@@ -188,7 +153,7 @@ Administrators and players can verify whether an item can be crafted:
 | Scenario | Behavior / Message | Cause | Resolution |
 | :--- | :--- | :--- | :--- |
 | **Partial Shift-Craft** | Only 2 items crafted instead of full stack. | Player only had 2 blueprint uses remaining. | Expected behavior. Protects against blueprint use bypasses. |
-| **Inventory Full** | Result slot clicks fail with no items crafted. | Player inventory has 0 available space ($N_{\text{fits}} = 0$). | Clear inventory slots to allow output items to fit. |
+| **Inventory Full** | Result slot clicks fail with no items crafted. | Player inventory has no free space for the result stack. | Clear inventory slots to allow output items to fit. |
 | **0 Uses Remaining** | `warning.blueprint.not_enough_uses` | Blueprint craft uses have been completely depleted. | Player must acquire a new blueprint scroll or purchase uses via `/cb buy`. |
 | **Stray Preview Click** | Result slot click cancelled; item vanishes from cursor. | Anti-extraction guard caught player attempting to take a preview icon. | Normal security guard. Prevents locked preview items from being extracted into inventories. |
 

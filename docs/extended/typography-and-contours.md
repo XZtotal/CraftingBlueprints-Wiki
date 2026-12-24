@@ -53,7 +53,7 @@ singles:
     <img src="../assets/images/extended/title_gradient_h.png" alt="Horizontal Gradient Typography" />
     <h4>Horizontal Linear Gradient</h4>
     <code>color: "gradient:#00AAFF:#00FFAA"</code>
-    <p>Bayer-dithered horizontal color transition across the title text span.</p>
+    <p>Smooth horizontal color transition across the title text span.</p>
   </div>
 
   <div class="theme-card">
@@ -74,7 +74,7 @@ singles:
     <img src="../assets/images/extended/title_font_compact.png" alt="Compact Pixel Font" />
     <h4>Compact 3×5 Pixel Font</h4>
     <code>title.font: "compact"</code>
-    <p>Ultra-crisp 3×5 micro-typography ideal for long item titles and technical callouts.</p>
+    <p>Compact 3×5 pixel font ideal for long item titles and short labels.</p>
   </div>
 
   <div class="theme-card">

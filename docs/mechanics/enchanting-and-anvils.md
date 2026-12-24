@@ -74,23 +74,17 @@ Configure how Enchanting Tables respond to locked or over-cap enchantments under
 
 The **Anvil** (`InventoryType.ANVIL`) allows players to combine two items (e.g. merging two damaged pickaxes or applying an enchanted book to a sword), repair items using raw materials, and rename equipment.
 
-### Differential Level Gating ($L_{\text{result}} > L_{\text{first}}$)
+### Differential Level Gating
 
-In an anvil, the first slot contains the **base item**, and the second slot contains the **sacrifice item** (or enchanted book).
+In an anvil, the first slot holds the **base item** and the second slot holds the **sacrifice item** (or enchanted book).
 
-CraftingBlueprints evaluates enchantments **differentially**:
+CraftingBlueprints only checks a blueprint and deducts a use when an enchantment's **resulting level is strictly higher than its level already on the base item** (`result_level > base_level`):
 
-* Let $L_{\text{first}}$ be the level of an enchantment already present on the base item.
-* Let $L_{\text{result}}$ be the level of that enchantment on the resulting item.
-* **Blueprint Verification Rule**: A blueprint check and use deduction is triggered **if and only if**:
-
-$$L_{\text{result}} > L_{\text{first}}$$
-
-| Scenario | Base Item ($L_{\text{first}}$) | Sacrifice Item | Result Item ($L_{\text{result}}$) | Evaluation ($L_{\text{result}} > L_{\text{first}}$) | Blueprint Gating & Uses |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **A: Upgrading** | Diamond Sword (Sharpness IV) [$L=4$] | Enchanted Book (Sharpness IV) | Diamond Sword (Sharpness V) [$L=5$] | $5 > 4$ (TRUE) | Requires `sharpness@5` (or uncapped `sharpness`). Consumes 1 use. |
-| **B: Maintaining** | Diamond Sword (Sharpness IV) [$L=4$] | Enchanted Book (Sharpness III) | Diamond Sword (Sharpness IV) [$L=4$] | $4 > 4$ (FALSE) | NO blueprint required. 0 uses consumed. |
-| **C: Combining** | Diamond Sword (Unbreaking II) [$L=2$] | Enchanted Book (Unbreaking III) | Diamond Sword (Unbreaking III) [$L=3$] | $3 > 2$ (TRUE) | Requires `unbreaking@3` (or uncapped `unbreaking`). Consumes 1 use. |
+| Scenario | Base Item | Sacrifice Item | Result Item | Triggered? | Blueprint Requirement & Uses |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| **A: Upgrading** | Diamond Sword (Sharpness IV) | Enchanted Book (Sharpness IV) | Diamond Sword (Sharpness V) | Yes (`5 > 4`) | Requires `sharpness@5` (or uncapped `sharpness`). Consumes 1 use. |
+| **B: Maintaining** | Diamond Sword (Sharpness IV) | Enchanted Book (Sharpness III) | Diamond Sword (Sharpness IV) | No (`4 == 4`) | No blueprint required. 0 uses consumed. |
+| **C: Combining** | Diamond Sword (Unbreaking II) | Enchanted Book (Unbreaking III) | Diamond Sword (Unbreaking III) | Yes (`3 > 2`) | Requires `unbreaking@3` (or uncapped `unbreaking`). Consumes 1 use. |
 
 ### Anvil Level-Cap Policies (`BLOCK` vs. `CLAMP_LEVEL`)
 
@@ -101,8 +95,8 @@ Configure Anvil cap behavior under `stations.anvil.level-cap-mode`:
 
 ### Pure Repairs and Renames Are Never Blocked
 
-* **Repairing**: Combining a damaged Netherite Chestplate with a Netherite Ingot to restore durability does not alter enchantment levels ($L_{\text{result}} = L_{\text{first}}$). Repairs are **never blocked** by the enchantment engine.
-* **Renaming**: Renaming an item in the anvil text field does not alter enchantments and is **freely permitted for all players**.
+* **Repairing**: Repairing a damaged item with raw materials does not raise enchantment levels, so repairs are never blocked.
+* **Renaming**: Renaming an item in an anvil does not change enchantments and is always allowed.
 
 ---
 

@@ -1,10 +1,10 @@
 # Economy, Placeholders & PDC Item Tags
 
-In modern Minecraft networks, CraftingBlueprints is designed to interoperate seamlessly with the broader server ecosystem. Rather than locking features into an isolated silo, CraftingBlueprints provides three high-performance interoperability channels:
+CraftingBlueprints integrates with other server plugins through three channels:
 
 1. **Channel 1 (Multi-Currency Economy, Composite Costs & Limits)**: Buy and sell blueprints using Vault, vanilla XP/levels, physical/custom items, PlayerPoints, CoinsEngine, or custom Java SPI currencies—with atomic composite costs and per-player quotas/cooldowns.
-2. **Channel 2 (PlaceholderAPI Expansion)**: Expose real-time player unlocks, remaining uses, expiration timers, and metadata to scoreboards, TAB lists, and custom menus.
-3. **Channel 3 (PersistentDataContainer / PDC)**: Read and verify immutable NBT tags stamped directly into physical blueprint items without executing console commands.
+2. **Channel 2 (PlaceholderAPI Expansion)**: Expose live player unlocks, remaining uses, expiration timers, and metadata to scoreboards, TAB lists, and external menus.
+3. **Channel 3 (PersistentDataContainer / PDC)**: Read immutable NBT tags stamped directly on physical blueprint items without running console commands.
 
 ```mermaid
 flowchart LR
@@ -250,7 +250,7 @@ CraftingBlueprints implements a multi-tier cache shielding architecture to guara
 flowchart TD
     Req["<b>Placeholder Request</b><br/><code>%craftingblueprints_unlocked_count%</code>"]
     CacheCheck{"In Memory Cache?"}
-    Fast["<b>Instant Return</b><br/>$\mathcal{O}(1)$ PlayerDB cache query"]
+    Fast["<b>Instant Return</b><br/>Direct in-memory cache lookup"]
     LoadCheck{"Background SQL Active?"}
     Placeholder["<b>Non-Blocking Return</b><br/>Returns <code>...</code> / <code>0</code> (zero lag)"]
     Trigger["<b>Trigger Async DB Load</b><br/>Fetches row &amp; warms cache"]

@@ -1,13 +1,11 @@
 !!! tip "Core Map Blueprints are 100% Free"
     CraftingBlueprints is designed to be free for everyone: complete in-game map rendering with built-in theme presets (`map.theme: <name>`) is fully included in the free base edition. See [Map Blueprints & Themes](../authoring/map-themes.md).
     
-    The **Extended Edition** is created for users who wish to **support the ongoing development of the project**, unlocking deep cosmetic drafting customization (custom 128×128 PNG backgrounds, standalone `raw_image` artwork with optional dithering, bespoke corner frames, custom PNG workstation badges & status stamps, enchantment/potion level badges, free text layers, and dithered gradient typography).
+    The **Extended Edition** is a supporter upgrade that unlocks layer-by-layer map customization: custom 128×128 PNG backgrounds, standalone `raw_image` artwork with optional dithering, custom corner frames, custom PNG workstation badges and status stamps, enchantment/potion level badges, free text layers, and gradient titles.
 
 # Technical Drafting Engine Overview
 
-In **CraftingBlueprints Extended**, physical blueprint items can be customized beyond built-in theme presets into bespoke, layer-by-layer architectural schematics rendered directly onto in-game Minecraft maps (`Material.FILLED_MAP`).
-
-While the **free base version** includes pre-calibrated themes (Steel, Verdigris, Technical, Amethyst, Royal, Rainbow Astral, etc.), the **Extended Edition** gives supporters and server creators complete creative control over every visual layer using the grouped **Canonical Map Config v2** schema: custom 128×128 PNG backgrounds, underlay color tinting, background and foreground procedural overlays, corner frames, custom workstation badges, enchantment/potion level badges, status stamps, item contours, free text layers, package/mystery styling, and dithered typography gradients.
+In **CraftingBlueprints Extended**, physical blueprint maps (`Material.FILLED_MAP`) can be customized layer by layer beyond the 26 built-in themes using the **Canonical Map Config v2** schema: custom 128×128 PNG backgrounds, underlay color tinting, background/foreground overlays, corner frames, custom workstation badges, enchantment/potion level badges, status stamps, item contours, free text layers, package/mystery styling, and gradient titles.
 
 ---
 
@@ -32,11 +30,11 @@ flowchart LR
         M4["Zero graphic setup required"]
     end
 
-    subgraph ExtendedMap["3. Extended Bespoke Schematic"]
+    subgraph ExtendedMap["3. Extended Custom Map"]
         direction TB
         E1["<b>Material:</b> <code>FILLED_MAP</code>"]
         E2["Custom PNGs, <code>raw_image</code> &amp; Dither"]
-        E3["Bespoke Frames, Badges &amp; Level Badges"]
+        E3["Custom Frames, Badges &amp; Level Badges"]
         E4["Multi-Font Gradients &amp; Free <code>texts</code>"]
         E5["Custom Stamps, Package &amp; Mystery Art"]
     end
@@ -62,7 +60,7 @@ images-on-maps: true
 ```
 
 ### Transparent Fallback
-If a blueprint file declares advanced Extended parameters (such as `background.image`, `frame.color`, `level_badge`, or bespoke stamp styles) on a server running the free base edition of CraftingBlueprints, the loader safely falls back to the configured theme preset. Blueprints continue to render cleanly without errors or broken textures.
+If a blueprint declares Extended parameters (such as `background.image`, `frame.color`, `level_badge`, or custom stamp styles) on a server running the free Base Edition, the loader safely falls back to the configured theme preset without errors or broken textures.
 
 !!! tip "Migrating Older Map Configurations Automatically"
     If you have legacy blueprint files using flat keys (such as `background_image`, `frame_color`, `icon_scale`, or `item_outline`), run `/cb validate --fix` to automatically convert them to the clean Canonical v2 grouped syntax while preserving all YAML comments and saving safety backups in `backups/blueprints/`.
@@ -108,21 +106,9 @@ flowchart LR
 
 ---
 
-## Asynchronous Native Palette Compositor
+## Asynchronous Map Rendering
 
-Rendering 128x128 pixel graphics on Minecraft maps presents a major performance challenge. Minecraft maps do not support arbitrary 24-bit RGB colors; they are restricted to an indexed palette of 128 colors.
-
-Standard Bukkit `canvas.drawImage(...)` calculates Euclidean color distance on every pixel on the main server thread, executing over 2.3 million calculations per map and causing severe server tick lag (TPS drops).
-
-### The Non-Blocking Pipeline:
-
-```mermaid
-flowchart LR
-    Worker["<b>Worker Thread Pool (Async Compositor)</b><br/>• Renders modular visual layers<br/>• Precomputes palette quantization &amp; dithering<br/>• Output: Native byte[16384] palette buffer"] -->|"Cached in Memory"| Main["<b>Main Server Thread (Flyweight Renderer)</b><br/>• Blits byte[16384] directly to canvas<br/>• Instant microsecond execution<br/>• ZERO CPU lag spikes or tick stutter"]
-```
-
-- **Non-Blocking Guarantee**: All image loading, layer blending, procedural geometry, and color dithering execute strictly on asynchronous background worker threads.
-- **Instant Canvas Blitting**: The main server thread simply copies the pre-computed `byte[16384]` array into Minecraft's network packet buffer in fractions of a millisecond.
+All image loading, layer compositing, and color quantization run on background worker threads off the main server thread. Once rendered, the map pixels are cached in memory and sent to players without blocking server ticks.
 
 ---
 

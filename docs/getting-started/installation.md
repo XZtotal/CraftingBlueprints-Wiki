@@ -6,7 +6,7 @@ This guide provides the system prerequisites, compatibility specifications, dire
 
 ## System Requirements & Compatibility Matrix
 
-CraftingBlueprints is engineered specifically for modern Paper-based server software. It features an automated Version Abstraction Layer that dynamically detects server capabilities at runtime, enabling a single `.jar` distribution to support all listed environments:
+CraftingBlueprints requires Paper or Purpur (1.18.2–1.21.x, 26.x+). A single `.jar` automatically detects the server version at startup and enables the appropriate features:
 
 | Component | Supported Version / Specification | Technical Notes |
 | :--- | :--- | :--- |
@@ -17,7 +17,7 @@ CraftingBlueprints is engineered specifically for modern Paper-based server soft
 
 ### Optional Integrations
 
-While CraftingBlueprints functions completely standalone, it seamlessly integrates with the following industry-standard plugins:
+CraftingBlueprints works standalone and also integrates with:
 
 * **[Vault](https://www.spigotmc.org/resources/vault.34315/)** + Economy Provider (EssentialsX, etc.): Enables buying and selling physical blueprints via `/cb buy` and `/cb sell`.
 * **[LuckPerms](https://luckperms.net/)**: Recommended permissions manager for hierarchical recipe progression groups (`craftingblueprints.group.<id>`).
@@ -105,7 +105,7 @@ plugins/CraftingBlueprints/
 * **`loot/`**: The world loot generation directory. Houses default (`loot.yml`) and modular chest injection tables. Discovers and merges all `.yml` files in this directory to inject blueprints into dungeon chests, trial chambers, and archaeology sites.
 * **`blueprints/`**: The directory scanned by the declarative blueprint loader. Place all `.yml` files defining single blueprints (`singles:`), packages (`packages:`), and mystery scrolls (`mysteries:`) here. Files can be organized into arbitrary subfolders (e.g. `blueprints/weapons/`, `blueprints/armor/`).
 * **`menus/`**: Houses the auto-regenerated default menu reference files (`menus/defaults/`) and `menu.schema.json`. In **CraftingBlueprints Extended**, administrators can place local overrides (`menus/*.yml`), custom shop category cards (`menus/shop_categories.yml`), and custom hubs (`menus/custom/*.yml`) here; on the free Base Edition, built-in menus run automatically from the bundled defaults.
-* **`configs/`**: Modular configuration directory. Any YAML file placed in this folder containing a `groups:`, `restrictions:`, or `rarities:` section is parsed and merged into server memory via mathematical set union without modifying `config.yml`.
+* **`configs/`**: Modular configuration directory. Any YAML file placed in this folder containing a `groups:`, `restrictions:`, or `rarities:` section is parsed and merged into server memory without modifying `config.yml`.
 * **`presets/`**: Inactive preset pack repository. Downloaded or custom `.zip` and folder preset archives reside here safely without affecting the live server until applied via `/cb preset apply`.
 * **`exports/`**: Non-destructive diagnostic output folder. Contains automated text audits of server recipes, permission group resolutions, and rolling backups of in-game manual blueprints.
 * **`backups/`**: Automatic safety snapshots created prior to config upgrades (`backups/config/`), language file reconciliations (`backups/lang/`), YAML auto-fixes (`backups/blueprints/`), and SQLite schema migrations or `/cb db backup`.

@@ -1,6 +1,6 @@
 # Multi-Server MySQL & MariaDB Synchronization
 
-CraftingBlueprints provides enterprise-grade multi-server synchronization for Minecraft networks running behind **Velocity**, **BungeeCord**, or **RedisBungee**. By connecting all backend Paper or Purpur instances to a centralized **MySQL 8.0+** (`database.type: mysql`) or native **MariaDB 10.5+** (`database.type: mariadb`) database, player progression (unlocked blueprints, remaining craft usage counts, and expiration dates) is seamlessly synchronized across hubs, survival worlds, skyblock realms, and minigames.
+Connect multiple Paper/Purpur servers behind **Velocity**, **BungeeCord**, or **RedisBungee** to a shared **MySQL 8.0+** (`database.type: mysql`) or **MariaDB 10.5+** (`database.type: mariadb`) database to synchronize player unlocks, remaining craft uses, and expiration timers across your network.
 
 ---
 

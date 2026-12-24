@@ -107,7 +107,7 @@ Before a player spends currency in `/cb shop`, the shop evaluates live ownership
 ### Shop Interactions
 * **Left-Click**: Purchase blueprint (routes through the **Confirmation Modal** by default via `ux.shop.require-confirmation: true`, displaying exact price, `extra_costs`, delivery mode, and remaining limits).
 * **Shift + Left-Click**: Purchase as a physical blueprint item (when `allow_as_item: true` and the player has `craftingblueprints.buy.item`).
-* **Right-Click**: Open the blueprint's detailed Info menu (`single_info` / `package_info` / `mystery_info`), returning seamlessly to the exact shop category and page on Back.
+* **Right-Click**: Open the blueprint's detailed Info menu (`single_info` / `package_info` / `mystery_info`), returning to the exact shop category and page on Back.
 * **Quick Filters & Search**: Filter categories or items by `ALL`, `BUYABLE_NOW`, `WITH_BENEFIT`, or `FEATURED`, sort by `ORDER`, `PRICE_ASC`, `PRICE_DESC`, `RARITY_DESC`, or `NAME_ASC`, and search globally across the entire shop via Anvil Search.
 
 ---

@@ -1,8 +1,6 @@
 # Durability, Limits & Expiration
 
-CraftingBlueprints provides granular control over blueprint lifecycles. Rather than forcing server owners into an all-or-nothing progression system, blueprints support four distinct durability modalities.
-
-Whether you run an SMP economy that requires consumable crafting licenses, an RPG server with weekend trial passes, or a prison realm with finite forge charges, CraftingBlueprints enforces durability rules across all workstations with zero exploit vectors.
+Blueprints support four lifecycle modes—permanent unlocks, finite craft charges, real-time durations, and hybrid combinations—enforced across all workstations.
 
 ---
 
@@ -66,11 +64,9 @@ singles:
       custom_model_data: 201
 ```
 
-#### Shift-Crafting & Multi-Craft Mathematics
+#### Shift-Crafting & Multi-Craft Behavior
 
-When a player shift-clicks the output slot of a Crafting Table with sufficient raw materials to forge multiple items, CraftingBlueprints calculates the maximum allowable craft count:
-
-$$\text{Allowable Crafts} = \min(\text{Available Charges}, \text{Grid Resource Capacity})$$
+When a player shift-clicks the output slot of a Crafting Table with materials for multiple items, CraftingBlueprints crafts at most the smaller of their remaining charges and the materials available in the grid:
 
 ```
 Example Scenario:
@@ -125,11 +121,11 @@ The `time:` parameter accepts human-readable string formats or raw milliseconds:
 
 | Format | String Example | Milliseconds Equivalent |
 | :--- | :--- | :--- |
-| **Seconds** | `45s` | $45,000\text{ ms}$ |
-| **Minutes** | `30m` | $1,800,000\text{ ms}$ |
-| **Hours** | `12h` | $43,200,000\text{ ms}$ |
-| **Days** | `7d` | $604,800,000\text{ ms}$ |
-| **Weeks** | `2w` | $1,209,600,000\text{ ms}$ |
+| **Seconds** | `45s` | `45,000 ms` |
+| **Minutes** | `30m` | `1,800,000 ms` |
+| **Hours** | `12h` | `43,200,000 ms` |
+| **Days** | `7d` | `604,800,000 ms` |
+| **Weeks** | `2w` | `1,209,600,000 ms` |
 
 - **Real-Time Clocks**: Expiration calculates against absolute Unix timestamps. If a player logs off, the timer continues to elapse in real time.
 - **Offline Expiration Cleanup**: If a player's timer expires while offline, the blueprint is safely purged upon their next join, and recipe book synchronizations are issued immediately.
@@ -211,7 +207,7 @@ When a blueprint expires (whether through charge depletion or timer expiration),
 ```mermaid
 flowchart TD
     Event["<b>Blueprint Expiration Event Triggered</b>"]
-    E1["<b>1. Memory Invalidation</b><br/>Marked expired in <code>PlayerDB</code> cache in $\mathcal{O}(1)$"]
+    E1["<b>1. Memory Invalidation</b><br/>Marked expired in player cache immediately"]
     E2["<b>2. Async Storage Write</b><br/>Persists updated state to SQLite / MySQL"]
     E3["<b>3. Recipe Book Packet</b><br/>Dispatches client recipe undiscovery packet"]
     E4["<b>4. Notification</b><br/>Plays MiniMessage sound &amp; chat warning"]
@@ -223,7 +219,7 @@ flowchart TD
 ```
 
 1. **In-Memory Cache & Storage Update**:
-    - The blueprint is marked expired in player storage cache in $\mathcal{O}(1)$.
+    - The blueprint is marked expired in the player's active cache immediately.
     - Storage synchronization persists the updated state asynchronously.
 2. **Vanilla Recipe Book Packet Diff**:
     - The server dispatches a `ClientboundUpdateRecipesPacket` / recipe removal packet to the client.

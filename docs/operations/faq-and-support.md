@@ -9,10 +9,10 @@ This guide compiles the most common questions asked by server administrators and
 ### Section 1: Performance & Scale
 
 #### 1. Does CraftingBlueprints impact server tick rates (TPS) during heavy crafting?
-**No.** CraftingBlueprints uses an event-driven, in-memory caching architecture. All recipe lookups, permission checks, and candidate resolutions evaluate in $\mathcal{O}(1)$ time on RAM. Database operations (SQLite/MySQL) execute completely asynchronously on background worker threads, never blocking the primary server tick thread.
+**No.** Recipe lookups, permission checks, and player unlocks are checked directly in memory, while all SQLite/MySQL operations run asynchronously on background threads without blocking the main server tick.
 
 #### 2. How many active blueprints can a single server support?
-CraftingBlueprints is engineered for high scale. Production networks successfully run thousands of active blueprints simultaneously. The item matching engine uses pre-compiled regular expressions and indexed hash maps to ensure that evaluation overhead remains near zero regardless of catalog size.
+Thousands of active blueprints can run concurrently. Compiled restriction patterns and in-memory lookup maps keep crafting checks fast regardless of catalog size.
 
 #### 3. Will PlaceholderAPI evaluations cause scoreboard lag?
 **No.** The PlaceholderAPI expansion reads directly from in-memory caches. For offline players or uncached blueprints, the engine returns fallback values immediately and queues an asynchronous background fetch into an isolated volatile cache. Database queries on the main thread are strictly blocked by default. See [Economy & Placeholders](integrations-papi-pdc.md).
@@ -25,7 +25,7 @@ CraftingBlueprints is engineered for high scale. Production networks successfull
 **Yes!** CraftingBlueprints ships a full suite of built-in menus—including the **Main Hub (`/cb menu`)**, **Recipe-Centric Player Catalog**, **Visual 3×3 Recipe Viewer**, **Recipe Sources**, and the **Auto-Generated Blueprint Shop (`/cb shop`)** with flat 1-level categories (`shop:` in blueprint YAML) and live No-Benefit protection—**100% free in the Base Edition**.
 
 - Want to customize menu layouts, icons, resource-pack UI models, custom hubs (`menus/custom/*.yml`), or custom `shop_categories.yml` cards? **CraftingBlueprints Extended** unlocks full declarative YAML menu configuration under `menus/`.
-- Prefer to keep using **DeluxeMenus**, **TrMenu**, or **ShopGUI+**? Simply set `ux.shop.enabled: false` in `config.yml` and continue using `/cb buy <id> [--item]`, `/cb sell`, and PlaceholderAPI identifiers seamlessly.
+- Prefer to keep using **DeluxeMenus**, **TrMenu**, or **ShopGUI+**? Simply set `ux.shop.enabled: false` in `config.yml` and continue using `/cb buy <id> [--item]`, `/cb sell`, and PlaceholderAPI identifiers.
 
 #### 5. What is the difference between `/cb buy <id>` and `/cb buy <id> --item`?
 

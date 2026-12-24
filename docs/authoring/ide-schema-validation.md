@@ -1,8 +1,6 @@
 # IDE IntelliSense & Schema Validation
 
-To eliminate cognitive overhead, typos, and configuration syntax errors before your server even boots, CraftingBlueprints provides an authoritative **JSON Schema (Draft 7)**: `blueprint.schema.json`.
-
-With JSON Schema integrated into your development environment, modern code editors like **Visual Studio Code** and **IntelliJ IDEA** provide real-time property autocompletion, contextual hover documentation, enum dropdowns, and instant squiggly lint warnings.
+CraftingBlueprints ships JSON Schemas (Draft 7) for both blueprints (`blueprint.schema.json`) and Extended custom menus (`menu.schema.json`). Connecting them in **Visual Studio Code** or **IntelliJ IDEA** enables autocompletion, hover docs, enum validation, and inline typo warnings before restarting your server.
 
 ---
 

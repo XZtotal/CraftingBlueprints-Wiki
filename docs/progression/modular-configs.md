@@ -43,26 +43,21 @@ Files without these sections are safely ignored without logging warnings.
 
 ---
 
-## Mathematical Set-Union Merging
+## How Modular Files Merge
 
-When CraftingBlueprints loads modular configuration files, it aggregates them with the base `config.yml` using deterministic **Mathematical Set Union**:
+CraftingBlueprints combines all discovered files in `configs/` with your base `config.yml`, automatically deduplicating overlapping entries:
 
 ### 1. Recipe Restrictions (`restrictions.restricted-items`)
-If `config.yml` defines 10 restricted items and a modular file `configs/alchemy_rules.yml` defines 5 potion restrictions:
-
-$$\text{ActiveRestrictions} = \text{BaseRestrictions} \cup \text{ModularRestrictions}$$
-
-* Identical patterns are automatically deduplicated.
-* All patterns participate equally in the `RestrictionEngine` pipeline.
+Patterns from `config.yml` and every file in `configs/` are combined into a single active restriction list with duplicates removed automatically.
 
 ### 2. Permission Groups (`groups:`)
-If a group identifier (such as `default` or `vip`) is declared in `config.yml` and supplemented by one or more files in `configs/`:
+If the same group ID (such as `default` or `vip`) appears in both `config.yml` and one or more files in `configs/`:
 
-* **Blueprint Patterns**: The list of regex patterns and literal item IDs is combined via set union ($A \cup B$), eliminating duplicates.
-* **Inheritance (`inherits:`)**: The list of inherited parent groups is merged via set union ($Parents_A \cup Parents_B$).
-* **Display Name (`name:`)**: If a modular file provides an explicit `name:`, it updates the group display label, prioritizing custom configurations over default IDs.
+* **Blueprint Patterns**: All patterns and item IDs from every file are combined and deduplicated.
+* **Inheritance (`inherits:`)**: Parent group lists are combined and deduplicated.
+* **Display Name (`name:`)**: An explicit `name:` in a modular file overrides the default ID label.
 
-All aggregated groups participate in the Directed Acyclic Graph (DAG) topological sorting and 3-color cycle detection described in [Hierarchical Permission Groups](permission-groups.md).
+All merged groups are validated for circular inheritance loops as described in [Hierarchical Permission Groups](permission-groups.md).
 
 ### 3. Blueprint Rarities (`rarities:`)
 Modular files such as `configs/rarities.yml` or `configs/presets/<id>/rarities.yml` can declare or extend rarity tiers referenced by root-level `rarity:` on blueprints:
@@ -169,12 +164,12 @@ In multi-server networks operating with the [Cluster File Distribution Bus](../s
 Furthermore, CraftingBlueprints solves the configuration asymmetry between Master and Worker nodes:
 - Each node's `config.yml` remains protected locally (holding node-specific database credentials and cluster roles).
 - If an administrator configures permission `groups:` or `restrictions.restricted-items:` directly in the Master node's `config.yml`, the Master node automatically compiles these sections into a virtual cluster file: `configs/_cluster_master.yml`.
-- Worker nodes download `_cluster_master.yml` and merge it into runtime memory alongside their local modular configs using mathematical set union, ensuring 100% network-wide rule parity.
+- Worker nodes download `_cluster_master.yml` and merge it into memory alongside their local modular configs so every server enforces the exact same rules.
 
 ---
 
 ## Next Steps
 
 * **Explore Recipe Restrictions**: Learn about category prefixes and pattern matching in [Recipe Restrictions](recipe-restrictions.md).
-* **Configure Group Hierarchies**: Understand DAG cycle detection and OP isolation in [Hierarchical Permission Groups](permission-groups.md).
+* **Configure Group Hierarchies**: Understand group inheritance and OP isolation in [Hierarchical Permission Groups](permission-groups.md).
 * **Deploy Presets**: Use [1-Click Presets](../getting-started/presets-quickstart.md) to automatically populate `configs/presets/` with tested progression suites.

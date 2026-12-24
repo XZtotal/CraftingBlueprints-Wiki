@@ -1,17 +1,15 @@
 # Map Blueprints & Theme Presets
 
-CraftingBlueprints allows physical blueprint items to be rendered directly onto in-game Minecraft maps (`Material.FILLED_MAP`). Rather than handing players ordinary paper or generic icons, players hold tactile, photorealistic technical schematics complete with architectural grids, coordinate crosshairs, ornamental borders, and wax authentication seals.
+When `images-on-maps: true` is enabled, physical blueprint items render directly as in-game Minecraft maps (`Material.FILLED_MAP`) with item icons, grids, borders, workstation badges, and status stamps—with no client resource packs required.
 
-**Crucially, in-game map blueprints are 100% supported in the free base version of CraftingBlueprints.**
-
-* **Base Edition (Free for Everyone)**: You can render blueprints on in-game maps by applying any of the built-in theme presets (`map: { theme: <name> }`). Themes automatically configure harmonious backgrounds, borders, grids, badges, and wax seals with zero manual graphic design.
-* **Extended Edition (Supporter Upgrade)**: Created for users who wish to support the ongoing development of the project, unlocking deep cosmetic customization such as importing custom $128\times128$ PNG backgrounds, mathematical Guilloché rosettes, custom stamp text, and Bayer $4\times 4$ dithered typography gradients.
+* **Base Edition (Free)**: Includes full in-game map rendering and all 26 built-in themes (`map: { theme: <name> }`).
+* **Extended Edition (Supporter)**: Unlocks layer-by-layer map customization (custom 128×128 PNG backgrounds, `raw_image` artwork, custom corner frames, custom badges and stamps, level badges, free text layers, and gradient titles).
 
 ---
 
 ## 1. Enabling In-Game Map Blueprints
 
-To render physical blueprints as maps, enable the map graphics engine in your server's `plugins/CraftingBlueprints/config.yml`:
+Enable the map engine in `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
 # ==============================================================================
@@ -22,10 +20,10 @@ To render physical blueprints as maps, enable the map graphics engine in your se
 images-on-maps: true
 ```
 
-After modifying `config.yml`, execute `/cb reload` or restart your server.
+After editing `config.yml`, run `/cb reload` or restart your server.
 
-!!! tip "Zero Resource Packs Required"
-    Map rendering operates entirely server-side using native Minecraft palette packets (`byte[16384]`). Players do not need to install client-side resource packs, mods, OptiFine, or custom item textures.
+!!! tip "No Resource Packs Required"
+    Map images are rendered server-side using standard Minecraft map packets. Players do not need resource packs, mods, or OptiFine.
 
 ---
 
@@ -76,7 +74,7 @@ default:
 
 ## 3. Recommended Server Rarity Tier Progression
 
-To establish a clear, immersive progression hierarchy across your server, CraftingBlueprints provides tailored themes for every loot tier. Below is the recommended canonical configuration:
+Below is the recommended theme mapping across rarity tiers:
 
 ```mermaid
 flowchart LR
@@ -374,31 +372,26 @@ These presets capture specific environmental and gameplay themes, such as desert
 
 ---
 
-## 5. Free Base Edition vs. Extended Supporter Edition
+## 5. Base Edition vs. Extended Edition
 
-CraftingBlueprints is developed with a clear philosophy: **the core plugin and all gameplay progression features are 100% free and accessible for everyone**. All built-in map themes, workstation tracking, recipe restrictions, and database sync will always remain completely free in the base edition.
+All built-in map themes, workstation tracking, recipe restrictions, and database sync are included in the free Base Edition. The **Extended Edition** unlocks layer-by-layer map customization:
 
-The **Extended Edition** is available for server administrators and community members who want to **support the ongoing development of the project**, unlocking advanced artistic and cosmetic customization:
-
-| Capability | Base Edition (Free for Everyone) | Extended Edition (Supporter Upgrade) | Documentation Reference |
+| Capability | Base Edition (Free) | Extended Edition (Supporter) | Documentation Reference |
 | :--- | :---: | :---: | :--- |
-| **In-game Map Rendering** (`images-on-maps: true`) | :white_check_mark: 100% Free | :white_check_mark: Included | This page |
-| **All Built-In Theme Presets** (`theme: <name>`) | :white_check_mark: 100% Free | :white_check_mark: Included | This page |
-| **Automated Durability & Level Badges** (Uses, Time, $\infty$, Enchant/Potion Tiers) | :white_check_mark: Preset Styles | :white_check_mark: Fully Customizable | [Durability & Limits](durability-and-limits.md) |
-| **Flyweight Map ID Optimization** (Zero world bloat) | :white_check_mark: 100% Free | :white_check_mark: Included | [Storage Overview](../storage/sqlite-storage.md) |
+| **In-game Map Rendering** (`images-on-maps: true`) | :white_check_mark: Included | :white_check_mark: Included | This page |
+| **All 26 Built-In Themes** (`theme: <name>`) | :white_check_mark: Included | :white_check_mark: Included | This page |
+| **Durability & Level Badges** (Uses, Time, ∞, Enchant/Potion Tiers) | :white_check_mark: Preset Styles | :white_check_mark: Fully Customizable | [Durability & Limits](durability-and-limits.md) |
+| **Shared Map ID Registry** (Zero world bloat) | :white_check_mark: Included | :white_check_mark: Included | [Storage Overview](../storage/sqlite-storage.md) |
 | **Custom 128×128 PNG Backgrounds & `raw_image` Bypass** (`background.image`) | :x: | :white_check_mark: Supporter Feature | [Extended Backgrounds](../extended/backgrounds-and-textures.md) |
-| **Bespoke Frames, Custom PNG Badges & Level Badges** | :x: *(Theme preset defaults)* | :white_check_mark: Supporter Feature | [Extended Frames](../extended/frames-and-stamps.md) |
-| **Multi-Font Gradients, Free `texts:` & Item Contours** (`icon.outline`) | :x: *(Theme preset defaults)* | :white_check_mark: Supporter Feature | [Extended Typography](../extended/typography-and-contours.md) |
-| **Bespoke Wax Seal Text, Custom PNG Stamps & Clock Capsules** | :x: *(Preset defaults)* | :white_check_mark: Supporter Feature | [Extended Stamps](../extended/frames-and-stamps.md) |
+| **Custom Frames, PNG Badges & Level Badges** | :x: *(Theme defaults)* | :white_check_mark: Supporter Feature | [Extended Frames](../extended/frames-and-stamps.md) |
+| **Multi-Font Gradients, Free `texts:` & Item Contours** (`icon.outline`) | :x: *(Theme defaults)* | :white_check_mark: Supporter Feature | [Extended Typography](../extended/typography-and-contours.md) |
+| **Custom Stamp Text, PNG Stamps & Clock Capsules** | :x: *(Theme defaults)* | :white_check_mark: Supporter Feature | [Extended Stamps](../extended/frames-and-stamps.md) |
 
 ---
 
-## 6. High-Performance Architecture (Zero World Bloat)
+## 6. Map ID Reuse & Performance
 
-In Minecraft, creating new map items naively via standard server APIs allocates sequential map IDs (Map #1, Map #2, Map #3...), generating a separate `map_<id>.dat` file on disk for every item held by a player. If 1,000 players craft blueprints, a naive server generates thousands of redundant files, leading to severe world save bloat and backup bottlenecks.
-
-### The Flyweight Map Registry Solution
-CraftingBlueprints uses an internal **Flyweight Map Registry**:
+Creating a new Minecraft map ID for every blueprint item would generate thousands of duplicate `map_<id>.dat` files in `world/data/`. CraftingBlueprints avoids this by reusing one `MapView` per unique visual configuration:
 
 ```mermaid
 flowchart LR
@@ -406,16 +399,16 @@ flowchart LR
     P2["Player B<br/><i>(Iron Sword BP - Steel)</i>"]
     P3["Player C<br/><i>(Iron Sword BP - Steel)</i>"]
 
-    VK["<b>Canonical VisualKey</b><br/><code>cb_map:single:iron_sword:steel</code>"]
-    MV["<b>Single Canonical MapView</b><br/><i>(Exactly 1 data file in world/data/)</i>"]
+    VK["<b>Visual Key</b><br/><code>cb_map:single:iron_sword:steel</code>"]
+    MV["<b>Single Shared MapView</b><br/><i>(1 file in world/data/)</i>"]
 
     P1 & P2 & P3 --> VK
     VK --> MV
 ```
 
-* **One MapView per Distinct Aesthetic**: All players holding an `iron_sword` blueprint configured with the `steel` theme share the exact same underlying `MapView`.
-* **Zero World Bloat**: No matter how many thousands of blueprints are distributed across your player base, the number of map IDs on your server remains strictly equal to the number of distinct blueprints you configured.
-* **Asynchronous Compositing**: Map palette byte buffers (`byte[16384]`) are composited on asynchronous background threads, ensuring zero main-thread tick lag during player crafting or login.
+* **One Map ID per Visual Design**: All players holding the same `iron_sword` blueprint with the `steel` theme share one `MapView`.
+* **No World Bloat**: Map count scales only with the number of distinct blueprint visuals, not the number of items distributed.
+* **Background Rendering**: Map pixels are rendered asynchronously off the main thread to avoid server tick lag.
 
 ---
 

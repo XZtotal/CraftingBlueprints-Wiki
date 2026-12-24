@@ -33,7 +33,7 @@ flowchart LR
 
 ## Canonical Tracked Directories vs. Protected Paths
 
-To ensure rock-solid stability and prevent tutorials from breaking, CraftingBlueprints uses **fixed, zero-configuration canonical directory rules**.
+CraftingBlueprints uses fixed, zero-configuration directory rules for cluster file sync:
 
 ### Tracked Asset Categories (`CANONICAL_TRACKED_PATHS`)
 
@@ -62,7 +62,7 @@ In distributed Minecraft networks, server administrators often face an **operati
         * **Header**: `# CLUSTER MASTER VIRTUAL CONFIGURATION (_cluster_master.yml)`
     * Master upserts this virtual file into `cb_cluster_files` alongside physical assets.
     * **Pruning Protection**: During cluster file cleanup passes, `configs/_cluster_master.yml` is recognized as an active virtual asset. It is preserved in the database as long as Master's `config.yml` defines groups or restrictions. If Master clears these sections, the virtual file is cleanly pruned.
-    * **Worker Node Reception**: Worker nodes download `configs/_cluster_master.yml` into `plugins/CraftingBlueprints/configs/_cluster_master.yml`. When Worker nodes aggregate `configs/`, `_cluster_master.yml` is parsed automatically, seamlessly merging the Master's groups and restrictions into the Worker's active runtime memory via mathematical set union.
+    * **Worker Node Reception**: Worker nodes download `configs/_cluster_master.yml` into `plugins/CraftingBlueprints/configs/_cluster_master.yml` and automatically merge the Master's groups, restrictions, and rarities into memory alongside any other modular configs.
 
 ### Protected Local Paths (`CANONICAL_PROTECTED_PATTERNS`)
 
@@ -124,8 +124,8 @@ Once files are mirrored to disk, Worker nodes do not execute a crude full-plugin
 | :--- | :--- | :--- |
 | **`images/**/*.png`** | `LazyImageLoader.clear()`, `AsyncCompositorPipeline.invalidateAll()`, `BlueprintMapRegistry.refreshAllRenderers()` | Flushes texture cache; active map items render new graphics on the next player frame. |
 | **`blueprints/**/*.yml`** | `ItemDB.initializeItems()`, refresh recipe book bindings | Reloads recipe matching and crafting permissions in RAM without kicking players. |
-| **`loot/loot.yml`, `loot/**/*.yml`** | Reloads loot rules and CDF distributions | Refreshes world chest injection and drop rules without server restart. |
-| **`configs/**/*.yml`** | Reloads permission group hierarchy and crafting restrictions | Updates permission DAG and crafting restrictions. |
+| **`loot/loot.yml`, `loot/**/*.yml`** | Reloads world loot pools and tables | Refreshes world chest injection and drop rules without server restart. |
+| **`configs/**/*.yml`** | Reloads permission group hierarchy and crafting restrictions | Updates permission groups and crafting restrictions. |
 | **`menus/**/*.yml`** | Reloads declarative menu definitions and refreshes open player menus | Updates custom layouts, icons, and shop categories live without kicking players. |
 
 ---
@@ -139,8 +139,7 @@ To prevent malicious or malformed database records from executing Arbitrary File
 * Forbid absolute paths, drive letters (`C:`, `D:`), and UNC network shares.
 * Forbid relative directory navigation tokens (`..` or `.` path segments).
 * Forbid null bytes (`\0`) and control characters.
-* **Canonical Real-Path Check**:
-  $$\text{targetPath.toRealPath().startsWith(dataFolder.toRealPath())} == \text{true}$$
+* **Canonical Real-Path Check**: Resolves the final file path and verifies it stays strictly inside `plugins/CraftingBlueprints/`.
 
 * **Tracked & Protected Allowlist Enforcement on Workers**: Workers strictly verify that every remote manifest entry belongs to a tracked directory (`blueprints/`, `images/`, `configs/`, `loot/`, `menus/`) and never matches a protected file (`config.yml`, `craftingblueprints.db`, etc.), rejecting tampered database rows before writing to disk.
 
@@ -153,10 +152,8 @@ MySQL and MariaDB servers enforce a `max_allowed_packet` size (commonly 16MB on 
 * Worker downloads automatically split large deltas into bounded chunks (at most 50 files and 8 MB per query).
 * Text-based files (YAML, JSON, TXT) larger than 2 KB are transparently compressed using **GZIP**, reducing packet size by up to 85%, with a strict **16 MiB** decompressed ceiling on Workers to block GZIP-bomb payloads.
 
-### 3. SHA-256 Cryptographic Verification
-Before moving any downloaded file from `.tmp` to its permanent destination, Worker nodes compute:
-$$\text{CalculatedHash} = \text{Hex}(\text{SHA-256}(\text{UncompressedBytes}))$$
-If $\text{CalculatedHash} \neq \text{RemoteManifest.sha256}$, the download is recognized as truncated or corrupted (e.g., due to an interrupted connection). The temporary file is deleted, the existing file remains untouched, and an error is logged.
+### 3. SHA-256 Checksum Verification
+Before moving any downloaded file from `.tmp` to its final path, Worker nodes verify its SHA-256 hash against the manifest record. If the hash does not match (for example, due to a truncated transfer), the temporary file is deleted, the existing file stays untouched, and an error is logged.
 
 ---
 

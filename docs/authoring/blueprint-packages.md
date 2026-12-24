@@ -127,22 +127,18 @@ flowchart TD
 
 ---
 
-## The 24-Item Grid Limit
+## The 24-Item Display Limit
 
-CraftingBlueprints enforces a strict architectural design limit of **$\le 24$ blueprints** per package:
+Packages display up to **24 blueprints** cleanly in inspection views and map grids (4 rows of 6 slots):
 
-| Slot Range | Blueprint Item Identifiers | Unlocked Knowledge |
-| :---: | :--- | :--- |
-| **Row 1 (1–6)** | `[BP 1]` `[BP 2]` `[BP 3]` `[BP 4]` `[BP 5]` `[BP 6]` | Primary weapons and tools |
-| **Row 2 (7–12)** | `[BP 7]` `[BP 8]` `[BP 9]` `[BP 10]` `[BP 11]` `[BP 12]` | Armor sets and shields |
-| **Row 3 (13–18)** | `[BP 13]` `[BP 14]` `[BP 15]` `[BP 16]` `[BP 17]` `[BP 18]` | Alchemical brews and potions |
-| **Row 4 (19–24)** | `[BP 19]` `[BP 20]` `[BP 21]` `[BP 22]` `[BP 23]` `[BP 24]` | Masterwork relics and enchants |
+| Slot Range | Contents |
+| :---: | :--- |
+| **Slots 1–6** | Row 1 |
+| **Slots 7–12** | Row 2 |
+| **Slots 13–18** | Row 3 |
+| **Slots 19–24** | Row 4 (if a package has > 24 items, slot 24 displays a `+N` overflow badge on maps) |
 
-### Why the 24-Item Limit Exists:
-
-1. **Inventory GUI Ergonomics**: In interactive inspection menus (`/cb menu` and `/cb item info`), packages render their contents in clean, readable chest slots without requiring messy multi-page pagination for a single bundle.
-2. **Extended Map Graphics Precision**: On CraftingBlueprints Extended, packages render an architectural portfolio grid displaying miniature $16\times16$ Minecraft item sprites—fully customizable via `map.package_grid:`, `map.header:`, `map.title:`, and `map.texts:` (see [Extended Typography & Custom Layers](../extended/typography-and-contours.md)). A $6\times4$ grid cleanly fills the central $128\times128$ map canvas while leaving appropriate margins for headers and title plaques.
-3. **Overflow Handling**: If a package accidentally contains more than 24 blueprints, the first 23 items are rendered normally, and the 24th slot displays an enameled `+N` overflow badge indicating additional contents.
+On CraftingBlueprints Extended, packages render a 6×4 grid of 16×16 item icons—customizable via `map.package_grid:`, `map.header:`, `map.title:`, and `map.texts:` (see [Extended Typography & Custom Layers](../extended/typography-and-contours.md)).
 
 ---
 

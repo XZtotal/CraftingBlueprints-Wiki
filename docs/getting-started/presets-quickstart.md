@@ -1,20 +1,15 @@
 # Fast-Track Onboarding: 1-Click Presets (`/cb preset`)
 
-The fastest way to evaluate, balance, and launch CraftingBlueprints on a production server is through **1-Click Modality Presets**. Instead of authoring dozens of YAML files by hand before your first playtest, presets allow you to deploy fully configured, production-tested progression suites in seconds.
+Use `/cb preset` to deploy ready-to-play blueprint packs (restrictions, permission groups, blueprints, and world loot tables) in one command without editing `config.yml`.
 
 ---
 
-## Solving the "Blank-Page Problem"
+## How Presets Work
 
-A common challenge for server administrators deploying progression gating plugins is the initial time investment: configuring 50 to 150 individual recipe restrictions, blueprint YAML files, permission groups, and economy prices before seeing the plugin in action.
-
-CraftingBlueprints solves this through the `/cb preset` subsystem:
-
-1. **Immediate Playability**: Deploy complete, thematic progression trees in a single command.
-2. **Mathematically Balanced**: Every preset features pre-balanced economy pricing, crafting durability, and permission tiers designed for specific server gameplay styles.
-3. **Safe Inactive Staging**: Presets stored in `presets/` remain completely inert until explicitly applied with `--confirm`.
-4. **Zero `config.yml` Mutation**: Presets deploy modular files into `blueprints/presets/`, `configs/presets/`, `images/presets/`, `loot/presets/`, and `menus/presets/`, leaving your core `config.yml` pristine and untouched.
-5. **Instant Clean Removal**: You can uninstall any active preset at any time with `/cb preset remove <id>`, leaving zero residual data or orphan keys in memory.
+1. **Ready to Play**: Deploy a complete progression pack with pre-configured prices, durabilities, and permission tiers.
+2. **Inactive Staging**: Packs placed in `presets/` stay inactive until applied with `--confirm`.
+3. **Zero `config.yml` Mutation**: Presets write modular files into `blueprints/presets/`, `configs/presets/`, `images/presets/`, `loot/presets/`, and `menus/presets/`, leaving `config.yml` untouched.
+4. **Clean Removal**: Run `/cb preset remove <id>` to uninstall an active preset and remove all of its files and loaded rules.
 
 !!! note "Master Node Requirement"
     On multi-server networks with MySQL synchronization, preset deployment (`/cb preset apply`), uninstallation (`/cb preset remove`), and downloading (`/cb preset download`) must be executed on the designated **Master Node** (`cluster.is-master: true`). Worker nodes reject these commands to prevent database desynchronization.
@@ -143,7 +138,7 @@ When a preset is applied:
 1. Blueprint files are written to `blueprints/presets/<id>/`.
 2. Permission groups, recipe restrictions, and rarities are written to `configs/presets/<id>/`.
 3. World loot tables are written to `loot/presets/<id>/` (unless `--skip-loot` is passed), and optional preset menu files are written to `menus/presets/<id>/` (unless `--skip-menus` is passed).
-4. The engine performs an in-memory **Set Union** ($A \cup B$) between `config.yml` and the modular files in `configs/presets/<id>/`.
+4. The engine merges `config.yml` with the modular files in `configs/presets/<id>/` in memory, deduplicating identical entries.
 5. **`config.yml` is never modified or rewritten.** Your existing comments, custom settings, and formatting remain 100% preserved.
 
 !!! tip "Exporting Shareable Presets (`/cb preset export`)"

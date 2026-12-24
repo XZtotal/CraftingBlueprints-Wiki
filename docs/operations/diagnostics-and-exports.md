@@ -1,6 +1,6 @@
 # Diagnostics & Recipe Exports
 
-CraftingBlueprints provides an enterprise-grade diagnostic and observability subsystem. Designed for network operators and server administrators, the plugin features live in-game health dashboards, non-destructive syntax linting, and automated asynchronous text auditing in `plugins/CraftingBlueprints/exports/`.
+Use `/cb status`, `/cb validate`, `/cb db`, and `/cb export` to inspect plugin health, validate YAML files, and generate text audit reports in `plugins/CraftingBlueprints/exports/`.
 
 ---
 
@@ -23,7 +23,7 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 | **DB Engine** | `MySQL` / `MariaDB` / `SQLite` (Ping: 3ms \| Pool: 2/10) | Low-latency storage pool & active table prefix (`cb_`) |
 | **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 6` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
 | **File Watcher** | `Enabled` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
-| **Cached Items** | `148 total` (142 file-managed, 6 manual) | Fast $\mathcal{O}(1)$ in-memory index |
+| **Cached Items** | `148 total` (142 file-managed, 6 manual) | In-memory blueprint catalog index |
 | **Loaded Menus** | `10 core, 2 custom` | Active declarative menus & shop categories |
 | **In-Game Export** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
 | **Map Buffers** | `16 cached / 128 max` (256 KB JVM) | Flyweight palette LRU memory |
@@ -170,7 +170,7 @@ Dumps every recipe registered in the Bukkit/Paper runtime, categorized into 11 d
 ---
 
 ### 2. `groups_recipes.txt`
-Dumps the complete group progression tree, demonstrating exactly how parent groups pass down recipes to child groups through DAG inheritance.
+Dumps the complete group progression tree, showing which recipes each group grants directly and which are inherited from parent groups.
 
 #### Example Excerpt:
 ```text
@@ -225,9 +225,7 @@ A comprehensive technical audit report designed for server administrators and te
 - **Server Environment**: Java runtime version, operating system, server build version.
 - **Database Configuration**: Engine type (MySQL/SQLite), connection status, pool statistics, and server UUID.
 - **Restriction Engine Coverage**: Total restricted rules, total craftable vanilla materials, potion types, and enchantments.
-- **Progression Coverage Audit**:
-  $$\text{Coverage Percentage} = \frac{\text{Unique Recipes in Groups}}{\text{Total Server Recipes}} \times 100$$
-  Displays what percentage of all server recipes are currently unlocked across configured groups.
+- **Progression Coverage Audit**: Reports what percentage of all server recipes (`unique_recipes_in_groups / total_server_recipes * 100`) are unlocked across configured groups.
 
 - **JVM Memory & Cache Metrics**: Free memory, total memory, active blueprint count in RAM, and quantized map buffers.
 
@@ -249,5 +247,5 @@ When opening a support request or reporting a bug on the official issue tracker:
 - [Static Web Catalog (`/cb export web`)](web-catalog-export.md) — Generating a self-contained offline/static web catalog & economy audit site.
 - [Admin Operations & Scaffolding](admin-commands.md) — Administrative CLI commands and `/cb validate`.
 - [LuckPerms Guide & OP Isolation](luckperms-permissions.md) — Permission nodes and group assignment.
-- [Hierarchical Permission Groups](../progression/permission-groups.md) — Defining DAG group inheritance.
+- [Hierarchical Permission Groups](../progression/permission-groups.md) — Defining group inheritance.
 - [Modular Configurations](../progression/modular-configs.md) — Modular config merging in `configs/`.

@@ -1,6 +1,6 @@
 # Static Web Catalog & Analytics Exporter (`/cb export web-export`)
 
-CraftingBlueprints includes a built-in **Static Web Catalog & Analytics Exporter** that compiles your entire server blueprint catalog—including pixel-perfect 128×128 map PNG renders, rarity tiers, target progression ladders, economy analytics, mystery roll probabilities, world loot tables, permission groups, and integrity audits—into a completely self-contained static web application.
+Run `/cb export web-export` to generate a self-contained static web catalog of your server's blueprints—including 128×128 map PNG renders, rarity tiers, target progression ladders, economy analytics, mystery roll probabilities, world loot tables, permission groups, and integrity audits.
 
 No backend server, database connection, Node.js runtime, or external CDN is required. Open the exported `index.html` directly from your computer (`file://`) for private administration, or upload the folder to GitHub Pages, Cloudflare Pages, Netlify, or Nginx as a public catalog for your players.
 
@@ -64,7 +64,7 @@ in-game-export:
     # Subdirectory inside in-game-export.directory
     directory: "web-export"
 
-    # Render pixel-perfect 128×128 PNG map cards into maps/
+    # Render 128×128 PNG map cards into maps/
     render-map-images: true
 
     # Visibility mode: "full" (Admin Audit) | "public" (Player-Facing Catalog)

@@ -111,7 +111,7 @@ For advanced, highly granular progression rules:
 ```
 
 ### 4. Enchantment Level Thresholds (`@level`, `@min+`, `@min-max`)
-Enchantment restriction rules (`enchant:`, `enchantment:`, `anvil:`, `enchant_table:`) support an optional trailing `@` level constraint—seamlessly covering both vanilla levels and over-vanilla custom levels (e.g. VI, X, 255):
+Enchantment restriction rules (`enchant:`, `enchantment:`, `anvil:`, `enchant_table:`) support an optional trailing `@` level constraint, covering both vanilla levels and over-vanilla custom levels (e.g. VI, X, 255):
 
 | Rule Syntax | Levels Free | Levels Restricted | Example Use Case |
 | :--- | :--- | :--- | :--- |

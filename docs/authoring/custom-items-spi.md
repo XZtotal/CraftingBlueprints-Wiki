@@ -1,10 +1,6 @@
 # Custom Items & Third-Party SPI
 
-In modern Minecraft servers, custom weapons, tools, and armors are rarely simple vanilla items. Plugins such as **ItemsAdder**, **Nexo**, **Oraxen**, **MMOItems**, **EcoItems**, and **MythicMobs** introduce hundreds of custom items that share common vanilla materials (such as `DIAMOND_SWORD`, `BOW`, or `NETHERITE_CHESTPLATE`), differentiated only by `CustomModelData`, persistent NBT/PDC tags, or custom recipe keys.
-
-If a plugin only inspects raw Bukkit materials, restricting `DIAMOND_SWORD` would inadvertently restrict *every* custom sword on your server, or conversely, custom swords would bypass progression rules entirely.
-
-CraftingBlueprints solves this with the **`ItemIdentifierProvider` Service Provider Interface (SPI)**—an extensible, soft-depend matching engine that identifies custom items with zero hard dependencies.
+CraftingBlueprints can restrict and create blueprints for custom items from **ItemsAdder**, **Nexo**, **Oraxen**, **MMOItems**, **EcoItems**, **MythicMobs**, custom `CustomModelData`, and Bukkit/datapack recipe keys—without hard dependencies and without colliding with vanilla materials (such as restricting a custom `DIAMOND_SWORD` independently of the vanilla diamond sword).
 
 ---
 
@@ -46,14 +42,10 @@ flowchart TD
 
 ## The First-Match-Wins Binding Rule
 
-To guarantee fairness and prevent exploit loops, CraftingBlueprints adheres to the **First-Match-Wins Binding Rule**:
+CraftingBlueprints evaluates candidate IDs in strict priority order: **Custom Plugin ID → Recipe Key → CustomModelData → Vanilla Material**.
 
-$$\text{Candidates} = [\text{CustomExact}, \text{RecipeKey}, \text{CustomModelData}, \text{VanillaMaterial}]$$
-
-1. **Candidate Scanning**: The engine iterates through the candidates in descending priority order.
-2. **First Match Elected**: The first candidate that matches an active blueprint or a configured recipe restriction becomes the **Binding Requirement** ($R_{\text{bind}}$).
-3. **Evaluation Halts Immediately**: Lower-tier candidates are completely ignored.
-4. **Single-Blueprint Guarantee**: The player is required to possess and consume charges for **only** $R_{\text{bind}}$. A player is never charged twice for crafting a single item.
+1. The first candidate that matches an active blueprint or restriction becomes the single **binding requirement**.
+2. Lower-priority candidates are ignored, so a player is never charged twice for one craft and a vanilla blueprint never bypasses a custom item restriction.
 
 ### Example Scenario: Custom Ruby Sword vs. Vanilla Diamond Sword
 

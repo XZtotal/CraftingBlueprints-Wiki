@@ -59,9 +59,9 @@ groups:
 
 ---
 
-## Directed Acyclic Graph (DAG) Inheritance
+## Group Inheritance & Circular Loop Protection
 
-CraftingBlueprints models group hierarchies as a **Directed Acyclic Graph (DAG)**. When a group inherits from another, an edge is formed from child to parent:
+Groups can inherit all recipes from one or more parent groups using `inherits:`:
 
 ```mermaid
 flowchart TD
@@ -73,18 +73,14 @@ flowchart TD
     vip -->|inherits| default
 ```
 
-### Mathematical Set Union
-When the plugin resolves recipes for group $G$, it computes the complete mathematical set union across all direct patterns and inherited ancestors:
+### Automatic Merging & Fast Lookups
+When resolving a group, CraftingBlueprints combines its direct `blueprints:` entries with all recipes inherited from its parent groups (and their parents), deduplicating repeated entries automatically:
 
-$$\text{Recipes}(G) = \text{DirectRecipes}(G) \cup \bigcup_{P \in \text{Parents}(G)} \text{Recipes}(P)$$
+1. **No Duplication**: Define starter recipes once in `default` and inherit them in higher tiers.
+2. **Fast Runtime Lookups**: Resolved recipes are compiled into an in-memory lookup table at load time, adding negligible overhead during crafting.
 
-This guarantees:
-
-1. **Zero Redundancy**: You never need to duplicate basic recipes in higher-tier groups.
-2. **Instant $O(1)$ Lookup**: Resolved recipes are compiled into a high-speed in-memory hash set, ensuring zero TPS impact during crafting attempts.
-
-### 3-Color Cycle Detection & Safe Pruning
-If a server administrator accidentally configures a circular inheritance loop (for example, `default` inherits from `vip`, which inherits from `pro`, which inherits back from `default`):
+### Circular Inheritance Protection
+If you accidentally configure a circular loop (for example, `default` inherits from `vip`, which inherits from `pro`, which inherits back from `default`):
 
 ```mermaid
 flowchart LR
@@ -101,15 +97,13 @@ flowchart LR
     style pro stroke:#ff4444,stroke-width:2px
 ```
 
-The engine employs a **Depth-First Search (DFS) with 3-Color State Tracking** (Unvisited, Visiting, Visited):
+CraftingBlueprints automatically detects circular inheritance chains on load:
 
-1. When traversing ancestors, any node encountered in the `Visiting` state indicates a cycle.
-2. The engine logs a clear diagnostic warning:
+1. Logs a warning showing the exact loop:
    ```text
    [CraftingBlueprints] Cyclic group inheritance detected: default -> vip -> pro -> default. Pruning cycle.
    ```
-
-3. The circular branch is safely terminated and pruned in memory. **The server will never freeze, hang, or suffer a `StackOverflowError`.**
+2. Breaks the circular branch safely so the server never freezes or crashes.
 
 ---
 

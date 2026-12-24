@@ -149,7 +149,7 @@ templates:
 ## Live Hot-Reload, Multi-Server Sync & CLI Workflow
 
 ### 1. Automatic Hot-Reload
-When `file-management.auto-reload.enabled: true` is configured on your server (or Master Node), saving any YAML file inside `menus/` automatically validates and reloads the menu registry after the debounce window, refreshing open player menus seamlessly without kicking players or losing their navigation stack.
+When `file-management.auto-reload.enabled: true` is configured on your server (or Master Node), saving any YAML file inside `menus/` automatically validates and reloads the menu registry after the debounce window, refreshing open player menus without kicking players or losing their navigation stack.
 
 ### 2. Atomic Fail-Safe Protection
 If a saved YAML file contains a syntax error (such as broken indentation or a stray tab), the reload **aborts atomically**:

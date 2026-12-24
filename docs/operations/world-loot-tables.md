@@ -1,22 +1,19 @@
 # World Loot & Chest Injection
 
-CraftingBlueprints features an enterprise-grade, event-driven loot injection engine that naturally distributes blueprint items across your Minecraft world. Rather than forcing players to acquire blueprints exclusively through administrative commands, shops, or quests, server administrators can populate blueprints throughout world dungeons, Nether fortresses, Ancient Cities, 1.21 Trial Chamber Vaults, archaeology brush sites, fishing treasures, and mob drops.
+CraftingBlueprints injects blueprint items directly into natural Minecraft loot containers—dungeons, Nether fortresses, Bastions, Ancient Cities, 1.21 Trial Chamber Vaults, archaeology sites, fishing treasures, and mob drops—when players open or trigger them (`LootGenerateEvent`).
 
 ---
 
-## Zero-Lag Event-Driven Architecture
+## Event-Driven Loot Generation
 
-Traditional loot injection plugins often scan world chunks on generation or run repeating background tasks that introduce server tick lag and inflate region files. CraftingBlueprints uses a **zero-lag, event-driven architecture**:
-
-- **Native Paper/Bukkit Interception**: The engine hooks into `org.bukkit.event.world.LootGenerateEvent` at the native server level.
-- **Lazy Evaluation**: In Minecraft, container loot tables are generated *lazily* only when a player physically opens an unopened chest, interacts with an ominous vault, brushes a block, or catches a fish. CraftingBlueprints calculates rolls solely at the exact instant of interaction.
-- **Zero World Scanners**: The engine runs zero chunk-scanning tasks, schedules no heavy world iteration threads, and causes **0 TPS degradation**.
+- **Native Interception**: Hooks `LootGenerateEvent` directly when a player opens an unopened chest, unlocks a vault, brushes suspicious sand/gravel, fishes, or kills a mob.
+- **No Chunk Scanners**: Runs no background chunk-scanning tasks and does not modify world region files ahead of time.
 
 ```mermaid
 flowchart TD
     Player["<b>1. Container Interaction</b><br/>Opens dungeon chest, vault, or archaeology"]
     Event["<b>2. Loot Event Fires</b><br/>Bukkit <code>LootGenerateEvent</code> dispatched"]
-    Pipeline["<b>3. Pipeline Intercepts</b><br/>Evaluates CDF roll &amp; item factories"]
+    Pipeline["<b>3. Loot Roll</b><br/>Evaluates weighted pool &amp; builds blueprint item"]
     Loot["<b>4. Chest Loot Populated</b><br/>Container opens containing blueprint"]
 
     Player --> Event
@@ -226,28 +223,15 @@ loot:
 
 ---
 
-## Statistical Cumulative Distribution Function (CDF) Sampling
+## Weighted Pool Probabilities & Luck Scaling
 
-CraftingBlueprints avoids naive random selection algorithms that produce statistical bias or performance degradation. Instead, the engine precomputes a **Cumulative Distribution Function (CDF)** array for every pool upon configuration loading:
+Each entry in a pool has an integer `weight`. Its chance of being selected when the pool rolls is `entry_weight / total_pool_weight`.
 
-1. Let a pool have entries $E_1, E_2, \dots, E_N$ with relative weights $W_1, W_2, \dots, W_N$.
-2. The cumulative weight array $C$ is computed such that:
-   $$C_k = \sum_{i=1}^k W_i \quad \text{for } 1 \le k \le N$$
+When `luck-affects-chance: true` is enabled, the player's Luck attribute scales the pool's `chance` using:
 
-3. When rolling the pool, a uniform pseudo-random integer $r$ is drawn from $[1, C_N]$.
-4. The winning entry index $k$ is resolved via **binary search** (`Arrays.binarySearch`), executing in $O(\log N)$ time complexity.
+`effective_chance = base_chance * (1 + luck * luck_modifier)`
 
-$$\text{Probability of entry } E_k = \frac{W_k}{\sum_{i=1}^N W_i}$$
-
-### Player Luck Influence Calculation
-
-When `luck-affects-chance: true` is enabled, the player's Minecraft Luck attribute alters the base pool roll probability:
-
-$$\text{Effective Chance} = \text{Chance}_{\text{base}} \times \left(1.0 + \text{Luck} \times \text{luckModifier}\right)$$
-
-For example, with a base chance of $0.25$ ($25\%$), a player drinking a Potion of Luck ($\text{Luck} = 2$) with `luck-modifier: 0.05` experiences:
-
-$$\text{Effective Chance} = 0.25 \times \left(1.0 + 2 \times 0.05\right) = 0.25 \times 1.10 = 0.275 \quad (27.5\%)$$
+For example, with `chance: 0.25` (25%), `luck-modifier: 0.05`, and a Potion of Luck (`Luck = 2`), the effective chance becomes `0.25 * 1.10 = 0.275` (27.5%).
 
 ---
 
@@ -291,7 +275,7 @@ Administrators can simulate, inspect, calibrate, and reload the loot engine in r
 
 | Command | Permission | Sender | Description |
 | :--- | :--- | :---: | :--- |
-| `/cb loot reload` | `craftingblueprints.admin.loot` | Any | Reloads all `.yml` tables in `loot/`, validates entries, and recompiles CDF arrays and regex matchers. |
+| `/cb loot reload` | `craftingblueprints.admin.loot` | Any | Reloads all `.yml` tables in `loot/`, validates entries, and updates active loot pools and table matchers. |
 | `/cb loot test <table_key> [iterations] [luck]` | `craftingblueprints.admin.loot` | Any | Runs an asynchronous Monte Carlo simulation of loot rolls without modifying world blocks. |
 | `/cb loot roll <pool_id> [player]` | `craftingblueprints.admin.loot` | Any | Samples a pool and awards the rolled blueprint item directly to a player. |
 
@@ -326,7 +310,7 @@ To test specific pools or award custom drops during events or quests:
 /cb loot roll mythic_vault PlayerName
 ```
 
-The engine samples the specified pool using CDF random selection and places the resulting physical blueprint item directly into the player's inventory (or drops it at their feet if full).
+The engine rolls the specified pool using its configured weights and places the resulting physical blueprint item directly into the player's inventory (or drops it at their feet if full).
 
 ---
 

@@ -1,6 +1,6 @@
 # LuckPerms Guide & OP Isolation
 
-CraftingBlueprints integrates seamlessly with modern Bukkit/Paper permission managers, with **LuckPerms** serving as the industry standard. This guide provides copy-paste permission tiers for production networks, a complete master table of all permission nodes (including granular subcommand and per-station bypass permissions), and a deep dive into the **Operator Isolation Invariant** (`permissions.op-bypass: false`).
+Copy-paste LuckPerms permission setups, the complete list of CraftingBlueprints permission nodes (including granular subcommand and per-station bypasses), and how the **Operator Isolation** rule (`permissions.op-bypass: false`) works.
 
 ---
 

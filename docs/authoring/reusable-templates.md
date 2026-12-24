@@ -200,9 +200,9 @@ plugins/CraftingBlueprints/blueprints/
 
 ## Cascading Deep-Merge Precedence
 
-When CraftingBlueprints compiles a blueprint, it merges configurations using a strict five-stage cascading pipeline:
+When CraftingBlueprints compiles a blueprint, it merges settings in order from most general to most specific:
 
-$$\text{Folder Defaults} \;\longrightarrow\; \text{File Defaults} \;\longrightarrow\; \text{Inherited Templates (Left-to-Right)} \;\longrightarrow\; \text{Blueprint Local Config}$$
+**Folder Defaults (`default:`) → File Defaults (`file_default:`) → Inherited Templates (left to right) → Blueprint Local Config**
 
 ```mermaid
 flowchart TD

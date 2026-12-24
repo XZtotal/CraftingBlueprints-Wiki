@@ -6,7 +6,7 @@ This tutorial walks you through setting up a complete end-game progression loop:
 
 ```mermaid
 flowchart LR
-    Chest["<b>Vanilla Bastion Chest</b><br/><code>minecraft:chests/bastion_*</code><br/>• 45% pool roll chance<br/>• Weighted CDF entry selection"]
+    Chest["<b>Vanilla Bastion Chest</b><br/><code>minecraft:chests/bastion_*</code><br/>• 45% pool roll chance<br/>• Weighted entry selection"]
     Scroll["<b>Player Inventory</b><br/>📜 Netherite Plate Blueprint<br/>• Right-click to study scroll"]
     Smith["<b>1.20+ Smithing Table</b><br/>• Diamond Chestplate + Netherite Ingot<br/>• Gated by blueprint knowledge"]
 
@@ -193,7 +193,7 @@ loot:
 
 - **`chance: 0.45`**: 45% of opened Bastion chests will roll for blueprints.
 - **`rolls: { min: 1, max: 2 }`**: When successful, the chest yields 1 or 2 blueprint items.
-- **Cumulative Distribution Function (CDF)**: Higher weights (`25` for boots vs `10` for chestplate) make the chestplate the rarest and most coveted prize.
+- **Weighted Selection**: Higher weights (`25` for boots vs. `10` for chestplate) make the chestplate rarer than the boots.
 - **`replace-trash-if-full: true`**: If vanilla loot fills all 27 slots of a chest, the engine safely replaces low-value items (e.g. bones, arrows, gravel) with the blueprint so the reward is never lost.
 
 ---

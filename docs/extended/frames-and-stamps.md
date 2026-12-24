@@ -1,5 +1,5 @@
 !!! tip "Supporter Feature (Extended Edition)"
-    Custom corner architectural frames, custom PNG frames and badges, perimeter color gradients, bespoke authentication status stamps, and customized level badge themes are exclusive to **CraftingBlueprints Extended** (Supporter Edition). On the free base edition, blueprints render maps cleanly using built-in theme presets (`map: { theme: <name> }`). See [Map Blueprints & Themes](../authoring/map-themes.md).
+    Custom corner frames, custom PNG frames and badges, perimeter color gradients, custom status stamps, and customized level badge themes are exclusive to **CraftingBlueprints Extended**. On the free Base Edition, blueprints render maps cleanly using built-in theme presets (`map: { theme: <name> }`). See [Map Blueprints & Themes](../authoring/map-themes.md).
 
 # Frames, Badges, Level Badges & Status Stamps
 
@@ -62,7 +62,7 @@ singles:
     <img src="../assets/images/extended/frame_rosette.png" alt="Rosette Frame" />
     <h4>Rosette</h4>
     <code>frame: "rosette"</code>
-    <p>Banknote-grade rosettes with lower pedestal rail for legendary weapons and boss gear.</p>
+    <p>Ornamental corner rosettes with a lower pedestal rail for legendary weapons and boss gear.</p>
   </div>
 
   <div class="theme-card">
@@ -154,8 +154,8 @@ singles:
   </div>
 
   <div class="theme-card">
-    <img src="../assets/images/extended/border_custom_colors.png" alt="Bespoke Border Colors" />
-    <h4>Bespoke Inner & Outer Borders</h4>
+    <img src="../assets/images/extended/border_custom_colors.png" alt="Custom Border Colors" />
+    <h4>Custom Inner &amp; Outer Borders</h4>
     <code>border.outer_color: "#38bdf8"</code>
     <p>Customize outer and inner hairline rule colors independently via <code>border:</code> on any background.</p>
   </div>

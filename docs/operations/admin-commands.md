@@ -43,9 +43,7 @@ Awards physical blueprint items to online players. Ideal for quest rewards, dona
 
 #### Operational Safeguards & Input Sanitization:
 
-- **Quantity Bounds**: The `amount` parameter is strictly bounded:
-  $$1 \le \text{amount} \le 2304$$
-  Values $\le 0$, non-numeric characters, or quantities exceeding a full player inventory ($36 \text{ slots} \times 64 = 2304$) are rejected immediately.
+- **Quantity Bounds**: `amount` must be between `1` and `2304` (a full 36-slot inventory of 64-item stacks). Zero, negative, non-numeric, or larger values are rejected immediately.
 
 - **Physical Leftover Preservation (Anti-Loss Protection)**:
   When invoking `inventory.addItem(...)`, any items that cannot fit into the target player's inventory are captured in the leftovers map. The engine **never deletes overflowing items silently**; instead, all unplaced `ItemStack` instances are spawned directly at `player.location` in the world via `world.dropItem(...)` and an inventory full notice is returned.
@@ -123,7 +121,7 @@ Performs an in-memory compilation and dry-run syntax audit of every file inside 
 - **Zero Database Modification**: Standard `/cb validate` executes strictly in-memory. Database records and active player caches remain untouched.
 - **Safe Blueprint YAML Auto-Fix (`--fix`)**: Applies documented migrations for deprecated `map:` visual keys and legacy frame aliases non-destructively—preserving YAML comments, saving timestamped backups to `plugins/CraftingBlueprints/backups/blueprints/` (retaining the latest 10), writing atomically, and re-running validation immediately afterward.
 - **First-Win Collision Reporting**: Detects duplicate IDs across files and reports which file takes priority under alphabetical traversal.
-- **Typo Suggestions**: Uses Levenshtein distance algorithms to suggest corrections for misspelled frame styles, badge types, and background themes.
+- **Typo Suggestions**: Automatically suggests closest matches for misspelled frame styles, badge types, themes, actions, or rarity IDs.
 
 ---
 
@@ -144,7 +142,7 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 | **Database** | `MySQL` / `MariaDB` / `SQLite` (Ping: 4ms \| Pool: 2/10) | Active persistent storage pool & table prefix (`cb_`) |
 | **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 6` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
 | **File Watcher** | `Active` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
-| **Cached Items** | `142 total` (138 file-managed, 4 manual) | Fast $\mathcal{O}(1)$ in-memory index |
+| **Cached Items** | `142 total` (138 file-managed, 4 manual) | In-memory blueprint catalog index |
 | **Loaded Menus** | `10 core, 2 custom` | Active declarative menus & shop categories |
 | **Storage Exporter** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
 | **Map Buffers** | `12 cached / 128 max` (192 KB RAM) | Flyweight palette LRU memory |
@@ -229,7 +227,7 @@ Blueprints defined in YAML configuration files (`blueprints/`) have their `is_fi
 
 ## Automated Recipe Scaffolder (`/cb generate`)
 
-The automated recipe scaffolder solves the "blank page problem" by scanning existing server recipes, vanilla registries, or external custom item plugins and generating schema-valid blueprint YAML files.
+Use `/cb generate` to scan registered Bukkit recipes or external custom item plugins and generate schema-valid blueprint YAML files automatically.
 
 ### Command Syntax
 
@@ -268,7 +266,7 @@ The automated recipe scaffolder solves the "blank page problem" by scanning exis
 | `--template` | `<name>` | None | Attaches a reusable template mixin from `templates/` to every entry. |
 | `--out` | `<path.yml>` | Auto | Specifies destination file relative to `blueprints/` (e.g. `weapons/swords.yml`). |
 | `--theme` | `<theme>` | Calibrated | Overrides map visual theme (e.g. `forge`, `royal`, `technical`). |
-| `--frame` | `<frame>` | Calibrated | Overrides Guilloché frame style (e.g. `bracket`, `rosette`, `chamfer`). |
+| `--frame` | `<frame>` | Calibrated | Overrides corner frame style (e.g. `bracket`, `rosette`, `chamfer`). |
 | `--prefix` | `<id_prefix>` | None | Prepends a prefix to all generated blueprint IDs to prevent collisions. |
 | `--dry-run` | Flag | `false` | Previews matching count and sample IDs without writing to disk or database. |
 | `--force` | Flag | `false` | Overwrites destination file and forces First-Win precedence over collisions. |

@@ -1,6 +1,6 @@
 # Player Command Guide
 
-CraftingBlueprints provides an intuitive, player-centric command suite designed to make blueprint progression transparent and frictionless. Players can inspect unlocked recipes, monitor remaining craft usages and expiration clocks, navigate personal progression menus, and trade blueprints via the server economy.
+Reference for all player-facing `/cb` commands: browsing menus and the shop, inspecting blueprints, checking crafting eligibility, buying/selling, and managing team sharing.
 
 ---
 

@@ -64,35 +64,20 @@ mysteries:
 
 ---
 
-## Cumulative Distribution Sampling (CDF)
+## Weighted Pool Probabilities
 
-To prevent statistical bias and guarantee high performance even with hundreds of pool entries, CraftingBlueprints evaluates rolls using **Cumulative Distribution Function (CDF) Sampling**:
+Each reward in `pool:` has an integer `weight`. The chance of rolling an entry is `entry_weight / total_pool_weight`:
 
-$$\text{Total Pool Weight } W = \sum_{i=1}^{N} w_i$$
-
-$$\text{Individual Probability } P(i) = \frac{w_i}{W} \times 100\%$$
-
-```
-Weighted Pool Distribution:
-  Item 1 (diamond_pickaxe_permit):    weight: 60  ->  60 / 100 = 60.0%
-  Item 2 (diamond_chestplate):        weight: 25  ->  25 / 100 = 25.0%
-  Item 3 (speed_alchemy_pass):        weight: 12  ->  12 / 100 = 12.0%
-  Item 4 (netherite_chestplate):      weight: 3   ->   3 / 100 =  3.0%
-  ---------------------------------------------------------------------
-  Total Pool Weight (W):                     100               100.0%
+```text
+Weighted Pool Example:
+  diamond_pickaxe_permit:   weight: 60  ->  60 / 100 = 60.0%
+  diamond_chestplate:       weight: 25  ->  25 / 100 = 25.0%
+  speed_alchemy_pass:       weight: 12  ->  12 / 100 = 12.0%
+  netherite_chestplate:     weight:  3  ->   3 / 100 =  3.0%
+  Total Weight:                    100               100.0%
 ```
 
-### High-Performance $O(\log N)$ Sampling
-
-Rather than performing slow linear iteration, CraftingBlueprints compiles the weights into a prefix-sum array and uses **binary search**:
-
-```
-Prefix Sum Array: [ 60, 85, 97, 100 ]
-Random Sample r in [0, 100):
-  If r = 72 -> Binary search locates bucket index 1 (DIAMOND_CHESTPLATE).
-```
-
-This guarantees $\mathcal{O}(\log N)$ rolling performance, ensuring that even large community crate pools execute in microseconds without impacting server tick rates (TPS).
+Weights do not need to add up to 100—any positive integers work and are normalized automatically.
 
 ---
 
@@ -163,16 +148,14 @@ An entry in a mystery pool is treated as a duplicate **if and only if** the rede
 
 ---
 
-## Right-Click Redemption & Player UX
-
-When a player acquires an Arcane Mystery Scroll, the rolling workflow is smooth, tactile, and secure:
+## Right-Click Redemption Flow
 
 ```mermaid
 flowchart TD
-    Hold["<b>1. Player Holds Scroll</b><br/>Held in main hand with active mystery scroll PDC"]
-    Click["<b>2. Right-Click Trigger</b><br/>Decrements 1 scroll &amp; cancels block placement"]
-    Roll["<b>3. CDF Random Sampling</b><br/>Fast binary search in $\mathcal{O}(\log N)$"]
-    Unlock["<b>4. Atomic Reward Unlock</b><br/>Saves to player profile, syncs recipe book, plays chime"]
+    Hold["<b>1. Player Holds Scroll</b><br/>Valid mystery scroll in main hand"]
+    Click["<b>2. Right-Click</b><br/>Consumes 1 scroll &amp; cancels block placement"]
+    Roll["<b>3. Weighted Roll</b><br/>Selects reward honoring duplicate_policy"]
+    Unlock["<b>4. Reward Unlock</b><br/>Saves to profile, syncs recipe book, plays effects"]
 
     Hold --> Click
     Click --> Roll

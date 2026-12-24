@@ -82,7 +82,7 @@ if (CraftingBlueprintsProvider.isAvailable()) {
 
 | Accessor | Interface | Responsibility |
 | :--- | :--- | :--- |
-| `api.players()` | `PlayerBlueprintService` | Non-blocking O(1) cache reads, reactive owner-load futures, custom-station craft checks & consumption, requirement evaluation, and cluster-safe serialized mutations (grant/revoke/clear/share). |
+| `api.players()` | `PlayerBlueprintService` | Non-blocking cache reads, reactive owner-load futures, custom-station craft checks & consumption, requirement evaluation, and cluster-safe serialized mutations (grant/revoke/clear/share). |
 | `api.catalog()` | `BlueprintCatalogService` | Read-only access to blueprint definitions (`SINGLE`, `PACKAGE`, `MYSTERY`), reverse target lookups, rarities, permission groups, default targets, and read-only mystery rolls. |
 | `api.items()` | `BlueprintItemService` | Create physical blueprint `ItemStack`s (with optional owner and stack amount), manage ownership, inspect item metadata, redeem scrolls programmatically, and resolve custom item identifiers. |
 | `api.stations()` | `StationRestrictionService` | Evaluate item, recipe, and level-capped enchantment restrictions on a `CraftingStation`, query world/loot filters, station enablement toggles, tracked workstation owners, and claim automation. |
@@ -111,7 +111,7 @@ The API exposes pure-Java enums so your plugin never depends on magic integers:
 
 ### 1. Player Progression (`PlayerBlueprintService`)
 
-Strictly separates **main-thread-safe O(1) cache reads** from **asynchronous `CompletableFuture` database operations**:
+Strictly separates **main-thread-safe cache reads** from **asynchronous `CompletableFuture` database operations**:
 
 - **Synchronous Cache Reads (Main-Thread Safe, Zero JDBC)**:
   - `getProfileStatus(UUID)` → `ProfileLoadStatus` (`LOADED_OWNER`, `READ_ONLY_CACHED`, `LOADING`, `NOT_FOUND`, `NOT_LOADED`)
@@ -121,7 +121,7 @@ Strictly separates **main-thread-safe O(1) cache reads** from **asynchronous `Co
   - `getHighestUnlockedEnchantmentLevelCached(UUID, CraftingStation, String enchantmentKey)` — returns highest unlocked cap (`0` if none, `Integer.MAX_VALUE` if uncapped).
   - `getBlueprintGrantCached(UUID, BlueprintType, String blueprintKey)`
   - `getUnlockedBlueprintsCached(UUID)` / `getUnlockedBlueprintsCached(UUID, BlueprintType)`
-  - `getUnlockedCountCached(UUID)` — O(1) personal blueprint count without list allocation.
+  - `getUnlockedCountCached(UUID)` — cached personal blueprint count without list allocation.
   - `getPlayerGroupIdsCached(UUID)` — active permission group IDs on the cached profile.
   - `getPlayerTeamId(UUID)` / `getPlayerTeammates(UUID)` / `getSharedBlueprintsCached(UUID)` — read-only inspection of active team membership and shareable teammate blueprints.
   - `resolveEffectiveAccess(UUID, BlueprintType, String blueprintKey [, CraftingStation])` → `BlueprintAccessInfo` — reports exact `GrantSource` (`DEFAULT_CONFIG`, `GROUP`, `PERSONAL`, `TEAM_SHARED`), matched station/base key, group ID, or teammate owner UUID without firing events or executing JDBC.
@@ -440,7 +440,7 @@ public class QuestProgressionListener implements Listener {
 
 ## Thread-Safety, Cluster & Error Handling Contracts
 
-1. **Never Block the Primary Thread**: Synchronous cache queries (`*Cached`) execute in `O(1)` time without JDBC I/O. Never call `.join()` or `.get()` on async `CompletableFuture`s from `Bukkit.isPrimaryThread()`.
+1. **Never Block the Primary Thread**: Synchronous cache queries (`*Cached`) read directly from memory without JDBC I/O. Never call `.join()` or `.get()` on async `CompletableFuture`s from `Bukkit.isPrimaryThread()`.
 2. **Cluster Lock Safety**: Read-only async queries (`loadProfileAsync`, `hasBlueprintAsync`) never steal active player reservations from another network server. Mutations automatically coordinate across cluster nodes and release temporary reservations immediately after completing.
 3. **Structured Error Model**:
    - Expected domain outcomes (`PLAYER_NOT_FOUND`, `NO_BENEFIT`, `CANCELLED_BY_EVENT`, `UNKNOWN_BLUEPRINT`, `QUEUE_FULL`, `LOCK_TIMEOUT`, `REQUIREMENTS_NOT_MET`, `REJECTED`) complete normally with a `BlueprintMutationResult`.

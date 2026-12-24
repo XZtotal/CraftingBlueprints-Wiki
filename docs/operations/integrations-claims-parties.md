@@ -68,10 +68,9 @@ When multiple claim plugins coexist, CraftingBlueprints queries all enabled and 
 
 When an automated event occurs at a workstation block (such as smelting in a furnace, brewing in a stand, or redstone cycling in a 1.21 Crafter):
 
-1. **Claim / Island Detection**: The engine queries all active claim providers covering the block location.
-2. **Owner Set Resolution**: If one or more claims cover the block, the engine resolves the registered owners:
-   $$\text{Owners} = \{ \text{UUID}_1, \text{UUID}_2, \dots, \text{UUID}_n \}$$
-3. **Knowledge Verification**: The engine verifies whether **any owner** in the set possesses the required blueprint in **permanent** or **active timed** state.
+1. **Claim / Island Detection**: Queries all active claim providers covering the block location.
+2. **Owner Set Resolution**: Collects the registered owner UUIDs from covering claims/islands.
+3. **Knowledge Verification**: Checks whether **any owner** in the set possesses the required blueprint in **permanent** or **active timed** state.
 4. **Autonomous Execution**: If at least one owner owns the blueprint, the automated process is authorized to proceed. Individual players do not need to stand by furnaces or constantly re-tag hoppers.
 
 ### 1.2 Strict Prohibition of Limited-Use Automation
@@ -178,12 +177,12 @@ In cooperative servers, players often log on at different hours. CraftingBluepri
 * **`require-owner-online: false` (Default)**: Party members can craft using blueprints owned by teammates even when those teammates are offline. Blueprint data is resolved from memory caches without database blocking.
 * **`require-owner-online: true`**: Blueprints are only accessible while the owner is actively logged into the server. If the owner logs out, their shared knowledge is temporarily inaccessible to teammates.
 
-### 2.5 In-Memory Cache Performance (`TeamSharedCache`)
+### 2.5 In-Memory Team Cache
 
-To ensure that party checks never cause lag spikes during high-frequency crafting or redstone cycles:
+Teammate lookups are cached in memory so party checks never stall crafting or redstone ticks:
 
-* **$\mathcal{O}(1)$ Lookup Time**: Per-player teammate sets are resolved from the active provider in a concurrent in-memory cache.
-* **Event-Driven Invalidation**: The cache refreshes automatically on `BlueprintUnlockEvent`, `BlueprintExpireEvent`, party membership changes (join/leave/disband), or via a sliding 15-second time-to-live (TTL).
+* **Cached Lookups**: Per-player teammate sets are served from a concurrent in-memory cache.
+* **Event-Driven Invalidation**: The cache refreshes automatically on blueprint unlock/expiration, party membership changes (join/leave/disband), or after the configured `cache-ttl-seconds` (default 15 seconds).
 
 ---
 

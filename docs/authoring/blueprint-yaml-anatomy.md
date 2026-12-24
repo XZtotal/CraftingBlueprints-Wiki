@@ -309,7 +309,7 @@ singles:
 ```
 
 ### Convenience Shorthands & Opt-In Mode
-* **Shorthands**: Root aliases `buyable: true|false`, `sellable: true|false`, `buy_requires: { ... }`, `sell_requires: { ... }`, and boolean forms `economy.buy: false` / `economy.sell: false` normalize directly into the canonical `economy:` structure and compose seamlessly across templates.
+* **Shorthands**: Root aliases `buyable: true|false`, `sellable: true|false`, `buy_requires: { ... }`, `sell_requires: { ... }`, and boolean forms `economy.buy: false` / `economy.sell: false` normalize directly into the canonical `economy:` structure and inherit across templates.
 * **Separate Purchase vs. Redemption Gating**: Placing rank/group gates under `economy.buy.requires` restricts **who can buy** the blueprint from `/cb buy`, while still allowing other players to redeem a physical scroll if gifted or found in world loot.
 * **Strict Opt-In Shop Mode**: Set `economy.buy.require-explicit-enabled: true` or `economy.sell.require-explicit-enabled: true` in `config.yml` so blueprints with reference `price` values are only buyable/sellable when `economy.buy.enabled: true` / `economy.sell.enabled: true` is explicitly declared.
 
@@ -484,7 +484,7 @@ file_default:
     CraftingBlueprints allows rendering blueprints as high-resolution architectural schematics directly on in-game Minecraft maps (`Material.FILLED_MAP`).
     
     * **Standard Edition**: Choose from **26 pre-calibrated themes** (`map: { theme: steel }`) to give each blueprint tier an authentic look (Steel, Verdigris, Technical, Amethyst, Royal, Rainbow Astral). Explore the [Map Blueprints & Themes Guide](map-themes.md) for full configuration steps, tier recommendations, and a complete visual gallery.
-    * **Extended Edition**: Unlocks deep, layer-by-layer technical drafting customization (custom background PNGs, bespoke Guilloché security frames, custom wax seals, temporal capsules, and Bayer gradient typography). See the [Technical Drafting Engine Overview](../extended/drafting-overview.md).
+    * **Extended Edition**: Unlocks layer-by-layer map customization (custom background PNGs, custom corner frames, custom stamps, level badges, and gradient titles). See the [Technical Drafting Engine Overview](../extended/drafting-overview.md).
 
 ---
 

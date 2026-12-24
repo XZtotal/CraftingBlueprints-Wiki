@@ -115,13 +115,9 @@ PRAGMA foreign_keys = ON;
 
 ---
 
-## Positional Array JSON Serialization (69% Byte Reduction)
+## Compact Positional Array JSON Format (~69% Smaller)
 
-Minecraft servers with active economies and hundreds of unlocked blueprints accumulate thousands of persistent player records. Storing this information using verbose JSON objects introduces massive overhead due to repeating property keys.
-
-CraftingBlueprints solves this by serializing player blueprints into an ultra-compact **3-Element Positional Array** in `cb_player_data`:
-
-$$\text{BlueprintPayload} = [ \text{Index}_0, \text{Index}_1, \text{Index}_2 ] = [ \text{isPermanent}, \text{finishDate}, \text{uses} ]$$
+To keep database storage small on servers with many players and recipes, CraftingBlueprints stores each unlocked blueprint in `cb_player_data` as a 3-element positional array `[isPermanent, finishDate, uses]` instead of repeating field names on every entry:
 
 | Index | Field Name | Java / SQL Type | Description & Semantics |
 | :---: | :--- | :--- | :--- |
@@ -177,18 +173,18 @@ Rather than adding numeric flags or nested station objects to the array, all wor
 1. **Origin Namespace**: Identifies vanilla or third-party items (`diamond_sword`, `ia:weapons:excalibur`, `nexo:ruby_blade`, `mmoitems:SWORD:TITAN`).
 2. **Station Constraint Prefix**: Enforces specific workstation routing (`furnace:cooked_beef`, `smoker:cooked_beef`, `blast_furnace:iron_ingot`, `stonecutter:stone_bricks`, `enchant_table:sharpness`). Universal blueprints omit the station prefix.
 
-!!! note "In-Memory $O(1)$ Hash Map Lookups"
-    When a player clicks an item in a Crafting Table or Smoker, the engine queries `PlayerDB.cache` using an exact key lookup ($O(1)$ complexity). No array scanning, JSON traversal, or regex evaluation occurs on the main server thread.
+!!! note "Fast In-Memory Lookups"
+    During crafting or smelting, player unlocks are checked directly against the in-memory cache by exact key—no database queries or JSON parsing run on the main server thread.
 
 ---
 
-## Keyed FIFO Task Dispatcher & Concurrency Safety
+## Async Writes & Race-Condition Safety
 
-All database write operations execute on asynchronous background daemon worker threads. To eliminate race conditions (*final de carrera*) where rapid player actions (e.g., shift-crafting or quick inventory clicks) could interleave with pending database flushes:
+All database writes execute asynchronously off the main thread:
 
-1. **Keyed Serial Partitioning (Striped Actor Pattern)**: Tasks are partitioned by player `UUID`. For any single player, task $N+1$ never begins until task $N$ has finished executing.
-2. **Critical Section Protection (`User.lock`)**: Each player profile encapsulates an internal `ReentrantLock`. In-memory state changes (`addBlueprints`, `tryUse`) and serialization snapshots (`User.toHashMap()`) acquire this lock, preventing torn reads.
-3. **Pre-Evaluation Task Gate**: If a background calculation is actively executing for a player, workstation rules intercept further craft attempts with a temporary safety notice (`warning.wait_for_craft`), resolving automatically in microseconds without stalling server TPS.
+1. **Per-Player Ordered Queue**: Pending database tasks for the same player UUID execute strictly in order so rapid clicks or shift-crafts never overwrite each other.
+2. **Thread-Safe Snapshots**: In-memory updates and database snapshots are synchronized per player to prevent partial writes.
+3. **Busy-Player Guard**: If an async task is actively running for a player, crafting briefly shows `warning.wait_for_craft` until the write completes instead of risking a race condition or blocking server ticks.
 
 ---
 

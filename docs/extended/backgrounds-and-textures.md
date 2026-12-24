@@ -3,7 +3,7 @@
 
 # Backgrounds, Overlays & Grid Configuration
 
-The background canvas establishes the atmosphere and foundation of a blueprint schematic. While the base edition includes pre-calibrated themes, **CraftingBlueprints Extended** gives you complete control via the grouped Canonical v2 `map:` schema: import custom 128×128 PNG graphics, blend colors through transparent cutouts, render standalone full-canvas pixel art with optional Floyd-Steinberg dithering, stack background and foreground overlays, and configure technical or uniform pixel grids.
+In **CraftingBlueprints Extended**, you can customize a map's background layer using the Canonical v2 `map:` schema: load custom 128×128 PNGs, tint transparent cutouts with `background.color`, render full-canvas `raw_image` artwork with optional dithering, stack background/foreground overlays, and configure grid lines.
 
 ---
 
@@ -81,7 +81,7 @@ When your custom PNG contains transparent or semi-transparent areas:
 
 ## 2. Standalone Full-Canvas Artwork (`raw_image:` & `dither:`)
 
-When you have pre-rendered 128×128 artwork (such as bespoke quest illustrations, server event posters, or hand-drawn custom cards) and want to display it **verbatim without any procedural frames, grids, icons, badges, titles, or stamps**, use `raw_image:`:
+When you have pre-rendered 128×128 artwork (such as custom quest cards or event illustrations) and want to display it **verbatim without frames, grids, icons, badges, titles, or stamps**, use `raw_image:`:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -92,13 +92,13 @@ singles:
     permanent: true
     map:
       raw_image: "custom_maps/excalibur_full.png"
-      dither: true    # Smooth Floyd-Steinberg error-diffusion dithering for photographic art
+      dither: true    # Enables dithering for smoother gradients on painted/photographic art
 ```
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `raw_image` | String | `null` | Path to a 128×128 PNG relative to `images/`. Bypasses **all** procedural map layers (icons, grids, frames, badges, titles, stamps) and renders the image edge-to-edge. |
-| `dither` | Boolean | `false` | Enables optional Floyd-Steinberg error-diffusion dithering for smoother gradients on photographic or painted artwork. Works on both `raw_image` and standard map backgrounds. Leave `false` (default) for razor-sharp pixel art. |
+| `dither` | Boolean | `false` | Enables optional color dithering for smoother gradients on photographic or painted artwork. Works on both `raw_image` and standard map backgrounds. Leave `false` (default) for crisp pixel art. |
 
 ---
 
