@@ -261,3 +261,11 @@ redeem:
 
 * **Low-Uses Alert**: Triggers immediately after a craft deducts charges when `0 < remainingUses <= low-uses-threshold`.
 * **Expiring-Soon Alert**: Checks active online players periodically and sends a single non-spammy warning per blueprint expiration window once remaining time drops to `<= expiring-soon-minutes`.
+
+---
+
+## Related Guides
+
+* [Tutorial: RPG Magic Forge Scrolls](../operations/tutorials/rpg-scrolls.md) — Step-by-step guide to creating 3-use scrolls with particle feedback.
+* [Crafting Table & Shift-Craft Limits](../mechanics/crafting-table.md) — How shift-clicking respects finite uses.
+* [Reusable Templates (Mixins)](reusable-templates.md) — Reuse durability rules across blueprints.

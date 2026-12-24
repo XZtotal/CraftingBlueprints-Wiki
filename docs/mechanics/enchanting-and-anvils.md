@@ -80,11 +80,11 @@ In an anvil, the first slot holds the **base item** and the second slot holds th
 
 CraftingBlueprints only checks a blueprint and deducts a use when an enchantment's **resulting level is strictly higher than its level already on the base item** (`result_level > base_level`):
 
-| Scenario | Base Item | Sacrifice Item | Result Item | Triggered? | Blueprint Requirement & Uses |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| **A: Upgrading** | Diamond Sword (Sharpness IV) | Enchanted Book (Sharpness IV) | Diamond Sword (Sharpness V) | Yes (`5 > 4`) | Requires `sharpness@5` (or uncapped `sharpness`). Consumes 1 use. |
-| **B: Maintaining** | Diamond Sword (Sharpness IV) | Enchanted Book (Sharpness III) | Diamond Sword (Sharpness IV) | No (`4 == 4`) | No blueprint required. 0 uses consumed. |
-| **C: Combining** | Diamond Sword (Unbreaking II) | Enchanted Book (Unbreaking III) | Diamond Sword (Unbreaking III) | Yes (`3 > 2`) | Requires `unbreaking@3` (or uncapped `unbreaking`). Consumes 1 use. |
+| Scenario | Anvil Combination | Blueprint Check & Uses |
+| :--- | :--- | :--- |
+| **A: Upgrading** | Diamond Sword (Sharpness IV) + Book (Sharpness IV) → **Sharpness V** | **Triggered** (`5 > 4`): Requires `sharpness@5` (or uncapped `sharpness`). Consumes 1 use. |
+| **B: Maintaining** | Diamond Sword (Sharpness IV) + Book (Sharpness III) → **Sharpness IV** | **Skipped** (`4 == 4`): No blueprint required; 0 uses consumed. |
+| **C: Combining** | Diamond Sword (Unbreaking II) + Book (Unbreaking III) → **Unbreaking III** | **Triggered** (`3 > 2`): Requires `unbreaking@3` (or uncapped `unbreaking`). Consumes 1 use. |
 
 ### Anvil Level-Cap Policies (`BLOCK` vs. `CLAMP_LEVEL`)
 

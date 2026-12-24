@@ -150,12 +150,12 @@ Administrators and players can verify whether an item can be crafted:
 
 ### 2. Common Edge Cases & Resolution
 
-| Scenario | Behavior / Message | Cause | Resolution |
-| :--- | :--- | :--- | :--- |
-| **Partial Shift-Craft** | Only 2 items crafted instead of full stack. | Player only had 2 blueprint uses remaining. | Expected behavior. Protects against blueprint use bypasses. |
-| **Inventory Full** | Result slot clicks fail with no items crafted. | Player inventory has no free space for the result stack. | Clear inventory slots to allow output items to fit. |
-| **0 Uses Remaining** | `warning.blueprint.not_enough_uses` | Blueprint craft uses have been completely depleted. | Player must acquire a new blueprint scroll or purchase uses via `/cb buy`. |
-| **Stray Preview Click** | Result slot click cancelled; item vanishes from cursor. | Anti-extraction guard caught player attempting to take a preview icon. | Normal security guard. Prevents locked preview items from being extracted into inventories. |
+| Symptom / Message | Cause | Resolution |
+| :--- | :--- | :--- |
+| **Partial shift-craft** (only 2 items crafted from a full stack) | Player only had 2 blueprint uses remaining. | Expected behavior; surplus ingredients remain in the grid. |
+| **Result click crafts nothing** | Player inventory has no free space for the output stack. | Free inventory slots and try again. |
+| **`warning.blueprint.not_enough_uses`** | All finite blueprint uses have been spent. | Acquire another blueprint scroll or buy more uses via `/cb buy`. |
+| **Preview item disappears on click** | Anti-extraction guard blocked taking a locked preview icon. | Expected security behavior preventing preview item duplication. |
 
 ---
 

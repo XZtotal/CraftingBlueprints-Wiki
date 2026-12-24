@@ -4,19 +4,19 @@ CraftingBlueprints provides a unified, event-driven progression engine that inte
 
 ---
 
-## Comprehensive Workstation Matrix
+## Workstation Matrix
 
-The following matrix summarizes the 7 intercepted workstation domains, their corresponding prefix formats, internal classification types, supported durability modes, and ownership tracking models:
+Summary of all 7 intercepted workstation domains, restriction prefixes, supported durability modes, and tracking models:
 
-| Workstation | Block Material / Inventory | Prefix Syntax | Type ID | Supported Limits | Tracking & Context Model |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Crafting Table & 2×2 Grid** | `CRAFTING_TABLE`, Player Inventory | `craft:<item>`<br>`item:<item>` | `0` (`CRAFT_TYPE`) | Permanent, Timed, Uses | Direct Player Inventory Session |
-| **1.21 Redstone Crafter** | `CRAFTER` | `craft:<item>`<br>`item:<item>` | `0` (`CRAFT_TYPE`) | Server Policy (Block / Allow) | Inanimate Block (Redstone Pulse) |
-| **Smelting Stations** | `FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE` | `smelt:<item>`<br>`furnace:<item>` | `3` (`SMELT_TYPE`) | Permanent, Timed, Uses | Tile `PersistentDataContainer` (`cb_owner`) |
-| **Stonecutter** | `STONECUTTER` | `stonecut:<item>`<br>`stonecutter:<item>` | `4` (`STONECUT_TYPE`) | Permanent, Timed, Uses | Direct Player Inventory Session |
-| **Enchanting Table** | `ENCHANTING_TABLE` | `enchant_table:<enchant>[@cap]`<br>`enchant:<enchant>[@cap]` | `5` (`ENCHANT_TABLE_TYPE`) | Permanent, Timed, Uses | Player Enchant Session (`CANCEL` / `STRIP_LOCKED` / `CLAMP_LEVEL`) |
-| **Anvil Combinations** | `ANVIL`, `CHIPPED_ANVIL`, `DAMAGED_ANVIL` | `anvil:<enchant>[@cap]`<br>`enchant:<enchant>[@cap]` | `1` (`ENCHANT_TYPE`) | Permanent, Timed, Uses | Differential Level Evaluation ($L_{\text{result}} > L_{\text{first}}$) & Level Caps |
-| **Brewing Stand** | `BREWING_STAND` | `potion:<type>`<br>`brew:<type>` | `2` (`POTION_TYPE`) | Permanent, Timed, Uses | Tile `PersistentDataContainer` (`brewing_owner`) |
+| Workstation & Blocks | Prefix Syntax | Limits & Tracking Model |
+| :--- | :--- | :--- |
+| **Crafting Table & 2×2 Grid**<br>`CRAFTING_TABLE`, Player Inventory | `craft:<item>`<br>`item:<item>` | **Permanent, Timed, Uses** — Checked directly against the crafting player's session. |
+| **1.21 Redstone Crafter**<br>`CRAFTER` | `craft:<item>`<br>`item:<item>` | **Server Policy / Claim Owners** — Intercepted on redstone pulse; finite-use blueprints cannot be automated. |
+| **Smelting Stations**<br>`FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE` | `smelt:<item>`<br>`furnace:<item>` | **Permanent, Timed, Uses** — Tile entity owner tracking (`PersistentDataContainer`) + hopper guard. |
+| **Stonecutter**<br>`STONECUTTER` | `stonecut:<item>`<br>`stonecutter:<item>` | **Permanent, Timed, Uses** — Checked directly on slice click with shift-click bounds. |
+| **Enchanting Table**<br>`ENCHANTING_TABLE` | `enchant_table:<enchant>[@cap]`<br>`enchant:<enchant>[@cap]` | **Permanent, Timed, Uses** — Supports `CANCEL`, `STRIP_LOCKED`, or `CLAMP_LEVEL` policies. |
+| **Anvil Combinations**<br>`ANVIL`, `CHIPPED_ANVIL`, `DAMAGED_ANVIL` | `anvil:<enchant>[@cap]`<br>`enchant:<enchant>[@cap]` | **Permanent, Timed, Uses** — Differential check (`result_level > base_level`), `BLOCK` or `CLAMP_LEVEL`. |
+| **Brewing Stand**<br>`BREWING_STAND` | `potion:<type>`<br>`brew:<type>` | **Permanent, Timed, Uses** — Tile entity owner tracking (`PersistentDataContainer`) + ingredient refund. |
 
 ---
 
@@ -180,12 +180,12 @@ Administrators and players can verify whether an item is restricted and whether 
 
 ### 2. Common Edge Cases & Resolution
 
-| Scenario | Symptom / Message | Cause | Resolution |
-| :--- | :--- | :--- | :--- |
-| **Instant Join Craft** | `warning.wait_for_craft` | Player clicked a workbench before MySQL loaded their profile. | Normal behavior. Informs player to wait 1 second. |
-| **Claim Denied** | Player cannot craft, no message from CraftingBlueprints. | Region plugin (WorldGuard, Towny) cancelled the interaction. | Verify region trust (`/rg info`, `/plot trust`). CraftingBlueprints properly aborted. |
-| **Unowned Station** | Station pauses cooking/brewing; particles emitted. | Furnace or Brewing Stand placed by an untracked entity or hopper. | Have the player break and re-place the workstation, or open its GUI once to claim ownership. |
-| **OP Bypass Confusion** | Server operator crafts restricted items without blueprints. | `op-bypass: true` in `config.yml` grants operators automatic bypass. | Set `op-bypass: false` in `config.yml` to test progression accurately. |
+| Symptom / Message | Cause | Resolution |
+| :--- | :--- | :--- |
+| **`warning.wait_for_craft` right after join** | Player clicked a workstation before MySQL finished loading their profile. | Wait 1 second for profile load to finish and retry. |
+| **Cannot craft, no plugin message** | A region plugin (WorldGuard, Towny, GP) cancelled the interaction. | Verify region trust (`/rg info`, `/plot trust`). CraftingBlueprints ignores already-cancelled events. |
+| **Station pauses cooking/brewing with fail particles** | Furnace or Brewing Stand was placed by an untracked source or hopper. | Break and re-place the workstation, or open its GUI once to claim ownership. |
+| **Operators craft restricted items without blueprints** | `permissions.op-bypass: true` in `config.yml` grants operators automatic bypass. | Set `permissions.op-bypass: false` in `config.yml` to test progression accurately. |
 
 ---
 

@@ -107,17 +107,17 @@ Deploy pre-configured progression packs—including **Survival Master** (`450+` 
 
     Interception rules across 7 workstations, 1.21 Crafter automation, hopper anti-exploit guards, locked preview slots, Main Hub (`/cb menu`), auto-generated Blueprint Shop (`/cb shop`), visual 3×3 Recipe Viewer, and `/cb return`.
 
--   :material-server-network:{ .lg .middle } __6. Storage & Network Clusters__
+-   :material-server-network:{ .lg .middle } __[6. Storage & Network Clusters](storage/sqlite-storage.md)__
 
     ---
 
     Standalone SQLite with WAL mode, multi-server MySQL synchronization, Master vs. Worker node architecture, cluster file distribution bus (`/cb cluster`), and failover recovery runbooks.
 
--   :material-tune:{ .lg .middle } __7. Operations, Reference & Tutorials__
+-   :material-tune:{ .lg .middle } __[7. Operations, Reference & Tutorials](operations/player-commands.md)__
 
     ---
 
-    Natural chest loot injection (`loot/loot.yml`), static web catalog exports (`/cb export web-export`), comprehensive command & LuckPerms permission references, Vault economy, PlaceholderAPI identifiers, multi-claim stations & team sharing (`/cb share`), step-by-step tutorials, and diagnostic tools (`/cb status`, `/cb validate`).
+    Natural chest loot injection (`loot/loot.yml`), static web catalog exports (`/cb export web-export`), command & LuckPerms permission references, multi-currency economy, PlaceholderAPI, claim stations & team sharing (`/cb share`), [tutorials](operations/tutorials/smp-netherite.md), and diagnostics (`/cb status`, `/cb validate`).
 
 </div>
 
@@ -127,4 +127,4 @@ Deploy pre-configured progression packs—including **Survival Master** (`450+` 
 
 * **Run Diagnostics**: Type `/cb status` in your server console to review active engine adapters, database latency, and loaded blueprint counts.
 * **Validate Configurations**: Run `/cb validate` at any time to verify YAML syntax, check for ID collisions, and preview lint warnings without altering the live server state.
-* **Troubleshooting**: Visit our [Troubleshooting Guide](operations/troubleshooting-runbook.md) or submit an issue on the [Official GitHub Issue Tracker](https://github.com/XZtotal/CraftingBlueprints-Wiki/issues).
+* **Troubleshooting & FAQ**: Visit the [Troubleshooting Guide](operations/troubleshooting-runbook.md), [FAQ & Support Guidelines](operations/faq-and-support.md), or submit an issue on the [Official GitHub Issue Tracker](https://github.com/XZtotal/CraftingBlueprints-Wiki/issues).

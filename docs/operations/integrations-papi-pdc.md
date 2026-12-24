@@ -196,25 +196,25 @@ When PlaceholderAPI is installed, CraftingBlueprints registers the identifier `c
 
 All dynamic arguments accept both colon (`:`) and underscore (`_`) separators. The colon syntax (`:`) is strongly recommended to eliminate parsing ambiguity when blueprint identifiers contain underscores (e.g. `diamond_sword_blueprint`).
 
-| Identifier | Type | Output / Example | Description |
-| :--- | :---: | :--- | :--- |
-| `%craftingblueprints_unlocked_total%`<br>`%craftingblueprints_unlocked_count%` | Integer | `14` | Total number of blueprints unlocked by the viewing player. |
-| `%craftingblueprints_has:<id>%`<br>`%craftingblueprints_has_<id>%` | Boolean | `true` / `false` | Whether the player has unlocked blueprint `<id>`. |
-| `%craftingblueprints_uses_left:<id>%`<br>`%craftingblueprints_uses_<id>%` | Integer | `3` (`0` if unlimited) | Remaining craft/smelt/brew usages for the blueprint. |
-| `%craftingblueprints_time_left:<id>%`<br>`%craftingblueprints_time_<id>%` | String | `2d 5h` (`permanent`) | Formatted remaining time until temporal expiration. |
-| `%craftingblueprints_is_permanent:<id>%` | Boolean | `true` / `false` | Whether the blueprint is permanently unlocked for the player. |
-| `%craftingblueprints_price:<id>%`<br>`%craftingblueprints_price_<id>%` | Double | `15000.0` | Configured primary purchase cost for blueprint `<id>`. |
-| `%craftingblueprints_sell_price:<id>%`<br>`%craftingblueprints_sell_price_<id>%` | Double | `3500.0` | Configured sell value for blueprint `<id>`. |
-| `%craftingblueprints_buyable:<id>%` | Boolean | `true` / `false` | Whether blueprint `<id>` is effectively buyable (honoring `economy.buy.enabled`, `price`, `extra_costs`, and opt-in mode). |
-| `%craftingblueprints_sellable:<id>%` | Boolean | `true` / `false` | Whether blueprint `<id>` is effectively sellable via `/cb sell`. |
-| `%craftingblueprints_can_buy:<id>%` | Boolean | `true` / `false` | Whether the viewing player currently satisfies all purchase guards (worlds, time window, currencies, limits, cooldown, and requirements). |
-| `%craftingblueprints_ownership:<id>%` | Boolean | `true` / `false` | Effective physical item ownership state for blueprint `<id>` (per-blueprint override or global default). |
-| `%craftingblueprints_purchases:<id>%` | Integer | `2` | Effective purchase count for the viewing player on `<id>` (or its `limit_group`) in the current window. |
-| `%craftingblueprints_purchases_left:<id>%` | String / Integer | `3` / `unlimited` | Remaining allowed purchases for the viewing player (`unlimited` when uncapped or bypassed). |
-| `%craftingblueprints_buy_cooldown:<id>%` | String | `14m 30s` / `0s` | Remaining purchase cooldown duration for the viewing player (`0s` when ready). |
-| `%craftingblueprints_rarity:<id>%`<br>`%craftingblueprints_rarity_<id>%` | String | `<gradient:#00F5FF:#FF4DFF>Mythic</gradient>` | Formatted rarity display string resolved from the centralized `rarities:` registry. |
-| `%craftingblueprints_rarity_id:<id>%`<br>`%craftingblueprints_rarity_id_<id>%` | String | `MYTHIC` | Canonical uppercase rarity identifier for blueprint `<id>`. |
-| `%craftingblueprints_extra:<id>:<key>%`<br>`%craftingblueprints_extra_<id>_<key>%` | Any | `S+`, `40`, `true` | Reads arbitrary attribute `<key>` from the blueprint's `extra:` YAML sandbox. |
+| Placeholder | Example Output | Description |
+| :--- | :--- | :--- |
+| `%craftingblueprints_unlocked_total%`<br>`%craftingblueprints_unlocked_count%` | `14` *(Int)* | Total blueprints unlocked by the viewing player. |
+| `%craftingblueprints_has:<id>%` | `true` / `false` | Whether the player has unlocked blueprint `<id>`. |
+| `%craftingblueprints_uses_left:<id>%` | `3` *(or `0`)* | Remaining craft/smelt/brew uses (`0` if unlimited). |
+| `%craftingblueprints_time_left:<id>%` | `2d 5h` / `permanent` | Formatted remaining duration until expiration. |
+| `%craftingblueprints_is_permanent:<id>%` | `true` / `false` | Whether `<id>` is permanently unlocked for the player. |
+| `%craftingblueprints_price:<id>%` | `15000.0` | Configured primary purchase cost for `<id>`. |
+| `%craftingblueprints_sell_price:<id>%` | `3500.0` | Configured sell value for `<id>`. |
+| `%craftingblueprints_buyable:<id>%` | `true` / `false` | Whether `<id>` is effectively buyable (`economy.buy.enabled`, `price`, `extra_costs`). |
+| `%craftingblueprints_sellable:<id>%` | `true` / `false` | Whether `<id>` is effectively sellable via `/cb sell`. |
+| `%craftingblueprints_can_buy:<id>%` | `true` / `false` | Whether the viewer currently passes all buy guards (worlds, window, currencies, limits, cooldown, requirements). |
+| `%craftingblueprints_ownership:<id>%` | `true` / `false` | Effective physical item ownership state for `<id>`. |
+| `%craftingblueprints_purchases:<id>%` | `2` | Effective purchase count for the viewer on `<id>` (or its `limit_group`). |
+| `%craftingblueprints_purchases_left:<id>%` | `3` / `unlimited` | Remaining allowed purchases (`unlimited` when uncapped or bypassed). |
+| `%craftingblueprints_buy_cooldown:<id>%` | `14m 30s` / `0s` | Remaining purchase cooldown duration (`0s` when ready). |
+| `%craftingblueprints_rarity:<id>%` | `<gradient:...>Mythic</gradient>` | Formatted rarity display from the `rarities:` registry. |
+| `%craftingblueprints_rarity_id:<id>%` | `MYTHIC` | Canonical uppercase rarity identifier for `<id>`. |
+| `%craftingblueprints_extra:<id>:<key>%` | `S+`, `40`, `true` | Value of `<key>` from the blueprint's `extra:` YAML block. |
 
 ---
 

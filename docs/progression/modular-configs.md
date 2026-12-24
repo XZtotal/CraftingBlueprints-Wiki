@@ -14,7 +14,7 @@ On large Minecraft servers, maintaining a single monolithic `config.yml` contain
 
 CraftingBlueprints solves this by introducing the **`configs/`** directory.
 
-```	ext
+```text
 plugins/CraftingBlueprints/
 ├── config.yml                  # Base server settings (Database, Performance, Base Groups)
 └── configs/                    # Modular configuration overrides

@@ -102,27 +102,27 @@ singles:
 
 Every entry under `singles:` supports the following configuration properties:
 
-| Parameter | Data Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `blueprint` | String | *Mandatory* | The target recipe output, material name (`DIAMOND_SWORD`), potion effect (`potion:strong_strength`), enchantment (`enchantment:sharpness` or tiered `enchantment:sharpness@4`), or custom item identifier (`ia:weapons:ruby_sword`, `nexo:mythril_axe`). |
-| `max_level` | Integer | `0` (Unlimited) | For enchantment blueprints, optional maximum enchantment level cap (`>= 1`, unbounded above to support over-vanilla levels like Sharpness VI or X). Equivalent to inline `@level` syntax (`enchantment:sharpness@4`). |
-| `name` | String | Material Name | The display name shown in item tooltips and inventory menus. Supports MiniMessage tags (`<gradient:...>`, `<bold>`) and legacy color codes (`&6`, `&l`). |
-| `lore` | List<String> | Automatic | Tooltip lore lines describing the blueprint. Supports MiniMessage tags and dynamic placeholders (`{uses}`, `{time}`, `{price}`, `{max_level_roman}`, `{station}`). |
-| `permanent` | Boolean | `true` | If `true`, the blueprint provides permanent, unlimited craft access once unlocked. |
-| `uses` | Integer | `0` | Finite number of craft/smelt/brew operations allowed. `0` indicates unlimited uses. Only evaluated when `permanent: false`. |
-| `time` | String / Long | `0` | Duration of crafting access starting from unlock timestamp (e.g. `1h`, `7d`, `45m`). `0` indicates no time expiration. |
-| `price` | Double | `0.0` | Purchase price when buying this blueprint via `/cb buy <id>` or integrated Vault economy shops. |
-| `sell_price` | Double | `0.0` | Sell value credited to the player when selling this blueprint via `/cb sell`. |
-| `rarity` | String | `null` | Canonical rarity ID defined in `rarities:` (`config.yml` or modular `configs/*.yml`), such as `common`, `rare`, `epic_elite`, `legendary`, or `mythic`. **Never declare `rarity_order` on blueprints**—order and colors are centralized in `rarities:`. |
-| `station` | String | `ANY` | Constrains the blueprint to a specific workstation type: `CRAFTING_TABLE`, `BLAST_FURNACE`, `SMOKER`, `FURNACE`, `STONECUTTER`, `BREWING_STAND`, `ANVIL`, `ENCHANTING_TABLE`, or `ANY`. |
-| `requires` | Map | `null` | Optional AND/OR unlock prerequisites (`all_permanent_blueprints`, `any_permanent_blueprint`, `permission`, `all_permissions`, `any_permission`, `all_groups`, `any_group`, `min_level`, `min_unlocked_count`, `min_balance`, `papi_conditions`) required before redeeming or buying (`/cb buy`) the blueprint. |
-| `obtain_hint` | String | `null` | Optional MiniMessage discovery hint surfaced inside the `/cb info` Discovery Compass alongside auto-derived `/cb buy` price, loot table sources, and prerequisites. |
-| `require_sneak` | Boolean | Global | Per-blueprint override for accidental redemption protection. When `true`, players must hold Sneak while right-clicking to redeem. Falls back to `redeem.require-sneak` in `config.yml`. |
-| `unlock_effects` | Map | Global | Optional unlock feedback and progression rewards (`sound`, `particle`, `title`, `subtitle`, `actionbar`, `broadcast`, `firework`, `xp`, `xp_levels`, `money`, `commands`, `trigger_without_benefit`). Falls back to `redeem.default-unlock-effects`. |
-| `shop` | String \| Boolean \| Map | Auto | Flat 1-level category routing for `/cb shop` (`"weapons"`, `false` to hide, or `{ category, order, featured, hidden, slot, badge }`). Inheritable from `templates:` and `default:`. |
-| `item` | Map | Domain Default | Configures the physical `ItemStack` visual appearance (`material`, `custom_model_data`, `item_model`, `glowing`). |
-| `template` / `templates` | String / List | `null` | Mixin template reference(s) inherited from `templates/` or parent folders. |
-| `extra` | Map<String, Any> | `{}` | Extensible sandbox dictionary for custom metadata (PAPI placeholders, PDC tags, and dynamic lore variables). |
+| Parameter | Type *(Default)* | Description |
+| :--- | :--- | :--- |
+| `blueprint` | String *(Required)* | Target material (`DIAMOND_SWORD`), potion (`potion:strong_strength`), enchantment (`enchantment:sharpness` or `enchantment:sharpness@4`), or custom item (`ia:weapons:ruby_sword`, `nexo:mythril_axe`). |
+| `max_level` | Int *(`0` / Unlimited)* | Maximum enchantment level cap (`>= 1`, supports over-vanilla levels). Equivalent to inline `@level` syntax. |
+| `name` | String *(Material)* | Display name shown on items and menus. Supports MiniMessage tags and legacy `&` color codes. |
+| `lore` | List\<String\> *(Auto)* | Tooltip lore lines supporting MiniMessage and placeholders (`{uses}`, `{time}`, `{price}`, `{max_level_roman}`, `{station}`). |
+| `permanent` | Boolean *(`true`)* | When `true`, grants unlimited permanent crafting access once unlocked. |
+| `uses` | Int *(`0`)* | Finite number of craft/smelt/brew operations (`0` = unlimited). Evaluated when `permanent: false`. |
+| `time` | String \| Long *(`0`)* | Access duration from unlock (e.g. `1h`, `7d`, `45m`, or ms; `0` = no expiration). |
+| `price` | Double *(`0.0`)* | Primary purchase price for `/cb buy <id>` and `/cb shop`. |
+| `sell_price` | Double *(`0.0`)* | Sell payout when selling the physical blueprint via `/cb sell`. |
+| `rarity` | String *(`null`)* | Canonical rarity ID from `rarities:` (`config.yml` / `configs/*.yml`). Never declare `rarity_order` on blueprints. |
+| `station` | String *(`ANY`)* | Restricts the blueprint to one workstation: `CRAFTING_TABLE`, `BLAST_FURNACE`, `SMOKER`, `FURNACE`, `STONECUTTER`, `BREWING_STAND`, `ANVIL`, `ENCHANTING_TABLE`, or `ANY`. |
+| `requires` | Map *(`null`)* | AND/OR unlock prerequisites (`all_permanent_blueprints`, `any_permanent_blueprint`, permissions, groups, `min_level`, `min_unlocked_count`, `min_balance`, `papi_conditions`). |
+| `obtain_hint` | String *(`null`)* | Optional MiniMessage hint displayed in `/cb info`'s Discovery Compass alongside price, loot tables, and prerequisites. |
+| `require_sneak` | Boolean *(Global)* | Requires holding Sneak while right-clicking to redeem. Falls back to `redeem.require-sneak` in `config.yml`. |
+| `unlock_effects` | Map *(Global)* | Unlock audio/visual feedback and rewards (`sound`, `particle`, `title`, `subtitle`, `actionbar`, `broadcast`, `firework`, `xp`, `xp_levels`, `money`, `commands`, `trigger_without_benefit`). |
+| `shop` | String \| Bool \| Map *(Auto)* | Flat 1-level category routing for `/cb shop` (`"weapons"`, `false` to hide, or `{ category, order, featured, hidden, slot, badge }`). |
+| `item` | Map *(Domain)* | Physical item appearance (`material`, `custom_model_data`, `item_model`, `glowing`). |
+| `template` / `templates` | String \| List *(`null`)* | Reusable template mixin(s) inherited from `templates:` or parent folders. |
+| `extra` | Map *(`{}`)* | Custom metadata exposed to PAPI placeholders, PDC tags, and `{key}` lore variables. |
 
 !!! note "Station Constraints vs. Output Matching"
     If an item can be produced at multiple stations (such as smelting iron ore in a standard Furnace or a Blast Furnace), setting `station: BLAST_FURNACE` will strictly restrict the recipe to Blast Furnaces while allowing standard furnace operations to remain untouched or governed by separate rules.
@@ -515,3 +515,13 @@ If `/cb validate` reports deprecated `map:` visual keys or legacy frame aliases 
 * Preserves all YAML formatting and comments.
 * Creates timestamped safety backups in `plugins/CraftingBlueprints/backups/blueprints/` (retaining the latest 10 snapshots) before writing atomically.
 * Re-runs validation automatically afterward so you can confirm zero remaining warnings.
+
+---
+
+## Next Steps
+
+* [Durability, Limits & Expiration](durability-and-limits.md) — Permanent, timed, finite-use, and hybrid blueprints.
+* [Reusable Templates (Mixins)](reusable-templates.md) — Share visual, economy, and durability presets across files.
+* [Blueprint Packs & Packages](blueprint-packages.md) and [Mystery Scrolls](mystery-scrolls.md) — Bundle unlocks and weighted loot rolls.
+* [Custom Items & Third-Party SPI](custom-items-spi.md) — Target ItemsAdder, Nexo, Oraxen, MMOItems, and custom recipes.
+* [IDE IntelliSense & Validation](ide-schema-validation.md) — Enable real-time YAML schema validation in VS Code or IntelliJ.

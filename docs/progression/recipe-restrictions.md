@@ -113,12 +113,12 @@ For advanced, highly granular progression rules:
 ### 4. Enchantment Level Thresholds (`@level`, `@min+`, `@min-max`)
 Enchantment restriction rules (`enchant:`, `enchantment:`, `anvil:`, `enchant_table:`) support an optional trailing `@` level constraint, covering both vanilla levels and over-vanilla custom levels (e.g. VI, X, 255):
 
-| Rule Syntax | Levels Free | Levels Restricted | Example Use Case |
-| :--- | :--- | :--- | :--- |
-| `enchantment:sharpness` | None | All levels (`1..∞`) | Gate the entire Sharpness enchantment behind blueprints. |
-| `enchantment:sharpness@4+` | Levels `1–3` | Level `4` and above (`4..∞`) | Let early-game players enchant Sharpness I–III freely while gating Sharpness IV, V, and over-vanilla levels. |
-| `enchantment:sharpness@4-6` | Levels `1–3` & `7+` | Levels `4–6` inclusive | Target a specific mid-to-late-game bracket. |
-| `anvil:sharpness@5` | All except `5` | Exact level `5` (Anvil only) | Gate only Sharpness V anvil merges without restricting lower levels or Enchanting Tables. |
+| Rule Syntax | Free vs. Restricted Levels | Example Use Case |
+| :--- | :--- | :--- |
+| `enchantment:sharpness` | Free: None · Restricted: All (`1..∞`) | Gate the entire Sharpness enchantment behind blueprints. |
+| `enchantment:sharpness@4+` | Free: `1–3` · Restricted: `4..∞` | Keep Sharpness I–III free while gating IV, V, and over-vanilla levels. |
+| `enchantment:sharpness@4-6` | Free: `1–3`, `7+` · Restricted: `4–6` | Target a specific mid-to-late-game level bracket. |
+| `anvil:sharpness@5` | Free: All except `5` · Restricted: `5` (Anvil) | Gate only Sharpness V anvil merges without affecting Enchanting Tables. |
 
 See [Enchanting Tables & Anvil Rules](../mechanics/enchanting-and-anvils.md) for tiered `enchant@level` blueprints and `CLAMP_LEVEL` policies.
 

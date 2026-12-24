@@ -53,14 +53,14 @@ On servers utilizing land-claim or Skyblock island plugins, players build commun
 
 CraftingBlueprints solves this through a unified **Claim Manager** supporting **5 built-in reflection-isolated providers** (zero external JAR dependencies required) plus custom third-party providers via the Public Java API:
 
-| Provider ID | Priority | Supported Plugin | Resolved Claim / Island Owners |
-| :--- | :---: | :--- | :--- |
-| `worldguard` | `100` | **WorldGuard** | Applicable region owners; honors custom `cb-station-access` and `cb-claim-blueprints` flags. |
-| `griefprevention` | `90` | **GriefPrevention** | Claim owner UUID at block location (admin claims with no owner are safely ignored). |
-| `lands` | `90` | **Lands** | Land owner UUID covering the block location. |
-| `superiorskyblock2` | `80` | **SuperiorSkyblock2** | Island owner + official island members (strictly excludes temporary co-op guests). |
-| `bentobox` | `80` | **BentoBox** | Island owner + official `MEMBER_RANK`+ members (strictly excludes temporary `COOP` / `TRUSTED` guests). |
-| *Custom SPI* | Configurable | External Plugins | Registered via `CraftingBlueprintsProvider.get().providers().registerClaimHookProvider(plugin, provider)`. |
+| Provider *(Priority)* | Supported Plugin | Resolved Claim / Island Owners |
+| :--- | :--- | :--- |
+| `worldguard` *(`100`)* | **WorldGuard** | Region owners; honors custom `cb-station-access` and `cb-claim-blueprints` flags. |
+| `griefprevention` *(`90`)* | **GriefPrevention** | Claim owner UUID at block location (admin claims without an owner are ignored). |
+| `lands` *(`90`)* | **Lands** | Land owner UUID covering the block location. |
+| `superiorskyblock2` *(`80`)* | **SuperiorSkyblock2** | Island owner + official members (excludes temporary co-op guests). |
+| `bentobox` *(`80`)* | **BentoBox** | Island owner + `MEMBER_RANK`+ members (excludes temporary `COOP` / `TRUSTED` guests). |
+| *Custom SPI* *(Custom)* | External Plugins | Registered via `api.providers().registerClaimHookProvider(plugin, provider)`. |
 
 When multiple claim plugins coexist, CraftingBlueprints queries all enabled and available providers in descending priority order (up to `10` aggregated owners per location) and short-circuits immediately if a covering provider explicitly denies station automation.
 
@@ -79,8 +79,8 @@ A critical economic vulnerability in automated servers is the unattended drainin
 
 To protect player investments, CraftingBlueprints enforces a strict invariant:
 
-> [!IMPORTANT]
-> **Blueprints with finite charges (`uses > 0`) CANNOT be executed via hoppers, crafters, or redstone automation under any circumstance.**
+!!! important "Finite-Use Blueprints Cannot Be Automated"
+    Blueprints with finite charges (`uses > 0`) **cannot** be executed via hoppers, crafters, or redstone automation under any circumstance.
 
 * **Interception Behavior**: If an automated station attempts to process a recipe requiring a blueprint with `uses > 0`:
   * The operation is cancelled immediately.
@@ -101,10 +101,10 @@ While automated hoppers and Crafters inside a claim operate using the claim owne
 
 CraftingBlueprints registers two custom WorldGuard region flags allowing server administrators and plot owners to fine-tune automation policies per region:
 
-| WorldGuard Flag | Type | Default | Description |
-| :--- | :---: | :---: | :--- |
-| `cb-station-access` | `StateFlag` | `ALLOW` | Enables or disables CraftingBlueprints station automation inside the region. When set to `DENY`, all automated station processing is suspended. |
-| `cb-claim-blueprints` | `StateFlag` | `ALLOW` | Enables or disables blueprint inheritance from region owners. When set to `DENY`, automated stations require direct hopper owner tags and will not inherit claim owners' blueprints. |
+| WorldGuard Flag | Default *(StateFlag)* | Description |
+| :--- | :---: | :--- |
+| `cb-station-access` | `ALLOW` | Enables or disables automated station processing inside the region (`DENY` suspends automation). |
+| `cb-claim-blueprints` | `ALLOW` | Enables or disables blueprint inheritance from region owners (`DENY` requires direct hopper owner tags). |
 
 #### Applying Flags In-Game:
 ```bash
@@ -145,10 +145,10 @@ To maintain economic balance and prevent blueprint duplication exploits, team sh
 !!! note "Strict Workstation Isolation"
     Team-shared blueprints strictly respect workstation boundaries (e.g., an `anvil:sharpness@4` or `blast_furnace:cooked_beef` blueprint owned by a teammate only authorizes crafting on that specific workstation and never leaks across unrelated stations).
 
-> [!WARNING]
-> If a recipe is locked behind a blueprint with finite charges (`uses > 0`), party members attempting to craft it will receive a locked recipe notice:
-> `<red>This recipe requires a limited-use blueprint and can only be crafted manually by its owner.</red>`
-> Teammates cannot consume another player's limited craft uses.
+!!! warning "Limited-Use Blueprints Are Not Shareable"
+    If a recipe is locked behind a blueprint with finite charges (`uses > 0`), party members attempting to craft it will receive a locked recipe notice:
+    `<red>This recipe requires a limited-use blueprint and can only be crafted manually by its owner.</red>`
+    Teammates cannot consume another player's limited craft uses.
 
 ### 2.3 Player Sovereignty (`/cb share`)
 

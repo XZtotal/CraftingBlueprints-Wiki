@@ -8,19 +8,19 @@ CraftingBlueprints provides a comprehensive administrative command suite designe
 
 All administrative commands require elevated operator status or explicit permission nodes configured through your permission manager (such as [LuckPerms](luckperms-permissions.md)).
 
-| Command | Arguments | Permission Node | Default State | Operational Description |
-| :--- | :--- | :--- | :---: | :--- |
-| **`/cb give`** | `<player> <id> [amount]` | `craftingblueprints.give` | `op` | Spawns physical blueprint items with strict input sanitization and anti-loss inventory drop protection. |
-| **`/cb reload`** | `[all\|blueprints\|config\|lang\|images\|exports\|loot\|menus]` | `craftingblueprints.reload` | `op` | Performs targeted hot-reloading across blueprints, configurations, translations, images, loot tables, or declarative menus. |
-| **`/cb validate`** | `[all\|blueprints\|menus] [--fix]` | `craftingblueprints.admin.validate` | `op` | Executes dry-run linting across YAML files in `blueprints/`, `configs/`, and `menus/`. With `--fix`, safely auto-migrates legacy map visual keys & frame aliases with backups in `backups/blueprints/`. |
-| **`/cb status`** | None | `craftingblueprints.status` | `op` | Displays the node health dashboard, database schema & `config-version`, table prefix, ping latency, memory buffers, and cluster sync state. |
-| **`/cb db`** | `<status\|history\|validate\|backup\|migrate-storage>` | `craftingblueprints.admin.db` | `op` | Inspects database schema state/history, validates checksums & integrity, triggers manual SQLite `VACUUM INTO` backups, and migrates storage between SQLite and MySQL/MariaDB (`migrate-storage` is console-only). |
-| **`/cb economy`** | `reset-limits <player> [id\|group:<id>\|all]` | `craftingblueprints.admin.economy.reset-limits` | `op` | Resets per-player purchase limits and buy cooldowns for a specific blueprint, shared `limit_group`, or all entries. |
-| **`/cb generate`** | `<source> [flags]` | `craftingblueprints.admin.generate` | `op` | Scans server recipes or external plugins (ItemsAdder, Nexo, Oraxen) and auto-scaffolds valid YAML blueprints. |
-| **`/cb preset`** | `<subcommand> [flags]` | `craftingblueprints.admin.preset` | `op` | Deploys (`apply`), uninstalls (`remove`), lists, exports, or downloads 1-click progression presets. |
-| **`/cb item list`** | None | `craftingblueprints.item.list` | `false` | Opens the paginated administrative catalog displaying all registered blueprints and immutability badges. |
-| **`/cb item duplicate`**| `<source> <target>` | `craftingblueprints.item.duplicate` | `false` | Clones an existing blueprint into a new manual blueprint definition (`is_file_managed: false`). |
-| **`/cb export`** | `[target]` | `craftingblueprints.admin.export` | `op` | Generates diagnostic audit text files (`all`, `recipes`, `groups`, `blueprints`, `summary`) or the interactive static web catalog (`web-export` / `web`) in `exports/`. |
+| Command | Permission *(Default)* | Description |
+| :--- | :--- | :--- |
+| **`/cb give <player> <id> [amount]`** | `craftingblueprints.give` *(op)* | Spawns physical blueprint items with bounds validation and overflow drop protection. |
+| **`/cb reload [scope]`** | `craftingblueprints.reload` *(op)* | Hot-reloads `all`, `blueprints`, `config`, `lang`, `images`, `exports`, `loot`, or `menus`. |
+| **`/cb validate [scope] [--fix]`** | `craftingblueprints.admin.validate` *(op)* | Dry-run linting across `all`, `blueprints`, or `menus`; `--fix` auto-migrates legacy map keys with backups. |
+| **`/cb status`** | `craftingblueprints.status` *(op)* | Shows node role, database ping, schema/`config-version`, loaded blueprints/menus, and cluster status. |
+| **`/cb db <subcommand>`** | `craftingblueprints.admin.db` *(op)* | Runs `status`, `history`, `validate`, `backup`, or console-only `migrate-storage`. |
+| **`/cb economy reset-limits <player> [target]`** | `craftingblueprints.admin.economy.reset-limits` *(op)* | Resets per-player purchase caps and cooldowns for one blueprint, `group:<id>`, or `all`. |
+| **`/cb generate <source> [flags]`** | `craftingblueprints.admin.generate` *(op)* | Scans Bukkit recipes or ItemsAdder/Nexo/Oraxen items and scaffolds YAML blueprints. |
+| **`/cb preset <subcommand> [flags]`** | `craftingblueprints.admin.preset` *(op)* | Runs `list`, `apply`, `remove`, `export`, or `download` for 1-click progression packs. |
+| **`/cb item list`** | `craftingblueprints.item.list` *(op)* | Opens the paginated admin blueprint catalog with filters and search. |
+| **`/cb item duplicate <source> <target>`** | `craftingblueprints.item.duplicate` *(op)* | Clones an existing blueprint into an editable manual copy (`is_file_managed: false`). |
+| **`/cb export [target]`** | `craftingblueprints.admin.export` *(op)* | Generates text audits (`all`, `recipes`, `groups`, `blueprints`, `summary`) or static `web-export`. |
 
 !!! note "RCON & Remote Console Output Guarantee"
     All CraftingBlueprints commands invoked over RCON or control-panel remote consoles mirror their formatted responses directly to the server console—including asynchronous callbacks—so command output is never silently lost after an RCON packet closes.
@@ -219,7 +219,7 @@ The `/cb item` command suite provides administrative inspection and duplication 
 #### File-Managed Immutability Invariant:
 Blueprints defined in YAML configuration files (`blueprints/`) have their `is_file_managed` flag set to `true`.
 
-- In `/cb item list`, file-managed blueprints display a prominent **`[⚡ Archivo]`** badge in their lore.
+- In `/cb item list`, file-managed blueprints display a prominent **`[⚡ File]`** badge in their lore.
 - Commands that attempt to modify file-managed blueprints in-game (`/cb item edit`, `/cb item edit-name`, `/cb item edit-lore`, `/cb item delete`) are **strictly blocked**.
 - To customize a file-managed blueprint, edit its YAML file directly or use `/cb item duplicate` to create an unmanaged copy.
 

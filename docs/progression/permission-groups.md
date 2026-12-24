@@ -51,11 +51,11 @@ groups:
 
 ### Field Specifications
 
-| Parameter | Type | Required | Description |
-| :--- | :--- | :---: | :--- |
-| `name` | String | No | A friendly display label shown in menus, GUIs, and diagnostic reports. Defaults to the group key ID. |
-| `blueprints` | List&lt;String&gt; | No | List of literal identifiers, glob patterns (`*`), or regular expressions (`.*`) matching vanilla materials, potion types, or enchantments. Optional category prefixes (`minecraft:`, `craft:`, `item:`, `potion:`, `brew:`, `enchantment:`, `enchant:`) are stripped cleanly so bare and prefixed entries resolve identically. |
-| `inherits` | String or List | No | One or more parent group IDs from which this group inherits all unlocked recipes. Supports multi-parent inheritance. |
+| Parameter | Type *(Optional)* | Description |
+| :--- | :--- | :--- |
+| `name` | String | Friendly display label shown in menus and diagnostic reports. Defaults to the group key ID. |
+| `blueprints` | List\<String\> | Literal IDs, glob wildcards (`*`), or regex (`.*`) matching materials, potions, or enchantments. Category prefixes (`minecraft:`, `craft:`, `potion:`, `enchantment:`) are normalized automatically. |
+| `inherits` | String \| List | One or more parent group IDs whose unlocked recipes this group inherits. |
 
 ---
 

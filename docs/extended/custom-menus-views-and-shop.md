@@ -13,19 +13,19 @@ This guide covers every built-in `MenuType`, its stateful widgets and paginated 
 
 Every menu declared under `menus:` specifies a `type:` determining which data context and dynamic behaviors are bound to it:
 
-| `MenuType` | Default File (`menus/defaults/`) | Opened By | Purpose |
-| :--- | :--- | :--- | :--- |
-| `MAIN_HUB` | `main_menu.yml` | `/cb menu` *(default entry)* | Central player dashboard linking to My Blueprints, Blueprint Shop, Locked Discovery, Team Sharing, Balance, and Admin Catalog. |
-| `PLAYER_BLUEPRINTS` | `player_menu.yml` | Hub button / `/cb menu <player>` | Recipe-centric catalog showing unlocked & locked restricted recipes with multi-dimensional filtering and Anvil search. |
-| `RECIPE_SOURCES` | `recipe_sources.yml` | Left-click in `player_menu` or `/cb info` on a held restricted item | Lists every `Single`, `Package`, and `Mystery` blueprint item that grants the selected recipe. |
-| `RECIPE_VIEWER` | `recipe_viewer.yml` | Right-click in `player_menu` or button in `single_info` | Visual 3×3 Crafting, Smelting, Stonecutter, and Smithing recipe viewer with animated tag cycling. |
-| `SINGLE_INFO` | `single_info.yml` | `/cb info <id>` or click in shop/sources | Detailed Single Blueprint view (durability, rarity, level cap, station scope, Discovery Compass, live Requirements Checklist). |
-| `PACKAGE_INFO` | `package_info.yml` | `/cb info <pkg_id>` | Paginated inspection of all blueprints inside a Package bundle. |
-| `MYSTERY_INFO` | `mystery_info.yml` | `/cb info <mystery_id>` | Paginated inspection of a Mystery Scroll's weighted reward pool, drop percentages, and duplicate policy. |
-| `CONFIRM_ACTION` | `confirm_action.yml` | `[buy] --confirm` | Atomic confirmation modal displaying itemized primary price, `extra_costs`, discounts, and remaining limits. |
-| `SHOP_HOME` | `shop_home.yml` | `/cb shop` | Displays all visible flat 1-level shop categories with per-category completion progress bars. |
-| `SHOP_CATEGORY` | `shop_category.yml` | Click category / `/cb shop <cat>` | Paginated buyable blueprints inside a shop category (or global shop search results) with live No-Benefit states. |
-| `CUSTOM` | `menus/custom/*.yml` | `/cb menu open <id>` or `[open_menu]` | Arbitrary administrator-created hubs, profession portals, tier trees, or server guides. |
+| `MenuType` & Default File | Opened By | Purpose |
+| :--- | :--- | :--- |
+| `MAIN_HUB`<br>`defaults/main_menu.yml` | `/cb menu` *(default)* | Central hub linking to My Blueprints, Shop, Locked Discovery, Team Sharing, Balance, and Admin Catalog. |
+| `PLAYER_BLUEPRINTS`<br>`defaults/player_menu.yml` | Hub button / `/cb menu <player>` | Recipe-centric catalog showing unlocked & locked recipes with filters and Anvil search. |
+| `RECIPE_SOURCES`<br>`defaults/recipe_sources.yml` | Left-click in `player_menu` / `/cb info` on held item | Lists all `Single`, `Package`, and `Mystery` blueprints that grant the selected recipe. |
+| `RECIPE_VIEWER`<br>`defaults/recipe_viewer.yml` | Right-click in `player_menu` / button in `single_info` | Visual 3×3 Crafting, Smelting, Stonecutter, and Smithing viewer with tag cycling. |
+| `SINGLE_INFO`<br>`defaults/single_info.yml` | `/cb info <id>` / shop or sources click | Single blueprint details (durability, rarity, level cap, station, Discovery Compass, live Requirements). |
+| `PACKAGE_INFO`<br>`defaults/package_info.yml` | `/cb info <pkg_id>` | Paginated inspection of all blueprints inside a Package bundle. |
+| `MYSTERY_INFO`<br>`defaults/mystery_info.yml` | `/cb info <mystery_id>` | Paginated inspection of a Mystery Scroll's reward pool, drop odds, and duplicate policy. |
+| `CONFIRM_ACTION`<br>`defaults/confirm_action.yml` | `[buy] --confirm` | Atomic confirmation modal showing primary price, `extra_costs`, discounts, and remaining limits. |
+| `SHOP_HOME`<br>`defaults/shop_home.yml` | `/cb shop` | Displays all visible flat 1-level shop categories with per-category progress bars. |
+| `SHOP_CATEGORY`<br>`defaults/shop_category.yml` | Category click / `/cb shop <cat>` | Paginated buyable blueprints inside a category (or global search) with No-Benefit states. |
+| `CUSTOM`<br>`menus/custom/*.yml` | `/cb menu open <id>` / `[open_menu]` | Custom hubs, profession portals, tier trees, or server guides. |
 
 ---
 

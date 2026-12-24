@@ -273,11 +273,11 @@ Administrators can simulate, inspect, calibrate, and reload the loot engine in r
 
 ### Commands Reference
 
-| Command | Permission | Sender | Description |
-| :--- | :--- | :---: | :--- |
-| `/cb loot reload` | `craftingblueprints.admin.loot` | Any | Reloads all `.yml` tables in `loot/`, validates entries, and updates active loot pools and table matchers. |
-| `/cb loot test <table_key> [iterations] [luck]` | `craftingblueprints.admin.loot` | Any | Runs an asynchronous Monte Carlo simulation of loot rolls without modifying world blocks. |
-| `/cb loot roll <pool_id> [player]` | `craftingblueprints.admin.loot` | Any | Samples a pool and awards the rolled blueprint item directly to a player. |
+| Command | Permission | Description |
+| :--- | :--- | :--- |
+| `/cb loot reload` | `craftingblueprints.admin.loot` | Reloads all `.yml` files in `loot/` and updates active pools and table matchers. |
+| `/cb loot test <table_key> [iterations] [luck]` | `craftingblueprints.admin.loot` | Runs an async simulation of loot rolls without modifying world blocks. |
+| `/cb loot roll <pool_id> [player]` | `craftingblueprints.admin.loot` | Rolls a pool and gives the blueprint item directly to a player. |
 
 ### In-Game Monte Carlo Simulation (`/cb loot test`)
 
@@ -289,14 +289,14 @@ Before deploying changes to a live production server, you can simulate thousands
 
 #### Example Output:
 ```text
---- Reporte de Simulación de Loot ---
-Tabla: minecraft:chests/trial_chambers/reward_ominous
-Tiradas: 50000 (14 ms)
-Cofres con loot: 17482 (34.96%)
-Total de planos generados: 17482 (promedio: 0.35/cofre)
-Distribución de planos obtenidos:
-  • wind_charge: 15542 veces (31.08% de los cofres)
-  • mace: 1940 veces (3.88% de los cofres)
+--- Loot Simulation Report ---
+Table: minecraft:chests/trial_chambers/reward_ominous
+Iterations: 50000 (14 ms)
+Chests with blueprint loot: 17482 (34.96%)
+Total blueprints generated: 17482 (avg: 0.35/chest)
+Blueprint distribution:
+  • wind_charge: 15542 times (31.08% of chests)
+  • mace: 1940 times (3.88% of chests)
 ```
 
 !!! tip
@@ -321,7 +321,7 @@ The engine rolls the specified pool using its configured weights and places the 
 1. **Blueprints Never Appear in Containers**:
     - Check `/cb loot test <table_key>`: If the simulation reports $0$ blueprints generated, ensure the table key pattern matches the target container.
     - Verify that `loot.enabled: true` is set in `plugins/CraftingBlueprints/loot/loot.yml`.
-    - Run `/cb loot reload` and verify that the console outputs `Configuración de loot recargada con éxito`.
+    - Run `/cb loot reload` and verify that the console confirms the loot tables reloaded without errors.
 2. **"Unknown Blueprint ID" Warnings in Console**:
     - Verify that the `blueprint:` ID in your loot file exactly matches a registered blueprint ID in `blueprints/`.
     - Check casing: blueprint IDs in CraftingBlueprints are lowercase.
@@ -332,6 +332,7 @@ The engine rolls the specified pool using its configured weights and places the 
 
 ## Related References
 
+- [Tutorial: Gating Netherite Gear Behind Bastion Chests](tutorials/smp-netherite.md) — End-to-end SMP loot setup walkthrough.
 - [Admin Operations & Scaffolding](admin-commands.md) — Administrative CLI commands and recipe generation.
 - [Player Command Guide](player-commands.md) — In-game player commands for blueprint inspection.
 - [LuckPerms Guide & OP Isolation](luckperms-permissions.md) — Permission nodes and operator isolation rules.

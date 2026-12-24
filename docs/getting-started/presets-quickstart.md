@@ -21,15 +21,15 @@ Use `/cb preset` to deploy ready-to-play blueprint packs (restrictions, permissi
 
 ## Built-In Modality Presets Catalog
 
-CraftingBlueprints ships with **5** pre-compiled, production-ready modality packs accessible directly via `/cb preset list`:
+CraftingBlueprints ships with **5** ready-to-use presets accessible via `/cb preset list`:
 
-| Preset ID | Modality Name | Templates | Blueprints Breakdown | Progression Architecture & Gameplay Style |
-| :--- | :--- | :---: | :--- | :--- |
-| `survival_master` | **Survival Master — Complete Progression Suite** | Modular (`00_templates.yml`: 6 rarity tiers, canonical `2^k` uses, `30m`–`365d` durations) | **450+ Blueprints** (multi-file pack across gear, architecture, redstone, stations, full alchemy, all 40 positive enchantments, co-located & cross-domain packages, world & shop mysteries, and 5 modular world loot tables) | **Flagship End-to-End Survival Suite**: Survival basics & vanilla woods remain free. Exotic woods (Cherry, Nether, Bamboo), luxury architecture & copper bulbs, Iron/Diamond/Netherite gear + upgrade template, Redstone & rails, full workstations, extended/strong & 1.21 Trial potions, and enchantments progress across 6 canonical map themes (`steel` → `verdigris` → `technical` → `simple_amethyst`/`amethyst` → `simple_royal`/`royal` → `rainbow_astral`). Includes loot-only `FALLBACK_SELL_PRICE` world mysteries and anti-arbitrage `ALLOW` shop mysteries. |
-| `hardcore_smp` | **Hardcore SMP Survival** | `4` | **42 Total**<br>• 36 Singles<br>• 4 Packages<br>• 2 Mysteries | **Selective Equipment Gating**: Basic wood, stone, and leather are unrestricted. The `default` group unlocks basic iron gear; the `veteran` group unlocks utility tools. High-tier Diamond, Netherite, Mending, and combat potions require physical blueprints discoverable via dungeon chests or trading. |
-| `rpg_tiers` | **RPG Progression Tiers** | `5` | **34 Total**<br>• 28 Singles<br>• 4 Packages<br>• 2 Mysteries | **Tiered Gear Progression (T1 to T5)**: Establishes a classic MMO progression curve from Apprentice to Mythic. Unlocks basic tools in `default`, intermediate armors in `warrior`, and restricts rare artifacts, enchanted weaponry, and master alchemical scrolls behind tiered blueprints. |
-| `skyblock_coop` | **Skyblock Co-op & Automation** | `4` | **28 Total**<br>• 22 Singles<br>• 4 Packages<br>• 2 Mysteries | **Island Resource & Automation Gating**: Island basics, farming crops, and basic redstone are free. Progression restricts Diamond/Netherite tools, Beacons, Shulker Boxes, and automated redstone components behind team-unlocked blueprints. |
-| `prison_ranks` | **OP Prison Ranks & Pickaxes** | `4` | **26 Total**<br>• 22 Singles<br>• 2 Packages<br>• 2 Mysteries | **Rank-Linked Mining Upgrades**: Designed for rank-up economies (`default` → `rank_b` → `rank_c` → `rank_prestigious`). Gates progressively higher efficiency pickaxes, Fortune tools, Beacons, and mining drill schematics behind in-game prestige milestones. |
+| Preset ID | Contents | Progression Style |
+| :--- | :--- | :--- |
+| `survival_master` | **450+ blueprints** across multi-file gear, architecture, redstone, stations, alchemy, all 40 enchantments, packages, mysteries, and 5 loot tables | **Complete Survival Suite**: Vanilla basics & woods stay free; exotic woods, iron/diamond/netherite gear, redstone, stations, potions, and enchantments scale across 6 map themes (`steel` → `verdigris` → `technical` → `amethyst` → `royal` → `rainbow_astral`). Includes loot-only `FALLBACK_SELL_PRICE` world mysteries and `ALLOW` shop mysteries. |
+| `hardcore_smp` | **42 blueprints** (`36` singles, `4` packages, `2` mysteries, `4` templates) | **Hardcore SMP Survival**: Wood, stone, and leather stay free; `default` unlocks iron gear, `veteran` unlocks utility tools; Diamond, Netherite, Mending, and combat potions require blueprints. |
+| `rpg_tiers` | **34 blueprints** (`28` singles, `4` packages, `2` mysteries, `5` templates) | **RPG Tiers (T1–T5)**: Basic tools in `default`, intermediate armor in `warrior`, and rare artifacts, enchanted weapons, and alchemy scrolls gated behind tiered blueprints. |
+| `skyblock_coop` | **28 blueprints** (`22` singles, `4` packages, `2` mysteries, `4` templates) | **Skyblock Co-op**: Island basics, farming, and basic redstone stay free; Diamond/Netherite tools, Beacons, Shulker Boxes, and advanced redstone require team-unlocked blueprints. |
+| `prison_ranks` | **26 blueprints** (`22` singles, `2` packages, `2` mysteries, `4` templates) | **OP Prison Ranks**: Rank progression (`default` → `rank_b` → `rank_c` → `rank_prestigious`) gating high-tier pickaxes, Fortune tools, Beacons, and mining schematics. |
 
 !!! note "Built-In Loot Packs & Multi-Version Compatibility"
     All built-in presets ship balanced default world loot tables under `loot/` (deployed automatically to `loot/presets/<id>/` unless `--skip-loot` is passed). Targets from newer Minecraft versions (e.g., 1.19–1.21+ items in `survival_master`) are gracefully skipped on older Paper servers with zero errors.
@@ -108,7 +108,7 @@ To deploy `rpg_tiers` with 50% higher economy prices, double craft uses, and a c
 
 A core design principle of CraftingBlueprints is **clean configuration isolation**:
 
-```	ext
+```text
 plugins/CraftingBlueprints/
 ├── config.yml                         # 100% UNTOUCHED (Server global settings)
 ├── blueprints/

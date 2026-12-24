@@ -164,7 +164,7 @@ In `titan_greatsword`, the blueprint inherits:
 
 To keep large configuration repositories organized and avoid accidental naming collisions across departments, templates follow **downward lexical scoping**:
 
-```	ext
+```text
 plugins/CraftingBlueprints/blueprints/
 ├── global_templates.yml             <-- Global Scope: Visible everywhere
 ├── weapons/
@@ -291,3 +291,11 @@ If a template defines fields that do not apply to the target domain model, Craft
 
 !!! tip "Shared Visual and Economic Tiers"
     Because templates sanitize domain-specific fields, you can author universal tier templates (such as `tier_legendary`) that define `price`, `sell_price`, `item.custom_model_data`, and `extra.tier`. You can then apply `tier_legendary` across single swords, bundled package kits, and randomized mystery scrolls interchangeably.
+
+---
+
+## Related Guides
+
+* [Declarative YAML Anatomy](blueprint-yaml-anatomy.md) — Folder `default:`, `file_default:`, and core blueprint fields.
+* [Blueprint Packs & Packages](blueprint-packages.md) and [Mystery Scrolls](mystery-scrolls.md) — Applying templates to bundles and mystery pools.
+* [Custom Menus Overview (Extended)](../extended/custom-menus-overview.md) — The same template system applied to custom menu YAML files.

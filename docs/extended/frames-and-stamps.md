@@ -97,12 +97,12 @@ singles:
 
 ### Frame Properties Reference
 
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `frame.style` | String | Theme | Canonical geometry: `bracket`, `chamfer`, `diamond`, `runic`, `rosette`, `star`, `clean`, `double`, or `none`. |
-| `frame.color` | String | Theme | Solid hex (`#facc15`), named color (`gold`), directional gradient (`gradient:#00AAFF:#00FFAA`), or `rainbow`. |
-| `frame.corner_color` | String | Auto | Contrasting corner stud or accent highlight color for `clean` and `double` frames. |
-| `frame.image` | String | `null` | Optional 128×128 transparent PNG overlay (relative to `images/`) rendered directly on the foreground frame plane. |
+| Property | Type *(Default)* | Description |
+| :--- | :--- | :--- |
+| `frame.style` | String *(Theme)* | Geometry: `bracket`, `chamfer`, `diamond`, `runic`, `rosette`, `star`, `clean`, `double`, or `none`. |
+| `frame.color` | String *(Theme)* | Solid hex (`#facc15`), named color (`gold`), gradient (`gradient:#00AAFF:#00FFAA`), or `rainbow`. |
+| `frame.corner_color` | String *(Auto)* | Contrasting corner stud/accent color for `clean` and `double` frames. |
+| `frame.image` | String *(`null`)* | Optional 128×128 transparent PNG overlay (relative to `images/`) rendered on the frame layer. |
 
 ---
 
@@ -364,20 +364,20 @@ singles:
 
 ### Stamp Properties Reference
 
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `show` | Boolean | `true` | Whether the watermark stamp is drawn. Accepts shorthand `stamp: false`. |
-| `style` | String | Auto | `wax_seal`, `clock`, `box`, `plaque`, `signet` (`uses_seal`), `medal`, `image`, or `none`. Auto-resolves to `image` when `stamp.image` is set. |
-| `text` | String | Auto | Stamp text or duration string (e.g. `24h`, `PERM`, `inf2`, `+10`, `{uses}`, `{time}`). |
-| `image` | String | `null` | Custom PNG stamp path relative to `images/` (automatically selects `style: "image"`). |
-| `size` | Integer (`8..64`) | `22` | Target pixel size for custom PNG stamps (`style: "image"`). |
-| `show_text` | Boolean | `false` | Whether to overlay `text` on top of a custom `style: "image"` stamp. |
-| `border_color` | String | Theme | Stamp perimeter rule or wax rim color (hex or named color). |
-| `text_color` | String | Theme | Stamp inner typography color. |
-| `background_color` | String | `"default"` | Custom stamp plaque background fill color. |
-| `clock_color` | String | Cyan | Pocket-watch icon accent color (for `style: "clock"`). |
-| `x` / `y` | Integer (`0..128`) | `-1` (Auto) | Custom horizontal and vertical anchor coordinates. |
-| `outline` | Object | `null` | Procedural contour outline (`show`, `width`, `color`, `opacity`, `attenuation`). |
+| Property | Type *(Default)* | Description |
+| :--- | :--- | :--- |
+| `show` | Boolean *(`true`)* | Whether the status stamp is drawn. Accepts shorthand `stamp: false`. |
+| `style` | String *(Auto)* | `wax_seal`, `clock`, `box`, `plaque`, `signet` (`uses_seal`), `medal`, `image`, or `none`. Auto-sets to `image` when `stamp.image` is defined. |
+| `text` | String *(Auto)* | Stamp text or duration string (e.g. `24h`, `PERM`, `inf2`, `+10`, `{uses}`, `{time}`). |
+| `image` | String *(`null`)* | Custom PNG stamp path relative to `images/` (automatically selects `style: "image"`). |
+| `size` | Int `8..64` *(`22`)* | Target pixel size for custom PNG stamps (`style: "image"`). |
+| `show_text` | Boolean *(`false`)* | Whether to overlay `text` on top of a custom `style: "image"` stamp. |
+| `border_color` | String *(Theme)* | Stamp border or wax rim color (hex or named color). |
+| `text_color` | String *(Theme)* | Stamp inner text color. |
+| `background_color` | String *(`"default"`)* | Custom stamp plaque fill color. |
+| `clock_color` | String *(Cyan)* | Pocket-watch accent color (for `style: "clock"`). |
+| `x` / `y` | Int `0..128` *(`-1` Auto)* | Custom horizontal and vertical anchor coordinates. |
+| `outline` | Object *(`null`)* | Contour outline (`show`, `width`, `color`, `opacity`, `attenuation`). |
 
 ---
 

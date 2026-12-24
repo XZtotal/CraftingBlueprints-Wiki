@@ -167,3 +167,11 @@ Steve receives the physical `Master Blacksmith Equipment Pack` item in his inven
 3. **Atomic Unlock**: All bundled blueprints are simultaneously saved to Steve's player progression profile.
 4. **Packet Updates**: Recipe book synchronization packets are dispatched for all unlocked items.
 5. **Feedback**: Steve hears an anvil chime and sees glowing gold particles celebrating the unlock.
+
+---
+
+## Related Guides
+
+* [Mystery Scrolls & Crate Rolls](mystery-scrolls.md) — Weighted random blueprint rolls.
+* [Reusable Templates (Mixins)](reusable-templates.md) — Share templates across singles, packages, and mysteries.
+* [Declarative YAML Anatomy](blueprint-yaml-anatomy.md) — Prerequisites, economy rules, and shop routing.

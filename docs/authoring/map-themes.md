@@ -376,16 +376,16 @@ These presets capture specific environmental and gameplay themes, such as desert
 
 All built-in map themes, workstation tracking, recipe restrictions, and database sync are included in the free Base Edition. The **Extended Edition** unlocks layer-by-layer map customization:
 
-| Capability | Base Edition (Free) | Extended Edition (Supporter) | Documentation Reference |
-| :--- | :---: | :---: | :--- |
-| **In-game Map Rendering** (`images-on-maps: true`) | :white_check_mark: Included | :white_check_mark: Included | This page |
-| **All 26 Built-In Themes** (`theme: <name>`) | :white_check_mark: Included | :white_check_mark: Included | This page |
-| **Durability & Level Badges** (Uses, Time, ∞, Enchant/Potion Tiers) | :white_check_mark: Preset Styles | :white_check_mark: Fully Customizable | [Durability & Limits](durability-and-limits.md) |
-| **Shared Map ID Registry** (Zero world bloat) | :white_check_mark: Included | :white_check_mark: Included | [Storage Overview](../storage/sqlite-storage.md) |
-| **Custom 128×128 PNG Backgrounds & `raw_image` Bypass** (`background.image`) | :x: | :white_check_mark: Supporter Feature | [Extended Backgrounds](../extended/backgrounds-and-textures.md) |
-| **Custom Frames, PNG Badges & Level Badges** | :x: *(Theme defaults)* | :white_check_mark: Supporter Feature | [Extended Frames](../extended/frames-and-stamps.md) |
-| **Multi-Font Gradients, Free `texts:` & Item Contours** (`icon.outline`) | :x: *(Theme defaults)* | :white_check_mark: Supporter Feature | [Extended Typography](../extended/typography-and-contours.md) |
-| **Custom Stamp Text, PNG Stamps & Clock Capsules** | :x: *(Theme defaults)* | :white_check_mark: Supporter Feature | [Extended Stamps](../extended/frames-and-stamps.md) |
+| Capability | Base Edition (Free) | Extended Edition (Supporter) |
+| :--- | :---: | :---: |
+| **In-game Map Rendering** (`images-on-maps: true`) | :white_check_mark: Included | :white_check_mark: Included |
+| **All 26 Built-In Themes** (`theme: <name>`) | :white_check_mark: Included | :white_check_mark: Included |
+| **[Durability & Level Badges](durability-and-limits.md)** (Uses, Time, ∞, Enchant/Potion Tiers) | :white_check_mark: Preset Styles | :white_check_mark: Customizable |
+| **[Shared Map ID Registry](../storage/sqlite-storage.md)** (Zero world bloat) | :white_check_mark: Included | :white_check_mark: Included |
+| **[Custom 128×128 PNG Backgrounds & `raw_image`](../extended/backgrounds-and-textures.md)** | :x: | :white_check_mark: Supporter |
+| **[Custom Frames, PNG Badges & Level Badges](../extended/frames-and-stamps.md)** | :x: *(Theme defaults)* | :white_check_mark: Supporter |
+| **[Multi-Font Gradients, Free `texts:` & Contours](../extended/typography-and-contours.md)** | :x: *(Theme defaults)* | :white_check_mark: Supporter |
+| **[Custom Stamp Text, PNG Stamps & Clocks](../extended/frames-and-stamps.md)** | :x: *(Theme defaults)* | :white_check_mark: Supporter |
 
 ---
 

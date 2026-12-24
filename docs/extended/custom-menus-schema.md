@@ -61,26 +61,26 @@ Each character in `layout:` maps directly to a symbol defined under `items:` (or
 
 Every static button, conditional state variant, paginated entry template, and `empty_item` shares the exact same item schema:
 
-| Key | Type | Default | Description & Cross-Version Behavior |
-| :--- | :---: | :---: | :--- |
-| `material` | String | `PAPER` | Bukkit `Material` name or dynamic token (`{target_material}`, `{blueprint_item}`, `{station_icon}`, `{recipe_result}`). |
-| `fallback_material` | String | `PAPER` | Fallback material used automatically if `material` does not exist on older Minecraft versions (e.g. `SPYGLASS` → `COMPASS`). |
-| `external_item` | String | `null` | Custom item reference resolved via installed item plugins (`ia:namespace:id`, `nexo:id`, `oraxen:id`, `mmoitems:type:id`). Falls back cleanly to `material` if unavailable. |
-| `custom_model_data` | Integer | `null` | Positive integer `CustomModelData` for Minecraft 1.18–1.21.3 resource packs. |
-| `item_model` | String | `null` | Modern Minecraft 1.21.4+ / 26.x `namespace:key` item model identifier (safely ignored on older server versions). |
-| `skull_texture` | String | `null` | Base64 skin texture or Mojang texture URL applied to `PLAYER_HEAD` items. |
-| `skull_owner` | String | `null` | Player username, UUID, or dynamic token (`{player}`, `{target_player}`, `{owner}`) for `PLAYER_HEAD`. |
-| `glowing` | Boolean | `false` | Adds visual enchantment glint cleanly across Paper 1.18.2 through 26.x without showing fake enchantment text. |
-| `hide_tooltip` | Boolean | `false` | Hides the entire item tooltip on Minecraft 1.20.5+—ideal for invisible resource-pack UI buttons and decorative borders. |
-| `item_flags` | List<String> | All visual flags hidden | Bukkit `ItemFlag` names (automatically normalized across versions). |
-| `amount` | Int \| String | `1` | Fixed stack count or placeholder expression (e.g. `"{page}"`, `"{uses}"`), clamped to `1..64`. |
-| `color` | String | `null` | Hex `#RRGGBB` tint applied to leather armor or potion icons. |
-| `name` | String | `null` | MiniMessage literal or `lang:<key>`. Default Minecraft italic styling is automatically suppressed unless explicitly requested. |
-| `lore` | List<String> | `[]` | List of MiniMessage lines or `lang:<key>` entries. Long lines automatically word-wrap according to `ux.menu.max-lore-line-length` in `config.yml` (default `60`, `0` = off). |
-| `inherit_item` | String | `null` | Copies visual/action properties from another symbol in the same menu (e.g. `inherit_item: "#"` for inactive buttons). |
-| `widget` | String | `null` | Binds a built-in stateful widget behavior (see [Built-In Views & Widgets](custom-menus-views-and-shop.md)). |
-| `states` | List \| Map | `[]` | Conditional visual/action variants evaluated top-to-bottom (`when:` / `fallback: true`) or keyed by widget state name. |
-| `actions` | Map | `{}` | Declarative actions executed per click trigger (`left`, `right`, `shift_left`, `shift_right`, `middle`, `any`). |
+| Key | Type *(Default)* | Description & Cross-Version Behavior |
+| :--- | :--- | :--- |
+| `material` | String *(`PAPER`)* | Bukkit `Material` name or dynamic token (`{target_material}`, `{blueprint_item}`, `{station_icon}`, `{recipe_result}`). |
+| `fallback_material` | String *(`PAPER`)* | Fallback material if `material` does not exist on older Minecraft versions (e.g. `SPYGLASS` → `COMPASS`). |
+| `external_item` | String *(`null`)* | Custom item reference (`ia:ns:id`, `nexo:id`, `oraxen:id`, `mmoitems:type:id`). Falls back to `material` if absent. |
+| `custom_model_data` | Int *(`null`)* | Positive integer `CustomModelData` for Minecraft 1.18–1.21.3 resource packs. |
+| `item_model` | String *(`null`)* | Minecraft 1.21.4+ / 26.x `namespace:key` item model ID (ignored on older versions). |
+| `skull_texture` | String *(`null`)* | Base64 skin texture or Mojang skin URL applied to `PLAYER_HEAD`. |
+| `skull_owner` | String *(`null`)* | Player username, UUID, or token (`{player}`, `{target_player}`, `{owner}`) for `PLAYER_HEAD`. |
+| `glowing` | Boolean *(`false`)* | Adds visual enchantment glint across Paper 1.18.2–26.x without showing enchantment text. |
+| `hide_tooltip` | Boolean *(`false`)* | Hides the item tooltip on Minecraft 1.20.5+ (ideal for resource-pack UI fillers). |
+| `item_flags` | List\<String\> *(All hidden)* | Bukkit `ItemFlag` names (normalized automatically across versions). |
+| `amount` | Int \| String *(`1`)* | Fixed stack count or placeholder (`{page}`, `{uses}`), clamped to `1..64`. |
+| `color` | String *(`null`)* | Hex `#RRGGBB` tint for leather armor or potion icons. |
+| `name` | String *(`null`)* | MiniMessage literal or `lang:<key>`. Default italic styling is suppressed automatically. |
+| `lore` | List\<String\> *(`[]`)* | MiniMessage lines or `lang:<key>`. Wraps automatically using `ux.menu.max-lore-line-length` (default `60`). |
+| `inherit_item` | String *(`null`)* | Copies visual/action properties from another symbol in the same menu (e.g. `inherit_item: "#"`). |
+| `widget` | String *(`null`)* | Binds a built-in stateful widget (see [Built-In Views & Widgets](custom-menus-views-and-shop.md)). |
+| `states` | List \| Map *(`[]`)* | Conditional variants evaluated top-to-bottom (`when:` / `fallback: true`) or keyed by widget state. |
+| `actions` | Map *(`{}`)* | Click actions per trigger (`left`, `right`, `shift_left`, `shift_right`, `middle`, `any`). |
 
 ### Resource-Pack UI Example (`hide_tooltip`, `item_model` & `custom_model_data`)
 

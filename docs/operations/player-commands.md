@@ -8,17 +8,17 @@ Reference for all player-facing `/cb` commands: browsing menus and the shop, ins
 
 All player subcommands are executed using the root `/cb` or `/craftingblueprints` command alias.
 
-| Command | Arguments | Permission Node | Default State | Description |
-| :--- | :--- | :--- | :---: | :--- |
-| **`/cb menu`** | `[player \| open <menu_id> [player]]` | `craftingblueprints.menu` *(+ `.menu.others` / `.menu.open.<id>`)* | `true` | Opens the configured entry menu (Main Hub by default), another player's blueprint catalog, or a specific registered menu ID. |
-| **`/cb shop`** | `[category] [player]` | `craftingblueprints.shop` *(+ `.shop.others`)* | `true` | Opens the auto-generated flat-category Blueprint Shop or jumps directly to a specific shop category. |
-| **`/cb return`** | None | `craftingblueprints.return` | `true` | Re-opens the previous GUI menu from the navigation stack or restores an ESC-closed session. |
-| **`/cb cani`** | `[item]` | `craftingblueprints.cani` | `true` | Checks if you possess the blueprint knowledge to craft, smelt, stonecut, brew, or enchant a target item. |
-| **`/cb info`** | `[id]` | `craftingblueprints.info` *(+ `.info.id`)* | `true` | Inspects a held blueprint item, opens Recipe Sources for a held restricted item, or inspects any registered blueprint by ID. |
-| **`/cb buy`** | `<id> [--item]` | `craftingblueprints.buy` *(+ `.buy.item`)* | `true` | Purchases blueprint access (or a physical voucher item with `--item`) using the blueprint's configured currency and any composite `extra_costs`. |
-| **`/cb sell`** | None | `craftingblueprints.sell` | `true` | Sells the physical blueprint item held in your main hand for its configured sell currency. |
-| **`/cb owner`** | None | `craftingblueprints.owner` | `true` | Displays the original author, creator, or bound owner of the blueprint item held in hand. |
-| **`/cb share`** | `[on\|off\|toggle\|status]` | `craftingblueprints.share` | `true` | Toggles or queries blueprint sharing with party or team members. |
+| Command | Permission *(Default)* | Description |
+| :--- | :--- | :--- |
+| **`/cb menu [player \| open <id> [player]]`** | `craftingblueprints.menu` *(true)*<br>*(+ `.menu.others` / `.menu.open.<id>`)* | Opens the entry menu (Main Hub by default), another player's catalog, or a specific registered menu ID. |
+| **`/cb shop [category] [player]`** | `craftingblueprints.shop` *(true)*<br>*(+ `.shop.others`)* | Opens the auto-generated flat-category Blueprint Shop or jumps straight to a category. |
+| **`/cb return`** | `craftingblueprints.return` *(true)* | Re-opens the previous menu from your navigation stack or restores an ESC-closed menu. |
+| **`/cb cani [item]`** | `craftingblueprints.cani` *(true)* | Checks whether you can craft, smelt, stonecut, brew, or enchant the held or named item. |
+| **`/cb info [id]`** | `craftingblueprints.info` *(true)*<br>*(+ `.info.id`)* | Inspects a held blueprint, opens Recipe Sources for a held restricted item, or inspects any blueprint by ID. |
+| **`/cb buy <id> [--item]`** | `craftingblueprints.buy` *(true)*<br>*(+ `.buy.item`)* | Purchases blueprint access (or a physical item with `--item`) using its configured currency and `extra_costs`. |
+| **`/cb sell`** | `craftingblueprints.sell` *(true)* | Sells the physical blueprint item held in your main hand for its configured sell currency. |
+| **`/cb owner`** | `craftingblueprints.owner` *(true)* | Displays the bound owner of the physical blueprint item held in hand. |
+| **`/cb share [on\|off\|toggle\|status]`** | `craftingblueprints.share` *(true)* | Toggles or checks blueprint sharing with your party or team. |
 
 !!! note
     All player commands adapt dynamically to each player's client language (e.g. `en_us` or `es_es`) or fall back to the server default locale, rendering via Kyori Adventure MiniMessage typography.

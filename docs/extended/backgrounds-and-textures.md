@@ -64,12 +64,12 @@ singles:
 
 ### Background Properties Reference
 
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `background.color` | String | Theme | Hex color (`#163a70`) or named color (`navy`, `emerald`, `crimson`, `purple`, `slate`, `desert`). Serves as the solid canvas fill and shines through transparent PNG pixels. |
-| `background.template` | String | `"none"` *(with `color`)* | Optional procedural underlay template: `none` (clean solid fill when `background.color` is declared without a theme image), `drafting`, or `default`. |
-| `background.image` | String | `null` | Single custom background PNG path relative to `plugins/CraftingBlueprints/images/`. |
-| `background.images` | List\<String\> | `[]` | Ordered list of layered PNG paths composited sequentially with full alpha transparency. |
+| Property | Type *(Default)* | Description |
+| :--- | :--- | :--- |
+| `background.color` | String *(Theme)* | Hex (`#163a70`) or named color (`navy`, `emerald`, `crimson`, `purple`, `slate`, `desert`). Fills the canvas and shows through transparent PNG pixels. |
+| `background.template` | String *(`"none"`)* | Optional underlay template: `none` (solid fill when `color` is set), `drafting`, or `default`. |
+| `background.image` | String *(`null`)* | Single custom background PNG path relative to `plugins/CraftingBlueprints/images/`. |
+| `background.images` | List\<String\> *(`[]`)* | Ordered list of layered PNG paths composited sequentially with alpha transparency. |
 
 ### Transparency & Reusable Stencils
 When your custom PNG contains transparent or semi-transparent areas:
@@ -95,10 +95,10 @@ singles:
       dither: true    # Enables dithering for smoother gradients on painted/photographic art
 ```
 
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `raw_image` | String | `null` | Path to a 128×128 PNG relative to `images/`. Bypasses **all** procedural map layers (icons, grids, frames, badges, titles, stamps) and renders the image edge-to-edge. |
-| `dither` | Boolean | `false` | Enables optional color dithering for smoother gradients on photographic or painted artwork. Works on both `raw_image` and standard map backgrounds. Leave `false` (default) for crisp pixel art. |
+| Property | Type *(Default)* | Description |
+| :--- | :--- | :--- |
+| `raw_image` | String *(`null`)* | Path to a 128×128 PNG relative to `images/`. Bypasses all procedural layers (icons, grids, frames, badges, titles, stamps) and renders edge-to-edge. |
+| `dither` | Boolean *(`false`)* | Enables color dithering for smoother gradients on painted or photographic art. Leave `false` for crisp pixel art. |
 
 ---
 
@@ -169,15 +169,15 @@ singles:
 
 ### Overlay Properties Reference
 
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `image` | String | *(Required)* | File path relative to `plugins/CraftingBlueprints/images/`. |
-| `layer` | String | `"background"` | Render plane: `background` (beneath icon, frames, and text) or `foreground` (above all frames, badges, titles, and stamps). |
-| `mode` | String | `"normal"` | Blend mode: `multiply`, `mask`, `alpha_mask`, `tint`, or `normal`. |
-| `color` | String | `"white"` | Target tint or mask color (hex `#ffd700` or named color). |
-| `mask_source` | String | `"grayscale"` | Channel sampled by `mask` mode: `grayscale` (luminance) or `alpha` (transparency). |
-| `opacity` | Number | `1.0` | Opacity multiplier from `0.0` (invisible) to `1.0` (fully opaque). |
-| `invert` | Boolean | `false` | Inverts mask intensity (white becomes transparent, black becomes colored). |
+| Property | Type *(Default)* | Description |
+| :--- | :--- | :--- |
+| `image` | String *(Required)* | File path relative to `plugins/CraftingBlueprints/images/`. |
+| `layer` | String *(`"background"`)* | Render plane: `background` (behind icon/frames/text) or `foreground` (above all layers). |
+| `mode` | String *(`"normal"`)* | Blend mode: `multiply`, `mask`, `alpha_mask`, `tint`, or `normal`. |
+| `color` | String *(`"white"`)* | Target tint or mask color (hex `#ffd700` or named color). |
+| `mask_source` | String *(`"grayscale"`)* | Channel sampled by `mask` mode: `grayscale` (luminance) or `alpha` (transparency). |
+| `opacity` | Number *(`1.0`)* | Opacity multiplier from `0.0` (invisible) to `1.0` (opaque). |
+| `invert` | Boolean *(`false`)* | Inverts mask intensity (white becomes transparent, black becomes colored). |
 
 ---
 
