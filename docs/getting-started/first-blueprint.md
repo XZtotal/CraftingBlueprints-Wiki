@@ -62,8 +62,8 @@ singles:
 | `permanent: true` | `true` | When unlocked, knowledge is permanent. It never expires over time or runs out of uses. |
 | `item:` | `material: PAPER` | The physical representation of the blueprint item in player inventories. |
 
-!!! note "Standard vs. Extended Edition Item Representation"
-    In **CraftingBlueprints Standard Edition**, physical blueprints are rendered as standard Minecraft items (`PAPER`, `BOOK`, or custom models via `custom_model_data`). If running **CraftingBlueprints Extended Edition**, you can additionally declare a `map:` block to render photorealistic 128x128 technical drawings with procedural textures and Guilloché frames.
+!!! note "Standard vs. Extended Edition Visuals & Menus"
+    In **CraftingBlueprints Base Edition**, physical blueprints can render as standard items (`PAPER`, `BOOK`, custom models) **or** as in-game filled maps using any of the 26 built-in themes (`map: steel`, `map: royal`, etc. when `images-on-maps: true`). Upgrading to **CraftingBlueprints Extended** unlocks granular layer-by-layer map drafting (`map:` custom PNGs, Guilloché frames, custom stamps, gradients) as well as custom YAML menu layouts (`menus/*.yml`).
 
 ---
 

@@ -10,10 +10,11 @@ With JSON Schema integrated into your development environment, modern code edito
 
 You don't need to manually hunt down or download schema files:
 
-On every server startup, CraftingBlueprints automatically extracts the latest `blueprint.schema.json` into:
+On every server startup, CraftingBlueprints automatically extracts the latest JSON schemas into:
 
 1. `plugins/CraftingBlueprints/blueprint.schema.json`
 2. `plugins/CraftingBlueprints/blueprints/blueprint.schema.json`
+3. `plugins/CraftingBlueprints/menus/menu.schema.json` *(for Custom Menu YAML authoring in **CraftingBlueprints Extended**)*
 
 ---
 
@@ -55,6 +56,10 @@ Open your project's `.vscode/settings.json` (or global user settings) and add th
     "./plugins/CraftingBlueprints/blueprint.schema.json": [
       "plugins/CraftingBlueprints/blueprints/**/*.yml",
       "plugins/CraftingBlueprints/blueprints/**/*.yaml"
+    ],
+    "./plugins/CraftingBlueprints/menus/menu.schema.json": [
+      "plugins/CraftingBlueprints/menus/**/*.yml",
+      "plugins/CraftingBlueprints/menus/**/*.yaml"
     ]
   },
   "yaml.validate": true,
@@ -101,7 +106,8 @@ With schema validation active in your IDE, you gain:
 Pressing `Ctrl + Space` anywhere in your blueprint file displays valid keys, sub-blocks, and allowable values:
 
 - Root keys: `singles`, `packages`, `mysteries`, `templates`, `default`, `file_default`.
-- Blueprint properties: `blueprint`, `max_level`, `name`, `lore`, `permanent`, `uses`, `time`, `price`, `sell_price`, `rarity`, `station`, `requires`, `obtain_hint`, `require_sneak`, `unlock_effects`, `item`, `map`, `extra`.
+- Blueprint properties: `blueprint`, `max_level`, `name`, `lore`, `permanent`, `uses`, `time`, `price`, `sell_price`, `rarity`, `station`, `requires`, `obtain_hint`, `require_sneak`, `ownership`, `unlock_effects`, `economy`, `shop`, `item`, `map`, `extra`.
+- Menu properties *(Extended Edition, `menu.schema.json`)*: `menus`, `shop_categories`, `templates`, `type`, `inventory_type`, `layout`, `extra_slots`, `content`, `items`, `widget`, `states`, `actions`, `sounds`, `progress_bar`.
 - Canonical v2 `map:` sub-blocks: `theme`, `raw_image`, `dither`, `background`, `grid`, `border`, `frame`, `icon`, `badge`, `stamp`, `level_badge`, `title`, `header`, `package_grid`, `mystery`, `overlays`, `texts`.
 - Station enums: `CRAFTING_TABLE`, `BLAST_FURNACE`, `SMOKER`, `FURNACE`, `STONECUTTER`, `BREWING_STAND`, `ANVIL`, `ENCHANTING_TABLE`, `ANY`.
 
@@ -112,4 +118,4 @@ If you accidentally misspell a key (such as `proce: 500` instead of `price: 500`
 Hovering your mouse over any YAML key displays its official description, unit formats (such as `1h`, `7d`, `30m`), default values, and example snippets directly inside your editor.
 
 !!! tip "Combine Schema with `/cb validate` and `--fix`"
-    While JSON Schema provides real-time linting in your IDE, running `/cb validate` in-game or from console performs the final server-side check—verifying that materials exist on your specific Minecraft version and that ID collisions do not exist across your server's database. If `/cb validate` flags deprecated map visual keys or legacy frame aliases, run `/cb validate --fix` to migrate them automatically with comment preservation and safety backups in `backups/blueprints/`.
+    While JSON Schema provides real-time linting in your IDE, running `/cb validate` (or `/cb validate menus` for menu YAML) in-game or from console performs the final server-side check—verifying that materials exist on your specific Minecraft version, layout grids are well-formed, and ID collisions do not exist across your server's database. If `/cb validate` flags deprecated map visual keys or legacy frame aliases, run `/cb validate --fix` to migrate them automatically with comment preservation and safety backups in `backups/blueprints/`.

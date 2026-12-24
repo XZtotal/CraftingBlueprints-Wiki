@@ -108,12 +108,12 @@ The exported web application provides **8 specialized views**, localized in both
 When exported with `visibility: "full"`, the exporter automatically evaluates your catalog and flags common balance or configuration pitfalls under `#/progression`:
 
 1. **Sell Exploits**: Buyable and sellable blueprints sharing the same buy/sell currency where `price > 0` and `sell_price >= price` (infinite-money buy/sell arbitrage risk; cross-currency blueprints such as buying with `item:NETHER_STAR` and selling for `vault` are never false-flagged).
-2. **Price Inversions**: Target families where an earlier progression tier (e.g., 1 Use, a short timed lease, or a lower permanent enchantment cap) costs strictly more than a superior tier (e.g., 4 Uses, Permanent, or a higher/uncapped enchantment tier).
+2. **Price Inversions**: Target families where an earlier progression tier (e.g., 1 Use, a short timed lease, or a lower permanent enchantment cap) costs strictly more than a superior tier **within the same currency** (cross-currency tiers never trigger false inversions).
 3. **Empty Composites**: Packages or Mysteries whose resolved reward pool is empty (e.g., all entries skipped on an older Minecraft version).
 4. **Broken Loot References**: Loot table entries referencing blueprint IDs not present in the active catalog.
 5. **Unobtainable Blueprints**: Blueprints that are not effectively buyable (`!buyable`), with zero world loot table references, and zero mystery pool references.
-6. **Overpriced Packages**: Packages whose `price` exceeds the sum of their standalone contained blueprints (negative discount).
-7. **Mystery EV Outliers**: Mysteries with `price > 0` whose Expected Value to Price ratio is above `1.35` (arbitrage hazard) or below `0.40` (poor player value).
+6. **Overpriced Packages**: Packages whose priced components share the package's primary currency and whose `price` exceeds the sum of their standalone contained blueprints (negative discount).
+7. **Mystery EV Outliers**: Mysteries with `price > 0` whose priced rewards share the mystery's primary currency and whose Expected Value to Price ratio is above `1.35` (arbitrage hazard) or below `0.40` (poor player value).
 8. **Uncovered Restrictions**: Restricted server targets matching `restrictions.restricted-items` that have zero `SingleItem` blueprints defined.
 9. **Prerequisite Cycles & Deadlocks**: Circular dependency loops in `requires.all_permanent_blueprints` and unsolvable AND/OR deadlocks involving `requires.any_permanent_blueprint`.
 
@@ -128,7 +128,7 @@ To publish your catalog on GitHub Pages, Cloudflare Pages, or your server websit
 3. Upload the contents of `plugins/CraftingBlueprints/exports/web-export/` directly to your static web host.
 
 !!! note "Dataset Integration (`data/catalog.json`)"
-    External web stores, Discord bots, or community tools can also consume `data/catalog.json` directly. It follows a stable versioned schema (`schemaVersion: 1`) containing all blueprints, rarities, economy aggregates, target families, loot sources, permission groups, and server targets.
+    External web stores, Discord bots, or community tools can also consume `data/catalog.json` directly. It follows a stable versioned schema (`schemaVersion: 1`) containing all blueprints, multi-currency aggregates (`meta.currencies`, `summary.economy.byCurrency`, `buyTotalFormatted`, and `extra_costs`), rarities, target families, loot sources, permission groups, and server targets.
 
 ---
 

@@ -10,11 +10,12 @@ All player subcommands are executed using the root `/cb` or `/craftingblueprints
 
 | Command | Arguments | Permission Node | Default State | Description |
 | :--- | :--- | :--- | :---: | :--- |
-| **`/cb menu`** | `[player]` | `craftingblueprints.menu` | `true` | Opens the personal progression GUI (`PlayerInfoMenu`) displaying unlocked blueprints and categories. |
-| **`/cb return`** | None | `craftingblueprints.return` | `false` | Re-opens the previous GUI menu from the LIFO navigation stack or restores an ESC-closed session. |
+| **`/cb menu`** | `[player \| open <menu_id> [player]]` | `craftingblueprints.menu` *(+ `.menu.others` / `.menu.open.<id>`)* | `true` | Opens the configured entry menu (Main Hub by default), another player's blueprint catalog, or a specific registered menu ID. |
+| **`/cb shop`** | `[category] [player]` | `craftingblueprints.shop` *(+ `.shop.others`)* | `true` | Opens the auto-generated flat-category Blueprint Shop or jumps directly to a specific shop category. |
+| **`/cb return`** | None | `craftingblueprints.return` | `true` | Re-opens the previous GUI menu from the navigation stack or restores an ESC-closed session. |
 | **`/cb cani`** | `[item]` | `craftingblueprints.cani` | `true` | Checks if you possess the blueprint knowledge to craft, smelt, stonecut, brew, or enchant a target item. |
-| **`/cb info`** | `[id]` | `craftingblueprints.info` | `true` | Opens the blueprint inspection menu (`SingleInfoMenu`) displaying target recipe preview and usage bounds. |
-| **`/cb buy`** | `<id> [--item]` | `craftingblueprints.buy` | `true` | Purchases blueprint access (or a physical voucher item with `--item`) using the blueprint's configured currency and any composite `extra_costs`. |
+| **`/cb info`** | `[id]` | `craftingblueprints.info` *(+ `.info.id`)* | `true` | Inspects a held blueprint item, opens Recipe Sources for a held restricted item, or inspects any registered blueprint by ID. |
+| **`/cb buy`** | `<id> [--item]` | `craftingblueprints.buy` *(+ `.buy.item`)* | `true` | Purchases blueprint access (or a physical voucher item with `--item`) using the blueprint's configured currency and any composite `extra_costs`. |
 | **`/cb sell`** | None | `craftingblueprints.sell` | `true` | Sells the physical blueprint item held in your main hand for its configured sell currency. |
 | **`/cb owner`** | None | `craftingblueprints.owner` | `true` | Displays the original author, creator, or bound owner of the blueprint item held in hand. |
 | **`/cb share`** | `[on\|off\|toggle\|status]` | `craftingblueprints.share` | `true` | Toggles or queries blueprint sharing with party or team members. |
@@ -26,39 +27,46 @@ All player subcommands are executed using the root `/cb` or `/craftingblueprints
 
 ## Detailed Command Specifications
 
-### 1. Personal Progression Menu (`/cb menu`)
+### 1. Main Hub & Personal Progression Menu (`/cb menu`)
 
-Opens the primary interactive blueprint catalog (`PlayerInfoMenu`), categorizing all recipes your player account currently knows.
+Opens your configured entry menu (**Main Hub** by default via `ux.menu.entry-menu: "main_menu"`, or directly into your Recipe-Centric Player Catalog when configured as `"player_menu"`).
 
 ```bash
+# Open the Main Hub (or configured entry menu):
 /cb menu
-```
 
-| Category Filter | Category Icon | Typical Gated Blueprints |
-| :--- | :---: | :--- |
-| **Weapons** | ⚔ | Swords, bows, tridents, custom katanas |
-| **Armor** | 🛡 | Netherite armor sets, turtle helmets, elytra |
-| **Tools** | ⛏ | Pickaxes, axes, shovels, hoes |
-| **Potions** | ⚗ | Strength II, Speed II, Invisibility brews |
-| **Enchants** | ✨ | Mending, Sharpness V, Unbreaking III books |
-| **Building** | 🧱 | Stonecutter blocks, bricks, copper variants |
-| **Redstone** | ⚡ | Crafter block recipes, target blocks |
-| **Packages** | 📦 | Bundled masterwork blueprints |
-
-#### Menu Capabilities:
-
-- **Station Category Filter**: Cycle between `ALL`, `CRAFTING`, `SMELTING`, `POTIONS`, and `ENCHANTMENTS`.
-- **Progress & Missing Blueprints Toggle**: Displays your `X / Y` progress against restricted server blueprints and lets you toggle visibility of still-locked blueprints (read-only preview entries directing you to `/cb info <id>`).
-- **State Filter**: Cycle between `ALL`, `PERMANENT`, `TIMED`, and `USES`.
-- **Durability Indicators**: Displays whether each blueprint is **Permanent**, **Timed** (with live duration countdown), or **Usage-Limited** (remaining crafts).
-- **Inspect on Click**: Left-clicking any entry opens its recipe preview and discovery details.
-
-#### Inspecting Other Players:
-Administrators and staff can view another player's progression menu by appending their username:
-```bash
+# Open another player's progression catalog (requires craftingblueprints.menu.others):
 /cb menu Steve
+
+# Open a specific registered or custom menu ID (requires craftingblueprints.menu.open.<id>):
+/cb menu open profession_hub
 ```
-*Requires permission: `craftingblueprints.menu.others` (default: `false` / OP).*
+
+#### Player Catalog Capabilities:
+
+- **Category & Station Filters**: Left-click to cycle `ALL → CRAFTING → SMELTING → POTIONS → ENCHANTMENTS`, Shift+Left-click to filter individual workstations (`FURNACE`, `BLAST_FURNACE`, `ANVIL`, `ENCHANT_TABLE`, etc.), or right-click to reset.
+- **Progress & 3-State Locked Toggle**: Displays your `{unlocked}/{total}` progress bar and cycles locked recipe visibility (`UNLOCKED_ONLY → ALL → LOCKED_ONLY`, requiring `craftingblueprints.menu.missing`). Unlocked recipes glow; locked recipes render non-glowing with real target icons.
+- **State, Source, Rarity & Anvil Search**: Filter by modality (`PERMANENT`, `TIMED`, `USES`), grant source (`PERSONAL`, `GROUP`, `TEAM_SHARED`), derived rarity tier, or instant Anvil text search.
+- **Quick Recipe Inspection**: **Left-Click** any recipe to open **Recipe Sources** (all Singles/Packages/Mysteries granting that recipe); **Right-Click** to open the **Visual 3×3 Recipe Viewer** directly.
+
+---
+
+### 1b. Auto-Generated Blueprint Shop (`/cb shop`)
+
+Opens the flat-category **Blueprint Shop** where players can browse buyable schematics, inspect live No-Benefit protections, filter by `BUYABLE_NOW` / `WITH_BENEFIT` / `FEATURED`, search globally via Anvil, and purchase atomically with confirmation:
+
+```bash
+# Open the shop category hub:
+/cb shop
+
+# Jump straight to a specific flat category:
+/cb shop weapons
+
+# Open the shop for another player (requires craftingblueprints.shop.others):
+/cb shop weapons Alex
+```
+
+*(Requires `craftingblueprints.shop`, default `true`, and `ux.shop.enabled: true` in `config.yml`. See [In-Game Menus, Shop & Catalog](../mechanics/menus-and-catalog.md).)*
 
 ---
 
@@ -76,8 +84,9 @@ Re-opens the previously viewed menu in your navigation history or restores a men
 CraftingBlueprints maintains an in-memory Last-In, First-Out (LIFO) navigation stack for every player:
 
 1. **Active Inventory Hierarchy**: If you are navigating deep into a sub-menu (e.g. `MainMenu -> Armor Category -> Diamond Chestplate Info`) and press the menu's back button or execute `/cb return`, the engine pops the top entry and restores `Armor Category`.
-2. **ESC Session Preservation**: If you accidentally press the `ESC` key while browsing a menu, Minecraft normally closes the window and loses your place. CraftingBlueprints captures the close event in `MenuSession.lastClosedMenu`. Executing `/cb return` immediately restores the exact menu and page you were viewing!
-3. **Safety Purge**: Menu items are protected by internal anti-steal tags (`MENU_TYPE`). You can never accidentally extract GUI icons when reopening menus via `/cb return`.
+2. **ESC Session Preservation**: If you accidentally press the `ESC` key while browsing a menu, Minecraft normally closes the window and loses your place. CraftingBlueprints saves your last closed menu route automatically—executing `/cb return` immediately restores the exact menu, filters, and page you were viewing!
+3. **Quick Background Right-Click Back**: Right-clicking any empty slot or decorative filler pane automatically steps back to the parent menu whenever one exists in your navigation stack.
+4. **Safety Purge**: Menu items are protected by internal anti-steal tags. You can never accidentally extract GUI icons when navigating or reopening menus via `/cb return`.
 
 !!! tip
     Server owners often grant `craftingblueprints.return` to VIP or donor ranks as a quality-of-life navigation perk. See [LuckPerms Guide](luckperms-permissions.md) for configuration snippets.
@@ -133,25 +142,26 @@ flowchart TD
 
 ---
 
-### 4. Blueprint Inspection Menu (`/cb info`)
+### 4. Blueprint Inspection & Held Restricted Item Lookup (`/cb info`)
 
-Inspects the comprehensive recipe preview, economy price, remaining durability, and acquisition lore of a blueprint.
+Inspects the comprehensive recipe preview, economy price, remaining durability, live requirements checklist, and acquisition sources of a blueprint—or discovers which blueprints grant a restricted item held in your hand.
 
 ```bash
-# Inspect blueprint item held in main hand:
+# Inspect blueprint item held in main hand (or open Recipe Sources if holding a restricted vanilla/custom item):
 /cb info
 
-# Inspect a registered blueprint by ID:
+# Inspect a registered blueprint by ID (requires craftingblueprints.info.id):
 /cb info netherite_chestplate
 ```
 
 #### Information Displayed:
 
-- **Interactive Recipe Grid**: Visualizes the exact 3x3 crafting grid, brewing stand slots, or furnace input required.
-- **Discovery Compass**: Automatically combines any custom `obtain_hint`, `/cb buy <id>` shop price (formatted in the blueprint's effective currency plus any composite `extra_costs`, purchase limits, cooldowns, worlds, and availability windows), ownership status (`Bound` / `Shareable`), human-readable world loot table names where the blueprint drops, and both unlock (`requires:`) and purchase-only (`economy.buy.requires`) prerequisites.
+- **Held Restricted Item Lookup**: If you run `/cb info` while holding a restricted non-blueprint item (e.g. a Netherite Sword, potion, or enchanted book), the plugin automatically opens **Recipe Sources**, listing every Single, Package, and Mystery blueprint that can unlock it.
+- **Visual Recipe Viewer Button**: Opens the interactive 3×3 crafting, smelting, stonecutter, or smithing recipe viewer directly.
+- **Live Requirements Checklist**: Evaluates every `requires:` and `economy.buy.requires:` condition live for you (`✔` met / `✖` missing).
+- **Discovery Compass**: Automatically combines any custom `obtain_hint`, `/cb buy <id>` shop price (formatted in the blueprint's effective currency plus any composite `extra_costs`, purchase limits, cooldowns, worlds, and availability windows), ownership status (`Bound` / `Shareable`), human-readable world loot table names where the blueprint drops, and prerequisites.
 - **Enchantment Cap & Workstation Scope**: Displays a dedicated **Max Enchantment Level Cap** indicator (`ENCHANTED_BOOK`, e.g. `IV (4)` or `Unlimited`) on enchantment blueprints and a **Workstation Scope** indicator whenever a blueprint targets a specific station (`station != ANY`).
 - **Durability Bounds**: Shows permanent status, finite craft counts, or duration clock.
-- **Economy Valuation**: Shows purchase cost (`/cb buy`) and pawn shop redemption value (`/cb sell`).
 
 ---
 

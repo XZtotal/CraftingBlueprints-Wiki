@@ -13,14 +13,14 @@ CraftingBlueprints solves this through the `/cb preset` subsystem:
 1. **Immediate Playability**: Deploy complete, thematic progression trees in a single command.
 2. **Mathematically Balanced**: Every preset features pre-balanced economy pricing, crafting durability, and permission tiers designed for specific server gameplay styles.
 3. **Safe Inactive Staging**: Presets stored in `presets/` remain completely inert until explicitly applied with `--confirm`.
-4. **Zero `config.yml` Mutation**: Presets deploy modular files into `blueprints/presets/`, `configs/presets/`, `images/presets/`, and `loot/presets/`, leaving your core `config.yml` pristine and untouched.
+4. **Zero `config.yml` Mutation**: Presets deploy modular files into `blueprints/presets/`, `configs/presets/`, `images/presets/`, `loot/presets/`, and `menus/presets/`, leaving your core `config.yml` pristine and untouched.
 5. **Instant Clean Removal**: You can uninstall any active preset at any time with `/cb preset remove <id>`, leaving zero residual data or orphan keys in memory.
 
 !!! note "Master Node Requirement"
     On multi-server networks with MySQL synchronization, preset deployment (`/cb preset apply`), uninstallation (`/cb preset remove`), and downloading (`/cb preset download`) must be executed on the designated **Master Node** (`cluster.is-master: true`). Worker nodes reject these commands to prevent database desynchronization.
 
 !!! warning "Community Preset Command Guard (`security.allow-preset-commands`)"
-    For security, third-party/community presets containing `unlock_effects.commands` are blocked by default. To deploy a trusted community preset that executes console commands on unlock, you must explicitly enable `security.allow-preset-commands: true` in `config.yml` **and** pass `--allow-commands` to `/cb preset apply`.
+    For security, third-party/community presets containing `unlock_effects.commands` or custom menu `[console_command]` actions are stripped by default. To deploy a trusted community preset that executes console commands, you must explicitly enable `security.allow-preset-commands: true` in `config.yml` **and** pass `--allow-commands` to `/cb preset apply`.
 
 ---
 
@@ -97,6 +97,7 @@ You can customize pricing, usage counts, and file naming during deployment using
 | `--prefix <name>` | `smp_`, `season2_` | Prefixes all blueprint IDs, template references, loot pool IDs, and folder paths with `<name>` to prevent ID collisions (preserving `-` separator on kebab-case presets). |
 | `--skip-config` | *(None)* | Deploys blueprint item definitions while skipping modular `groups.yml`, `restrictions.yml`, and `rarities.yml` files. |
 | `--skip-loot` | *(None)* | Deploys blueprint definitions while skipping modular world loot tables in `loot/`. |
+| `--skip-menus` | *(None)* | Deploys blueprint definitions while skipping optional preset menu themes in `menus/`. |
 | `--force` | *(None)* | Overwrites target files if they already exist on disk. |
 
 ### Example: Scaled Deployment
@@ -127,22 +128,26 @@ plugins/CraftingBlueprints/
 │           ├── groups.yml             # Modality permission groups
 │           ├── restrictions.yml       # Modality restricted-items
 │           └── rarities.yml           # Optional preset rarity overrides
-└── loot/
+├── loot/
+│   └── presets/
+│       └── hardcore_smp/              # Modular world chest & mob loot tables
+│           └── loot.yml
+└── menus/
     └── presets/
-        └── hardcore_smp/              # Modular world chest & mob loot tables
-            └── loot.yml
+        └── hardcore_smp/              # Optional preset menu themes (Extended Edition; Priority 10)
+            └── ...
 ```
 
 When a preset is applied:
 
 1. Blueprint files are written to `blueprints/presets/<id>/`.
 2. Permission groups, recipe restrictions, and rarities are written to `configs/presets/<id>/`.
-3. World loot tables are written to `loot/presets/<id>/` (unless `--skip-loot` is passed).
+3. World loot tables are written to `loot/presets/<id>/` (unless `--skip-loot` is passed), and optional preset menu files are written to `menus/presets/<id>/` (unless `--skip-menus` is passed).
 4. The engine performs an in-memory **Set Union** ($A \cup B$) between `config.yml` and the modular files in `configs/presets/<id>/`.
 5. **`config.yml` is never modified or rewritten.** Your existing comments, custom settings, and formatting remain 100% preserved.
 
 !!! tip "Exporting Shareable Presets (`/cb preset export`)"
-    When packaging your own presets with `/cb preset export <source>`, you can bundle modular configs, custom images, and world loot tables using `--include-config`, `--include-images`, and `--include-loot`.
+    When packaging your own presets with `/cb preset export <source>`, you can bundle modular configs, custom images, world loot tables, and custom menus using `--include-config`, `--include-images`, `--include-loot`, and `--include-menus`.
 
 ---
 
@@ -156,7 +161,7 @@ If you want to remove an applied preset, CraftingBlueprints provides a complete,
 
 ### Uninstallation Workflow:
 
-1. **Target Identification**: Identifies all files associated with the preset in `blueprints/presets/<id>/`, `configs/presets/<id>/`, `images/presets/<id>/`, and `loot/presets/<id>/`.
+1. **Target Identification**: Identifies all files associated with the preset in `blueprints/presets/<id>/`, `configs/presets/<id>/`, `images/presets/<id>/`, `loot/presets/<id>/`, and `menus/presets/<id>/`.
 2. **Disk Cleanup**: Safely removes the corresponding preset subdirectories from disk.
 3. **Database & Cluster Purge**: Prunes the preset's blueprints from the central database, removes corresponding records from `cb_cluster_files` (when cluster sync is enabled), and broadcasts reload signals to Worker nodes.
 4. **Memory Refresh**: Purges associated permission groups, restriction rules, and loot tables from memory, restoring server progression to its prior state with **zero leftover keys**.

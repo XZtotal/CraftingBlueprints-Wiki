@@ -79,6 +79,11 @@ plugins/CraftingBlueprints/
 ├── blueprints/                 # Active declarative YAML blueprint definition files
 │   ├── blueprint.schema.json   # Local copy for relative YAML schema referencing
 │   └── example_blueprints.yml  # Reference definitions with detailed syntax comments
+├── menus/                      # Declarative menu definitions & schema (custom overrides: Extended Edition)
+│   ├── menu.schema.json        # JSON Schema for menu YAML IntelliSense
+│   ├── defaults/               # Always-regenerated bundled default menus (read-only reference)
+│   ├── presets/                # Optional preset menu themes deployed by /cb preset apply
+│   └── custom/                 # Custom admin-authored hubs and menus (Extended Edition)
 ├── configs/                    # Modular configuration overrides (groups, restrictions, rarities)
 │   └── presets/                # Modular configs deployed by 1-Click Presets
 ├── presets/                    # Inactive repository for preset packs, folders, and .zip archives
@@ -99,6 +104,7 @@ plugins/CraftingBlueprints/
 * **`lang/`**: The localization directory. Stores all MiniMessage translation files (`en_us.yml`, `es_es.yml`, or custom community locales). The engine dynamically scans this directory and resolves messages per-player based on client locale with fallback to `general.locale` in `config.yml`.
 * **`loot/`**: The world loot generation directory. Houses default (`loot.yml`) and modular chest injection tables. Discovers and merges all `.yml` files in this directory to inject blueprints into dungeon chests, trial chambers, and archaeology sites.
 * **`blueprints/`**: The directory scanned by the declarative blueprint loader. Place all `.yml` files defining single blueprints (`singles:`), packages (`packages:`), and mystery scrolls (`mysteries:`) here. Files can be organized into arbitrary subfolders (e.g. `blueprints/weapons/`, `blueprints/armor/`).
+* **`menus/`**: Houses the auto-regenerated default menu reference files (`menus/defaults/`) and `menu.schema.json`. In **CraftingBlueprints Extended**, administrators can place local overrides (`menus/*.yml`), custom shop category cards (`menus/shop_categories.yml`), and custom hubs (`menus/custom/*.yml`) here; on the free Base Edition, built-in menus run automatically from the bundled defaults.
 * **`configs/`**: Modular configuration directory. Any YAML file placed in this folder containing a `groups:`, `restrictions:`, or `rarities:` section is parsed and merged into server memory via mathematical set union without modifying `config.yml`.
 * **`presets/`**: Inactive preset pack repository. Downloaded or custom `.zip` and folder preset archives reside here safely without affecting the live server until applied via `/cb preset apply`.
 * **`exports/`**: Non-destructive diagnostic output folder. Contains automated text audits of server recipes, permission group resolutions, and rolling backups of in-game manual blueprints.

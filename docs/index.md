@@ -21,9 +21,9 @@ CraftingBlueprints transforms crafting into an intentional, unlockable disciplin
 
 ## Project Philosophy & Editions
 
-A guiding principle of CraftingBlueprints is that **the plugin is designed to be 100% free for everyone**. All core gameplay mechanics—including recipe restrictions, all 7 workstation interceptions, automated Crafter blocking, multi-server MySQL synchronization, cluster file distribution, and full in-game map blueprint rendering with all built-in themes—**will always remain completely free and fully accessible in the base version**.
+A guiding principle of CraftingBlueprints is that **the plugin is designed to be 100% free for everyone**. All core gameplay mechanics—including recipe restrictions, all 7 workstation interceptions, automated Crafter blocking, multi-server MySQL synchronization, cluster file distribution, multi-currency economy, all built-in in-game menus and the auto-generated Blueprint Shop, and full in-game map blueprint rendering with all built-in themes—**will always remain completely free and fully accessible in the base version**.
 
-The **Extended Edition** exists exclusively for server administrators and community members who want to **support the ongoing development of the project**. As a token of gratitude for supporters, Extended unlocks deep cosmetic drafting enhancements (such as importing custom 128×128 PNG backgrounds, mathematical Guilloché security rosettes, custom stamp text, and Bayer 4×4 dithered typography gradients).
+The **Extended Edition** exists exclusively for server administrators and community members who want to **support the ongoing development of the project**. As a token of gratitude for supporters, Extended unlocks deep cosmetic and UI customization: **Map Drafting** (importing custom 128×128 PNG backgrounds, Guilloché security rosettes, custom stamp text, level badges, and Bayer 4×4 dithered typography gradients) and **Custom Menu Configuration** (overriding built-in menus in `menus/*.yml`, custom layouts, custom hubs in `menus/custom/`, custom shop categories in `shop_categories.yml`, resource-pack UI models, conditional states, and declarative actions).
 
 ### Edition Comparison Matrix
 
@@ -37,18 +37,15 @@ The **Extended Edition** exists exclusively for server administrators and commun
 | **Static Web Catalog & Economy Analytics** (`/cb export web-export`) | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Multi-Server MySQL Synchronization & Cluster File Bus** | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Custom Items SPI** (ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Vault Economy, Rarity Registry & PlaceholderAPI Integration** | :white_check_mark: 100% Free | :white_check_mark: Included |
+| **Multi-Currency Economy, Limits, Rarity Registry & PlaceholderAPI** | :white_check_mark: 100% Free | :white_check_mark: Included |
 | **Claim Stations & Team Sharing Hooks** (WorldGuard, GriefPrevention, Lands, Skyblock, Parties, BetterTeams) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **In-Game Map Rendering** (`Material.FILLED_MAP` via `images-on-maps`) | :white_check_mark: 100% Free | :white_check_mark: Included |
-| **Theme Presets Registry** (All built-in themes: Steel, Verdigris, Technical, Royal, etc.) | :white_check_mark: 100% Free (`map: theme`) | :white_check_mark: Included |
-| **Granular Layer-by-Layer Customization (Canonical v2)** (Custom frames, badges, level badges, stamps, contours) | :x: *(Preset themes only)* | :white_check_mark: Supporter Feature |
-| **Custom 128×128 RGBA PNG Backgrounds, `raw_image` Bypass & Dithering** | :x: | :white_check_mark: Supporter Feature |
-| **Banknote-Grade Guilloché Rosettes, Clean/Double & Custom PNG Frames** | :x: | :white_check_mark: Supporter Feature |
-| **Custom Status Stamps, Custom PNG Badges & Level Badges** ($\infty$, Plaque, Seal, Enchant/Potion Tiers) | :x: *(Theme defaults only)* | :white_check_mark: Supporter Feature |
-| **Multi-Font Gradients, Free `texts:` Layers, Package/Mystery Styling & Contours** | :x: | :white_check_mark: Supporter Feature |
+| **All Built-In In-Game Menus & Auto-Generated Shop** (`/cb menu`, `/cb shop`, Recipe Viewer, Info, Admin Catalog) | :white_check_mark: 100% Free | :white_check_mark: Included |
+| **In-Game Map Rendering & All 26 Built-In Themes** (`Material.FILLED_MAP` via `map: theme`) | :white_check_mark: 100% Free | :white_check_mark: Included |
+| **Custom Menu Configuration (`menus/*.yml`)** (Custom layouts, overriding built-in menus, custom hubs, custom `shop_categories.yml`, resource-pack UI models, custom states & actions) | :x: *(Built-in default menus only)* | :white_check_mark: Supporter Feature |
+| **Granular Map Layer Customization (Canonical v2)** (Custom 128×128 PNGs, `raw_image`, Guilloché frames, custom PNG badges & stamps, level badges, free `texts:`, contours & gradients) | :x: *(Built-in preset themes only)* | :white_check_mark: Supporter Feature |
 
-!!! tip "Full Map Support Included in the Base Version"
-    You do **not** need the Extended Edition to have beautiful in-game map blueprints! In the free base version, simply enable `images-on-maps: true` in your `config.yml` and apply any of the built-in themes (e.g. `map: steel` or `map: { theme: royal }`). Every core progression and aesthetic feature is fully unlocked and ready to use.
+!!! tip "Full Maps & All Built-In Menus Included in the Base Version"
+    You do **not** need the Extended Edition to enjoy in-game map blueprints or the full menu & shop suite! In the free base version, enable `images-on-maps: true` to use all 26 built-in themes (`map: steel`, `map: royal`, etc.), and use `/cb menu`, `/cb shop`, the visual 3×3 Recipe Viewer, and `/cb info` right out of the box. Extended unlocks deep YAML customization for both maps and menus.
 
 ---
 
@@ -106,17 +103,17 @@ Explore the comprehensive customer manual structured across the 7 Core Pillars:
 
     Declarative YAML syntax (`singles:`, `packages:`, `mysteries:`), `default:` cascading, timed durations, craft use limits, reusable templates, and IDE schema validation (`blueprint.schema.json`).
 
--   :material-palette:{ .lg .middle } __4. Extended Edition (Map Drafting)__
+-   :material-palette:{ .lg .middle } __[4. Extended Edition (Map Drafting & Custom Menus)](extended/drafting-overview.md)__
 
     ---
 
-    *Extended Edition exclusive*: photorealistic 128x128 map drafting, 25 procedural textures, Guilloché rosettes, wax seal status stamps, and dithered gradients.
+    *Extended Edition exclusive*: bespoke 128×128 map drafting (custom PNGs, Guilloché rosettes, stamps, gradients) and full declarative [Custom Menu Configuration](extended/custom-menus-overview.md) (`menus/*.yml`, custom hubs, resource-pack UI models, and custom shop categories).
 
--   :material-hammer-wrench:{ .lg .middle } __5. Workstations & Player Experience__
+-   :material-hammer-wrench:{ .lg .middle } __[5. Workstations & Player Experience](mechanics/workstations-matrix.md)__
 
     ---
 
-    Interception rules across 7 workstations, 1.21 Crafter automation, hopper anti-exploit guards, locked preview slots, personal progression menus (`/cb menu`), and `/cb return`.
+    Interception rules across 7 workstations, 1.21 Crafter automation, hopper anti-exploit guards, locked preview slots, Main Hub (`/cb menu`), auto-generated Blueprint Shop (`/cb shop`), visual 3×3 Recipe Viewer, and `/cb return`.
 
 -   :material-server-network:{ .lg .middle } __6. Storage & Network Clusters__
 

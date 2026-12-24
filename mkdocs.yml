@@ -95,11 +95,14 @@ nav:
       - Custom Items & Third-Party SPI: authoring/custom-items-spi.md
       - IDE IntelliSense & Validation: authoring/ide-schema-validation.md
 
-  - 4. Extended Edition (Map Drafting):
+  - 4. Extended Edition (Map Drafting & Custom Menus):
       - Drafting Engine Overview: extended/drafting-overview.md
       - Backgrounds, Overlays & Grid: extended/backgrounds-and-textures.md
       - Frames, Badges & Status Stamps: extended/frames-and-stamps.md
       - Typography, Scaling & Contours: extended/typography-and-contours.md
+      - Custom Menus Overview & Overrides: extended/custom-menus-overview.md
+      - Menu Layouts, Items, Conditions & Actions: extended/custom-menus-schema.md
+      - Built-In Views, Widgets & Custom Shops: extended/custom-menus-views-and-shop.md
 
   - 5. Workstations & Mechanics:
       - Workstations Interception Matrix: mechanics/workstations-matrix.md

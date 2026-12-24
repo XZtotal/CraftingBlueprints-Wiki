@@ -19,18 +19,21 @@ CraftingBlueprints is engineered for high scale. Production networks successfull
 
 ---
 
-### Section 2: Vault Economy & Shops
+### Section 2: Economy, Shops & Custom Menus
 
-#### 4. Why is there no built-in `/cb shop` GUI?
-To give server administrators 100% aesthetic and layout freedom. Rather than forcing a rigid, hardcoded GUI layout, CraftingBlueprints provides command-driven endpoints (`/cb buy <id> [--item]` and `/cb sell`) alongside PlaceholderAPI identifiers. This allows operators to seamlessly embed blueprint purchases into existing menu plugins like **DeluxeMenus**, **TrMenu**, or **ShopGUI+**.
+#### 4. Does CraftingBlueprints include a built-in `/cb shop` GUI and customizable menus?
+**Yes!** CraftingBlueprints ships a full suite of built-in menus—including the **Main Hub (`/cb menu`)**, **Recipe-Centric Player Catalog**, **Visual 3×3 Recipe Viewer**, **Recipe Sources**, and the **Auto-Generated Blueprint Shop (`/cb shop`)** with flat 1-level categories (`shop:` in blueprint YAML) and live No-Benefit protection—**100% free in the Base Edition**.
+
+- Want to customize menu layouts, icons, resource-pack UI models, custom hubs (`menus/custom/*.yml`), or custom `shop_categories.yml` cards? **CraftingBlueprints Extended** unlocks full declarative YAML menu configuration under `menus/`.
+- Prefer to keep using **DeluxeMenus**, **TrMenu**, or **ShopGUI+**? Simply set `ux.shop.enabled: false` in `config.yml` and continue using `/cb buy <id> [--item]`, `/cb sell`, and PlaceholderAPI identifiers seamlessly.
 
 #### 5. What is the difference between `/cb buy <id>` and `/cb buy <id> --item`?
 
-- **`/cb buy <id>` (Direct Unlock)**: Deducts Vault funds and immediately unlocks the recipe knowledge in the player's account. No inventory space is required.
-- **`/cb buy <id> --item` (Physical Voucher)**: Deducts Vault funds and delivers a physical, tradeable blueprint item (paper, scroll, or map) to the player's inventory. The player can trade it, sell it in an auction house, or right-click to study it later.
+- **`/cb buy <id>` (Direct Unlock)**: Deducts the configured currency (Vault, XP/levels, physical items, PlayerPoints, CoinsEngine, or composite `extra_costs`) and immediately unlocks the recipe knowledge in the player's account. No inventory space is required.
+- **`/cb buy <id> --item` (Physical Voucher)**: Deducts the configured cost and delivers a physical, tradeable blueprint item (paper, scroll, or map) to the player's inventory. The player can trade it, sell it in an auction house, or right-click to study it later.
 
 #### 6. Can players sell blueprints back to the server?
-**Yes.** When a blueprint declares `sell_price: <amount>` in YAML, players holding the physical blueprint item can execute `/cb sell` to liquidate it for Vault currency.
+**Yes.** When a blueprint declares `sell_price: <amount>` (or uses `economy.sell.default-price-ratio`) in YAML, players holding the physical blueprint item can execute `/cb sell` to liquidate it for its configured sell currency.
 
 ---
 

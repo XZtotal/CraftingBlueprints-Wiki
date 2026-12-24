@@ -81,8 +81,8 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | Permission Node | Default State | Description & Scope | Included Children |
 | :--- | :---: | :--- | :--- |
 | **`craftingblueprints.*`** | `false` | Full plugin wildcard (admin + player + bypass). | `craftingblueprints.admin`, `craftingblueprints.player`, `craftingblueprints.bypass` |
-| **`craftingblueprints.player`** | `true` | Standard player gameplay and self-service command bundle. | `help`, `menu`, `menu.missing`, `return`, `info`, `info.id`, `owner`, `cani`, `buy`, `buy.item`, `sell`, `share`, `share.use`, `share.receive`, `redeem` |
-| **`craftingblueprints.admin`** | `op` | Master administrative command & alert bundle (does **not** grant station bypasses). | All `craftingblueprints.admin.*`, `reload`, `status`, `give`, `add`, `set`, `remove`, `menu.others`, `return`, `item.*` |
+| **`craftingblueprints.player`** | `true` | Standard player gameplay and self-service command bundle. | `help`, `menu`, `menu.missing`, `shop`, `return`, `info`, `info.id`, `owner`, `cani`, `buy`, `buy.item`, `sell`, `share`, `share.use`, `share.receive`, `redeem` |
+| **`craftingblueprints.admin`** | `op` | Master administrative command & alert bundle (does **not** grant station bypasses). | All `craftingblueprints.admin.*`, `reload`, `status`, `give`, `add`, `set`, `remove`, `menu.others`, `shop.others`, `return`, `item.*` |
 | **`craftingblueprints.item.*`** | `op` | All `/cb item <subcommand>` administrative item commands. | `create`, `edit`, `edit-name`, `edit-lore`, `delete`, `delete-undo`, `list`, `remove-owner`, `get`, `get-raw`, `duplicate` |
 
 ---
@@ -94,9 +94,12 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | Permission Node | Default State | Description & Scope |
 | :--- | :---: | :--- |
 | **`craftingblueprints.help`** | `true` | Allows viewing `/cb help`. |
-| **`craftingblueprints.menu`** | `true` | Allows opening personal blueprint inventory GUI (`/cb menu`). |
-| **`craftingblueprints.menu.missing`** | `true` | Allows toggling the "Missing Blueprints" catalog filter inside `/cb menu`. |
+| **`craftingblueprints.menu`** | `true` | Allows opening the Main Hub / personal blueprint GUI (`/cb menu`). |
+| **`craftingblueprints.menu.missing`** | `true` | Allows toggling the "Locked Blueprints" catalog filter inside `/cb menu`. |
+| **`craftingblueprints.menu.open.<menu_id>`**<br>**`craftingblueprints.menu.open.*`** | `op` | Allows opening a specific registered or custom menu via `/cb menu open <menu_id>`. |
 | **`craftingblueprints.menu.others`** | `op` | Allows opening another player's menu (`/cb menu <player>`). |
+| **`craftingblueprints.shop`** | `true` | Allows opening the auto-generated Blueprint Shop (`/cb shop [category]`). |
+| **`craftingblueprints.shop.others`** | `op` | Allows opening the Blueprint Shop for another player (`/cb shop [category] <player>`). |
 | **`craftingblueprints.return`** | `true` | Allows using `/cb return` to re-open the previous menu or restore an ESC session. |
 | **`craftingblueprints.cani`** | `true` | Allows checking recipe craftability via `/cb cani`. |
 | **`craftingblueprints.info`** | `true` | Allows inspecting held blueprints via `/cb info`. |
@@ -121,7 +124,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | **`craftingblueprints.set`** | `op` | Replaces player blueprint grants (`/cb set`). | — |
 | **`craftingblueprints.remove`** | `op` | Revokes blueprints from players (`/cb remove`). | — |
 | **`craftingblueprints.status`** | `op` | Views server health & cluster metrics (`/cb status`). | — |
-| **`craftingblueprints.reload`** | `op` | Reloads all subsystems (`/cb reload [target]`). | `reload.config`, `reload.lang`, `reload.blueprints`, `reload.images`, `reload.exports`, `reload.loot` |
+| **`craftingblueprints.reload`** | `op` | Reloads all subsystems (`/cb reload [target]`). | `reload.config`, `reload.lang`, `reload.blueprints`, `reload.images`, `reload.exports`, `reload.loot`, `reload.menus` |
 | **`craftingblueprints.admin.notifications`** | `op` | Receives administrative alerts (cluster conflicts, hot-reload errors, schema fence alerts). | — |
 | **`craftingblueprints.admin.validate`** | `op` | Dry-run YAML blueprint validation (`/cb validate`). | `admin.validate.fix` (`/cb validate --fix`) |
 | **`craftingblueprints.admin.export`** | `op` | Diagnostic text dumps & static web catalog (`/cb export`). | `admin.export.diagnostics`, `admin.export.web` |

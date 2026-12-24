@@ -11,8 +11,8 @@ All administrative commands require elevated operator status or explicit permiss
 | Command | Arguments | Permission Node | Default State | Operational Description |
 | :--- | :--- | :--- | :---: | :--- |
 | **`/cb give`** | `<player> <id> [amount]` | `craftingblueprints.give` | `op` | Spawns physical blueprint items with strict input sanitization and anti-loss inventory drop protection. |
-| **`/cb reload`** | `[target]` | `craftingblueprints.reload` | `false` | Performs targeted hot-reloading across blueprints, configurations, translations, images, or loot tables. |
-| **`/cb validate`** | `[--fix]` | `craftingblueprints.admin` | `op` | Executes dry-run linting across all YAML files in `blueprints/` and `configs/`. With `--fix`, safely auto-migrates legacy map visual keys & frame aliases with backups in `backups/blueprints/`. |
+| **`/cb reload`** | `[all\|blueprints\|config\|lang\|images\|exports\|loot\|menus]` | `craftingblueprints.reload` | `op` | Performs targeted hot-reloading across blueprints, configurations, translations, images, loot tables, or declarative menus. |
+| **`/cb validate`** | `[all\|blueprints\|menus] [--fix]` | `craftingblueprints.admin.validate` | `op` | Executes dry-run linting across YAML files in `blueprints/`, `configs/`, and `menus/`. With `--fix`, safely auto-migrates legacy map visual keys & frame aliases with backups in `backups/blueprints/`. |
 | **`/cb status`** | None | `craftingblueprints.status` | `op` | Displays the node health dashboard, database schema & `config-version`, table prefix, ping latency, memory buffers, and cluster sync state. |
 | **`/cb db`** | `<status\|history\|validate\|backup\|migrate-storage>` | `craftingblueprints.admin.db` | `op` | Inspects database schema state/history, validates checksums & integrity, triggers manual SQLite `VACUUM INTO` backups, and migrates storage between SQLite and MySQL/MariaDB (`migrate-storage` is console-only). |
 | **`/cb economy`** | `reset-limits <player> [id\|group:<id>\|all]` | `craftingblueprints.admin.economy.reset-limits` | `op` | Resets per-player purchase limits and buy cooldowns for a specific blueprint, shared `limit_group`, or all entries. |
@@ -72,6 +72,9 @@ Reloads specific subsystems of the plugin in real time without requiring a serve
 # Reload world chest loot tables in loot/:
 /cb reload loot
 
+# Reload declarative menu YAML files in menus/ and refresh open player menus:
+/cb reload menus
+
 # Regenerate diagnostic reports in exports/:
 /cb reload exports
 
@@ -84,13 +87,17 @@ Reloads specific subsystems of the plugin in real time without requiring a serve
 
 ---
 
-### 3. Dry-Run Configuration Linting & Auto-Fix (`/cb validate [--fix]`)
+### 3. Dry-Run Configuration Linting & Auto-Fix (`/cb validate [scope] [--fix]`)
 
-Performs an in-memory compilation and dry-run syntax audit of every file inside `plugins/CraftingBlueprints/blueprints/` and `plugins/CraftingBlueprints/configs/`.
+Performs an in-memory compilation and dry-run syntax audit of every file inside `plugins/CraftingBlueprints/blueprints/`, `plugins/CraftingBlueprints/configs/`, and `plugins/CraftingBlueprints/menus/`.
 
 ```bash
-# Dry-run validation (read-only):
+# Dry-run validation across blueprints and menus (read-only):
 /cb validate
+
+# Validate only blueprint files or only menu files:
+/cb validate blueprints
+/cb validate menus
 
 # Automatically migrate deprecated map visual keys & legacy frame aliases:
 /cb validate --fix
@@ -138,6 +145,7 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 | **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 6` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
 | **File Watcher** | `Active` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `142 total` (138 file-managed, 4 manual) | Fast $\mathcal{O}(1)$ in-memory index |
+| **Loaded Menus** | `10 core, 2 custom` | Active declarative menus & shop categories |
 | **Storage Exporter** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
 | **Map Buffers** | `12 cached / 128 max` (192 KB RAM) | Flyweight palette LRU memory |
 | **Network Nodes** | `3 online` (`Hub-01`, `Survival-01`, `Sky-01`)| Synchronized cluster workers |

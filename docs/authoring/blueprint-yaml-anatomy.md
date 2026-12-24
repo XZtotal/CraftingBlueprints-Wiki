@@ -119,6 +119,7 @@ Every entry under `singles:` supports the following configuration properties:
 | `obtain_hint` | String | `null` | Optional MiniMessage discovery hint surfaced inside the `/cb info` Discovery Compass alongside auto-derived `/cb buy` price, loot table sources, and prerequisites. |
 | `require_sneak` | Boolean | Global | Per-blueprint override for accidental redemption protection. When `true`, players must hold Sneak while right-clicking to redeem. Falls back to `redeem.require-sneak` in `config.yml`. |
 | `unlock_effects` | Map | Global | Optional unlock feedback and progression rewards (`sound`, `particle`, `title`, `subtitle`, `actionbar`, `broadcast`, `firework`, `xp`, `xp_levels`, `money`, `commands`, `trigger_without_benefit`). Falls back to `redeem.default-unlock-effects`. |
+| `shop` | String \| Boolean \| Map | Auto | Flat 1-level category routing for `/cb shop` (`"weapons"`, `false` to hide, or `{ category, order, featured, hidden, slot, badge }`). Inheritable from `templates:` and `default:`. |
 | `item` | Map | Domain Default | Configures the physical `ItemStack` visual appearance (`material`, `custom_model_data`, `item_model`, `glowing`). |
 | `template` / `templates` | String / List | `null` | Mixin template reference(s) inherited from `templates/` or parent folders. |
 | `extra` | Map<String, Any> | `{}` | Extensible sandbox dictionary for custom metadata (PAPI placeholders, PDC tags, and dynamic lore variables). |
@@ -311,6 +312,43 @@ singles:
 * **Shorthands**: Root aliases `buyable: true|false`, `sellable: true|false`, `buy_requires: { ... }`, `sell_requires: { ... }`, and boolean forms `economy.buy: false` / `economy.sell: false` normalize directly into the canonical `economy:` structure and compose seamlessly across templates.
 * **Separate Purchase vs. Redemption Gating**: Placing rank/group gates under `economy.buy.requires` restricts **who can buy** the blueprint from `/cb buy`, while still allowing other players to redeem a physical scroll if gifted or found in world loot.
 * **Strict Opt-In Shop Mode**: Set `economy.buy.require-explicit-enabled: true` or `economy.sell.require-explicit-enabled: true` in `config.yml` so blueprints with reference `price` values are only buyable/sellable when `economy.buy.enabled: true` / `economy.sell.enabled: true` is explicitly declared.
+
+---
+
+## Declarative Shop Category Routing (`shop:`)
+
+Any `singles`, `packages`, `mysteries`, `templates`, `default`, or `file_default` entry can declare an optional `shop:` block to control how buyable blueprints appear inside the built-in `/cb shop` GUI (100% supported in both Base and Extended editions):
+
+```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
+singles:
+  # Shorthand: assign directly to a flat 1-level category
+  iron_sword_blueprint:
+    blueprint: IRON_SWORD
+    price: 500.0
+    shop: "weapons"
+
+  # Full configuration block (inherits category from templates/default if omitted)
+  netherite_sword_blueprint:
+    blueprint: NETHERITE_SWORD
+    price: 25000.0
+    shop:
+      category: "weapons"             # Flat 1-level ID (no nested '/' paths)
+      order: 10                       # Sort priority within category (lower first; default 1000)
+      featured: true                  # Highlighted in the FEATURED quick filter
+      hidden: false                   # Set true (or `shop: false`) to hide from /cb shop
+      slot: null                      # Optional fixed slot (0..44) inside the category grid
+      badge: "<gold>★ TOP</gold>"     # Optional promotional MiniMessage badge
+
+  # Hide from /cb shop while keeping /cb buy functional
+  secret_admin_scroll:
+    blueprint: BEACON
+    price: 99999.0
+    shop: false
+```
+
+* **Flat 1-Level Categories**: Category IDs must be single-level slugs (`^[a-z0-9_-]+$`, e.g. `weapons`, `potions`, `raid_gear`). Nested paths containing `/` are not supported and emit a validation warning.
+* **Automatic Categorization**: Buyable blueprints without a `shop:` block are automatically routed according to `ux.shop.unassigned-buyables-mode` (`AUTO_STATION` by default, or `OPT_IN`, `UNCATEGORIZED`, `AUTO_FOLDER`). See [In-Game Menus, Shop & Catalog](../mechanics/menus-and-catalog.md) and—for custom category cards and shop layouts—[Built-In Views, Widgets & Custom Shops (Extended)](../extended/custom-menus-views-and-shop.md).
 
 ### Custom Placeholders (`extra:`)
 

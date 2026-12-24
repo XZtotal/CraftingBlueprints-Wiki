@@ -37,7 +37,7 @@ To ensure rock-solid stability and prevent tutorials from breaking, CraftingBlue
 
 ### Tracked Asset Categories (`CANONICAL_TRACKED_PATHS`)
 
-The Master node automatically mirrors only these four asset directories into `cb_cluster_files`:
+The Master node automatically mirrors these five canonical asset directories into `cb_cluster_files`:
 
 | Canonical Directory / File | Category ID | Asset Description |
 | :--- | :---: | :--- |
@@ -45,6 +45,7 @@ The Master node automatically mirrors only these four asset directories into `cb
 | `images/` | `IMAGE` | Custom 128×128 map backgrounds (`images/backgrounds/`), frames, rosettes, wax stamps, and preset textures. |
 | `configs/` | `CONFIG` | Modular preset configuration overrides (`configs/presets/<id>/...`), custom modular YAML files, and the Master Virtual Config (`configs/_cluster_master.yml`). |
 | `loot/` | `LOOT` | Modular chest injection tables (`loot/**/*.yml`), deployed preset loot packs (`loot/presets/<id>/`), and default world loot configuration (`loot/loot.yml`). |
+| `menus/` | `MENU` | Declarative YAML menu definitions, custom overrides, custom hubs (`menus/custom/`), `shop_categories.yml`, and preset menu themes (`menus/presets/<id>/`). |
 
 ### Virtual Master Configuration Distribution (`configs/_cluster_master.yml`)
 
@@ -69,7 +70,7 @@ The following files and folders are **strictly node-local**. They are **never up
 
 1. **Server Configuration Files**: `config.yml`, `database.yml`, `paper-global.yml`, `spigot.yml`, `bukkit.yml`.
 2. **Dynamic Backups & Exports**: `exports/` (audit text files, `manual_blueprints.yml`) and `backups/`.
-3. **Inactive Preset Staging Archives**: `presets/` (inactive `.zip` bundles, raw downloads). Deployed active assets live strictly in `blueprints/presets/`, `images/presets/`, `configs/presets/`, and `loot/presets/`.
+3. **Inactive Preset Staging Archives**: `presets/` (inactive `.zip` bundles, raw downloads). Deployed active assets live strictly in `blueprints/presets/`, `images/presets/`, `configs/presets/`, `loot/presets/`, and `menus/presets/`.
 4. **Temporary & Lock Files**: `*.tmp`, `*.tmp.*`, `*.bak`, `.*` (hidden dotfiles such as `.git` or `.DS_Store`).
 
 ---
@@ -124,7 +125,8 @@ Once files are mirrored to disk, Worker nodes do not execute a crude full-plugin
 | **`images/**/*.png`** | `LazyImageLoader.clear()`, `AsyncCompositorPipeline.invalidateAll()`, `BlueprintMapRegistry.refreshAllRenderers()` | Flushes texture cache; active map items render new graphics on the next player frame. |
 | **`blueprints/**/*.yml`** | `ItemDB.initializeItems()`, refresh recipe book bindings | Reloads recipe matching and crafting permissions in RAM without kicking players. |
 | **`loot/loot.yml`, `loot/**/*.yml`** | Reloads loot rules and CDF distributions | Refreshes world chest injection and drop rules without server restart. |
-| **`configs/**/*.yml`** | `GroupInheritanceResolver.reload()`, `RestrictionEngine.reload()` | Updates permission DAG and crafting restrictions. |
+| **`configs/**/*.yml`** | Reloads permission group hierarchy and crafting restrictions | Updates permission DAG and crafting restrictions. |
+| **`menus/**/*.yml`** | Reloads declarative menu definitions and refreshes open player menus | Updates custom layouts, icons, and shop categories live without kicking players. |
 
 ---
 
@@ -140,7 +142,7 @@ To prevent malicious or malformed database records from executing Arbitrary File
 * **Canonical Real-Path Check**:
   $$\text{targetPath.toRealPath().startsWith(dataFolder.toRealPath())} == \text{true}$$
 
-* **Tracked & Protected Allowlist Enforcement on Workers**: Workers strictly verify that every remote manifest entry belongs to a tracked directory (`blueprints/`, `images/`, `configs/`, `loot/`) and never matches a protected file (`config.yml`, `craftingblueprints.db`, etc.), rejecting tampered database rows before writing to disk.
+* **Tracked & Protected Allowlist Enforcement on Workers**: Workers strictly verify that every remote manifest entry belongs to a tracked directory (`blueprints/`, `images/`, `configs/`, `loot/`, `menus/`) and never matches a protected file (`config.yml`, `craftingblueprints.db`, etc.), rejecting tampered database rows before writing to disk.
 
 Any path failing these checks is immediately blocked with a security console alert, and the download is discarded.
 
@@ -227,7 +229,7 @@ Displays node role, database connection health, tracked file counts, storage met
 ```
 
 ### 2. `/cb cluster files push [--force] [--prune]` *(Master Node Only)*
-Forces the Master node to scan all local tracked directories (`blueprints/`, `images/`, `configs/`, `loot/`), calculate cryptographic hashes, and upload new or modified files to `cb_cluster_files`.
+Forces the Master node to scan all local tracked directories (`blueprints/`, `images/`, `configs/`, `loot/`, `menus/`), calculate cryptographic hashes, and upload new or modified files to `cb_cluster_files`.
 
 * `--force`: Overwrites database records even if checksums match.
 * `--prune`: Purges database records for files that were deleted from the Master's local disk.

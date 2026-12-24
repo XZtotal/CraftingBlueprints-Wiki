@@ -24,6 +24,7 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 | **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 6` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
 | **File Watcher** | `Enabled` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `148 total` (142 file-managed, 6 manual) | Fast $\mathcal{O}(1)$ in-memory index |
+| **Loaded Menus** | `10 core, 2 custom` | Active declarative menus & shop categories |
 | **In-Game Export** | `Active` (`exports/manual_blueprints.yml`) | Automated YAML synchronization |
 | **Map Buffers** | `16 cached / 128 max` (256 KB JVM) | Flyweight palette LRU memory |
 | **Network Nodes** | `3 active` (`Hub-01`, `Survival-01`, `Sky-01`)| Synchronized cluster workers |
@@ -42,12 +43,14 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 
 ---
 
-### 2. Dry-Run Schema Validator & Auto-Fix (`/cb validate [--fix]`)
+### 2. Dry-Run Schema Validator & Auto-Fix (`/cb validate [scope] [--fix]`)
 
-Before deploying changes or following a configuration reload, `/cb validate` scans all `.yml` files in `blueprints/` and `configs/` to detect syntax errors, unresolved items, and duplicate IDs. Passing `--fix` safely auto-migrates deprecated map visual keys and legacy frame aliases while preserving YAML comments and saving backups to `backups/blueprints/`.
+Before deploying changes or following a configuration reload, `/cb validate` scans all `.yml` files in `blueprints/`, `configs/`, and `menus/` to detect syntax errors, unresolved items, broken menu layouts, and duplicate IDs. Passing `--fix` safely auto-migrates deprecated map visual keys and legacy frame aliases while preserving YAML comments and saving backups to `backups/blueprints/`.
 
 ```bash
 /cb validate
+/cb validate blueprints
+/cb validate menus
 /cb validate --fix
 ```
 
@@ -62,8 +65,8 @@ Before deploying changes or following a configuration reload, `/cb validate` sca
 3. **First-Win Collision Warnings**:
    Reports when two different files declare the identical blueprint ID (e.g. `kits/beginner.yml` vs `weapons/swords.yml`). Under the First-Win rule, the alphabetically earlier file takes priority.
 
-4. **Visual, Rarity & Prerequisite Linting**:
-   Validates Canonical v2 `map:` blocks, uses Levenshtein edit-distance algorithms to suggest corrections for misspelled frame styles, badge types, background themes (e.g., suggesting `rosette` for `roseta`), and unregistered `rarity:` IDs, and provides direct migration hints for legacy v1 map keys (auto-fixable via `/cb validate --fix`). Also runs cycle detection across `requires.all_permanent_blueprints` and AND/OR reachability deadlock checks involving `requires.any_permanent_blueprint`.
+4. **Visual, Menu, Rarity & Prerequisite Linting**:
+   Validates Canonical v2 `map:` blocks and `menus/*.yml` definitions (row widths, undefined layout symbols, unknown widgets/actions/conditions, broken `[open_menu]` targets, and preset `[console_command]` audits), uses closest-match suggestions for misspelled frame styles, badge types, themes, actions, and unregistered `rarity:` IDs, and provides direct migration hints for legacy v1 map keys (auto-fixable via `/cb validate --fix`). Also runs cycle detection across `requires.all_permanent_blueprints` and AND/OR reachability deadlock checks involving `requires.any_permanent_blueprint`.
 
 !!! note
     `/cb validate` (without `--fix`) runs strictly in-memory. It makes **zero modifications to your database** and does not alter loaded blueprints.
