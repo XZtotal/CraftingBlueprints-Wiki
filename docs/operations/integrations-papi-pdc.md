@@ -310,7 +310,7 @@ Every physical blueprint item carries the canonical root identification tag (wit
   ```
 
     - `v`: Payload schema version (`1`).
-    - `type`: Canonical item kind string (`"SINGLE"`, `"PACKAGE"`, `"MYSTERY"`, `"MENU_PROTECTED"`, `"ITEM_RAW_LORE"`, `"LOCKED_PREVIEW"`).
+    - `type`: Canonical item kind string (`"SINGLE"`, `"PACKAGE"`, `"MYSTERY"`, `"MENU_PROTECTED"`, `"LOCKED_PREVIEW"`).
     - `id`: Authoritative catalog blueprint identifier (physical items always reference catalog definitions rather than embedding inline recipe rules).
     - `uuid`: Bound owner player UUID (omitted when unbound/tradeable).
     - `visual_key`: Cross-server map re-linking key (omitted for non-map items).

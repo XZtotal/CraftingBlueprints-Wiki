@@ -43,15 +43,14 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 
 ---
 
-### 2. Dry-Run Schema Validator & Auto-Fix (`/cb validate [scope] [--fix]`)
+### 2. Dry-Run Schema Validator (`/cb validate [scope]`)
 
-Before deploying changes or following a configuration reload, `/cb validate` scans all `.yml` files in `blueprints/`, `configs/`, and `menus/` to detect syntax errors, unresolved items, broken menu layouts, and duplicate IDs. Passing `--fix` safely auto-migrates deprecated map visual keys and legacy frame aliases while preserving YAML comments and saving backups to `backups/blueprints/`.
+Before deploying changes or following a configuration reload, `/cb validate` scans all `.yml` files in `blueprints/`, `configs/`, and `menus/` to detect syntax errors, unresolved items, broken menu layouts, and duplicate IDs.
 
 ```bash
 /cb validate
 /cb validate blueprints
 /cb validate menus
-/cb validate --fix
 ```
 
 #### Types of Issues Identified:
@@ -66,10 +65,10 @@ Before deploying changes or following a configuration reload, `/cb validate` sca
    Reports when two different files declare the identical blueprint ID (e.g. `kits/beginner.yml` vs `weapons/swords.yml`). Under the First-Win rule, the alphabetically earlier file takes priority.
 
 4. **Visual, Menu, Rarity & Prerequisite Linting**:
-   Validates Canonical v2 `map:` blocks and `menus/*.yml` definitions (row widths, undefined layout symbols, unknown widgets/actions/conditions, broken `[open_menu]` targets, and preset `[console_command]` audits), uses closest-match suggestions for misspelled frame styles, badge types, themes, actions, and unregistered `rarity:` IDs, and provides direct migration hints for legacy v1 map keys (auto-fixable via `/cb validate --fix`). Also runs cycle detection across `requires.all_permanent_blueprints` and AND/OR reachability deadlock checks involving `requires.any_permanent_blueprint`.
+   Validates `map:` blocks and `menus/*.yml` definitions (row widths, undefined layout symbols, unknown widgets/actions/conditions, broken `[open_menu]` targets, and preset `[console_command]` audits), and suggests closest matches for misspelled frame styles, badge types, themes, actions, and unregistered `rarity:` IDs. Also runs cycle detection across `requires.all_permanent_blueprints` and AND/OR reachability deadlock checks involving `requires.any_permanent_blueprint`.
 
 !!! note
-    `/cb validate` (without `--fix`) runs strictly in-memory. It makes **zero modifications to your database** and does not alter loaded blueprints.
+    `/cb validate` runs strictly in-memory. It makes **zero modifications to your database** and does not alter loaded blueprints.
 
 ---
 

@@ -62,9 +62,6 @@ images-on-maps: true
 ### Transparent Fallback
 If a blueprint declares Extended parameters (such as `background.image`, `frame.color`, `level_badge`, or custom stamp styles) on a server running the free Base Edition, the loader safely falls back to the configured theme preset without errors or broken textures.
 
-!!! tip "Migrating Older Map Configurations Automatically"
-    If you have legacy blueprint files using flat keys (such as `background_image`, `frame_color`, `icon_scale`, or `item_outline`), run `/cb validate --fix` to automatically convert them to the clean Canonical v2 grouped syntax while preserving all YAML comments and saving safety backups in `backups/blueprints/`.
-
 ---
 
 ## The Flyweight Map Registry

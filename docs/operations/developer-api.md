@@ -100,7 +100,7 @@ The API exposes pure-Java enums so your plugin never depends on magic integers:
 - **`BlueprintType`**: `CRAFT`, `ENCHANT`, `POTION`, `SMELT`, `STONECUT`, `ENCHANT_TABLE` (with `getId()` and `fromId(int)`).
 - **`CraftingStation`**: `ANY`, `CRAFTING`, `SMITHING`, `FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE`, `STONECUTTER`, `ANVIL`, `ENCHANT_TABLE`, `BREWING_STAND` (with `getBlueprintType()`, `getAliases()`, `fromString(String)`).
 - **`BlueprintDefinitionKind`**: `SINGLE`, `PACKAGE`, `MYSTERY`.
-- **`PhysicalItemKind`**: `SINGLE`, `PACKAGE`, `MYSTERY`, `MENU_PROTECTED`, `ITEM_RAW_LORE`, `LOCKED_PREVIEW` (with `isRedeemable()`, `isProtectedUiItem()`, `fromName(String)`).
+- **`PhysicalItemKind`**: `SINGLE`, `PACKAGE`, `MYSTERY`, `MENU_PROTECTED`, `LOCKED_PREVIEW` (with `isRedeemable()`, `isProtectedUiItem()`, `fromName(String)`).
 
 !!! tip "Value Semantics & Deterministic Time Checks"
     All immutable API DTOs in `me.xztotal.plugins.craftingblueprints.api.model` implement value-based `equals()`, `hashCode()`, and diagnostic `toString()`. `BlueprintGrant` also provides deterministic `isTimedActive(Instant)`, `isExpired(Instant)`, and `isUnlimited(Instant)` overloads for unit testing and snapshot comparisons.
@@ -146,7 +146,7 @@ Strictly separates **main-thread-safe cache reads** from **asynchronous `Complet
 ### 2. Catalog, Items, Stations, Loot, UI & Economy
 
 - **`BlueprintCatalogService` (`api.catalog()`)**: `getDefinition(id)`, `getDefinitions()`, `getDefinitions(BlueprintDefinitionKind)`, `findDefinitionsByTarget(targetKey)` (reverse lookup across Singles, Packages, and Mysteries; off-thread calls automatically merge any evicted dynamic items from storage without ever blocking the main thread), `isTargetRegistered(targetKey)`, `getDefaultUnlockedTargets()`, `getRarities()`, `getRarity(idOrDisplay)`, `getGroups()`, `getGroup(groupId)`, `rollMystery(mysteryDefinitionId)` (read-only weighted roll without granting or firing events). `BlueprintDefinition` exposes typed metadata including `getRarityId()`, `getRarityDisplay()`, `getObtainHint()`, `getRequireSneakOverride()`, `getOwnershipOverride()`, `getMaxEnchantmentLevel()`, `getItemVisuals()`, `getRequirements()`, `getEconomyConfig()` (`BlueprintEconomyConfigInfo`), and `hasUnlockEffects()`.
-- **`BlueprintItemService` (`api.items()`)**: `createBlueprintItem(definitionId [, ownerUuid [, amount]])`, `isGlobalOwnershipEnabled()`, `isOwnershipEffective(definitionId)`, `getOwner(item)`, `setOwner(item, ownerUuid)`, `clearOwner(item)`, `redeemBlueprintItem(player, item)` → `CompletableFuture<BlueprintMutationResult>` (validates ownership, `requires:`, mystery rolls, and unlock effects, decrementing stack amount by 1 only on `APPLIED`), `isBlueprintItem(item)` (rejects forged `ITEM_RAW_LORE` unless `security.allow-legacy-lore-raw-items` is enabled), `inspectItem(item)` → `Optional<PhysicalBlueprintInfo>`, `resolveItemIdentifier(item)`, `resolveIdentifierCandidates(item, recipe)`.
+- **`BlueprintItemService` (`api.items()`)**: `createBlueprintItem(definitionId [, ownerUuid [, amount]])`, `isGlobalOwnershipEnabled()`, `isOwnershipEffective(definitionId)`, `getOwner(item)`, `setOwner(item, ownerUuid)`, `clearOwner(item)`, `redeemBlueprintItem(player, item)` → `CompletableFuture<BlueprintMutationResult>` (validates ownership, `requires:`, mystery rolls, and unlock effects, decrementing stack amount by 1 only on `APPLIED`), `isBlueprintItem(item)` (checks PDC-tagged redeemable blueprint items only), `inspectItem(item)` → `Optional<PhysicalBlueprintInfo>`, `resolveItemIdentifier(item)`, `resolveIdentifierCandidates(item, recipe)`.
 - **`StationRestrictionService` (`api.stations()`)**: `isWorldEnabled(World|String)`, `isLootWorldEnabled(World|String)`, `isStationEnabled(CraftingStation)`, `isBlueprintRequired(targetKey, BlueprintType|CraftingStation)`, `isEnchantmentBlueprintRequired(enchantmentKey, level, BlueprintType)`, `findBindingRequirement(resultItem, recipe, CraftingStation)`, `evaluate(resultItem, recipe, CraftingStation)` (all honoring `stations.<station>.enabled`), `getTrackedBlockOwner(block)`, `getEffectiveClaimOwners(location)`, `isClaimStationAutomationAllowed(location)`.
 - **`BlueprintLootService` (`api.loot()`)**: `isLootEnabled()`, `getPoolIds()`, `getPool(poolId)` → `Optional<LootPoolInfo>`, `rollPool(poolId [, luck], ignoreChance)` → `List<ItemStack>`, `getLootTableKeys()`, `rollTable(lootTableKey [, luck, worldName])` → `List<ItemStack>`.
 - **`BlueprintUiService` (`api.ui()`)**: `openMainMenu(viewer)`, `openPlayerMenu(viewer)`, `openPlayerMenu(viewer, targetUuid)` → `CompletableFuture<Boolean>`, `openShop(viewer)`, `openShopCategory(viewer, categoryId)`, `getShopCategoryIds()`, `openBlueprintInfo(viewer, definitionId)`, `openRecipeViewer(viewer, definitionId)`, `openMenu(viewer, menuId [, params])`, `getRegisteredMenuIds()`, `openCatalogMenu(viewer)`, `hasOpenMenu(player)`, `closeMenu(player)`.
@@ -300,7 +300,7 @@ Fired immediately before a player learns a blueprint (for both online and offlin
 | `getPlayerUuid()` | `UUID` | UUID of the player receiving the blueprint (always non-null, even for offline unlocks). |
 | `getPlayer()` | `@Nullable Player` | Live Bukkit player instance, or `null` when unlocked offline via API/console. |
 | `getBlueprintId()` | `String` | Target blueprint identifier being unlocked. |
-| `getType()` | `BlueprintType` | Strongly-typed blueprint category *(legacy `getBlueprintType()` is `@Deprecated`)*. |
+| `getType()` | `BlueprintType` | Strongly-typed blueprint category. |
 | `getStation()` | `CraftingStation` | Bound workstation constraint (`ANY` if universal). |
 | `isPermanent()` | `boolean` | `true` if unlocked permanently; `false` if finite/timed. |
 | `getUses()` | `int` | Configured craft usages granted (`0` if unlimited). |
@@ -316,7 +316,7 @@ Fired right before deducting uses during crafting, smithing, smelting, stonecutt
 | :--- | :---: | :--- |
 | `getPlayer()` | `Player` | The player operating the workstation. |
 | `getBlueprintId()` | `String` | Blueprint identifier authorizing the craft. |
-| `getType()` | `BlueprintType` | Blueprint category *(legacy `getBlueprintType()` is `@Deprecated`)*. |
+| `getType()` | `BlueprintType` | Blueprint category. |
 | `getStation()` | `CraftingStation` | Active workstation where the craft occurred. |
 | `getUsesDeducted()` / `setUsesDeducted(int)` | `int` | Number of uses to subtract (`>= 0`; setting `0` allows the craft without deducting charges). |
 | `getRemainingUses()` | `int` | Remaining uses after deduction (recalculated automatically if `setUsesDeducted` is called on a finite grant). |

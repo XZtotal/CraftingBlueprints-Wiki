@@ -83,7 +83,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | **`craftingblueprints.*`** *(false)* | Full plugin wildcard (admin + player + bypass). | `craftingblueprints.admin`, `craftingblueprints.player`, `craftingblueprints.bypass` |
 | **`craftingblueprints.player`** *(true)* | Standard player gameplay and self-service bundle. | `help`, `menu`, `menu.missing`, `shop`, `return`, `info`, `info.id`, `owner`, `cani`, `buy`, `buy.item`, `sell`, `share`, `share.use`, `share.receive`, `redeem` |
 | **`craftingblueprints.admin`** *(op)* | Administrative command & alert bundle (does **not** grant station bypasses). | All `craftingblueprints.admin.*`, `reload`, `status`, `give`, `add`, `set`, `remove`, `menu.others`, `shop.others`, `return`, `item.*` |
-| **`craftingblueprints.item.*`** *(op)* | All `/cb item <subcommand>` administrative commands. | `create`, `edit`, `edit-name`, `edit-lore`, `delete`, `delete-undo`, `list`, `remove-owner`, `get`, `get-raw`, `duplicate` |
+| **`craftingblueprints.item.*`** *(op)* | All `/cb item <subcommand>` administrative commands. | `create`, `edit`, `edit-name`, `edit-lore`, `delete`, `delete-undo`, `list`, `remove-owner`, `get`, `duplicate` |
 
 ---
 
@@ -124,7 +124,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | **`craftingblueprints.status`** | Views server health & cluster metrics (`/cb status`). | — |
 | **`craftingblueprints.reload`** | Reloads all subsystems (`/cb reload [target]`). | `reload.config`, `reload.lang`, `reload.blueprints`, `reload.images`, `reload.exports`, `reload.loot`, `reload.menus` |
 | **`craftingblueprints.admin.notifications`** | Receives admin alerts (cluster conflicts, hot-reload errors, schema alerts). | — |
-| **`craftingblueprints.admin.validate`** | Dry-run YAML blueprint & menu validation (`/cb validate`). | `admin.validate.fix` (`/cb validate --fix`) |
+| **`craftingblueprints.admin.validate`** | Dry-run YAML blueprint & menu validation (`/cb validate`). | — |
 | **`craftingblueprints.admin.export`** | Diagnostic text dumps & static web catalog (`/cb export`). | `admin.export.diagnostics`, `admin.export.web` |
 | **`craftingblueprints.admin.preset`** | Manages presets (`/cb preset`). | `admin.preset.list`, `admin.preset.export`, `admin.preset.apply`, `admin.preset.remove`, `admin.preset.download` |
 | **`craftingblueprints.admin.generate`** | Automated YAML recipe scaffolder (`/cb generate`). | — |
@@ -133,7 +133,7 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | **`craftingblueprints.admin.economy`** | Per-player economy quota & cooldown tools (`/cb economy`). | `admin.economy.reset-limits` |
 | **`craftingblueprints.admin.loot`** | World loot management (`/cb loot`). | `admin.loot.reload`, `admin.loot.roll`, `admin.loot.test` |
 | **`craftingblueprints.admin.debug`** | Diagnostic debug command (`/cb debug`). | — |
-| **`craftingblueprints.item.*`** | In-game blueprint item CRUD (`/cb item ...`). | `item.create`, `item.edit`, `item.edit-name`, `item.edit-lore`, `item.delete`, `item.delete-undo`, `item.list`, `item.remove-owner`, `item.get`, `item.get-raw`, `item.duplicate` |
+| **`craftingblueprints.item.*`** | In-game blueprint item CRUD (`/cb item ...`). | `item.create`, `item.edit`, `item.edit-name`, `item.edit-lore`, `item.delete`, `item.delete-undo`, `item.list`, `item.remove-owner`, `item.get`, `item.duplicate` |
 
 ---
 
@@ -157,7 +157,6 @@ In certain administrative or creative workflows, staff members may need to bypas
 | **`craftingblueprints.redeem.require-sneak.bypass`** | Bypasses the `redeem.require-sneak` shift-right-click confirmation requirement. |
 | **`craftingblueprints.item.ownership.bypass`** | Allows redeeming or selling physical blueprints owned by another player. |
 | **`craftingblueprints.item.auto-assign-owner.bypass`** | Prevents ownerless blueprints from auto-binding to the staff member when picked up or clicked. |
-| **`craftingblueprints.raw-item.auto-converting.bypass`** | Prevents legacy raw lore items from auto-converting in inventory (when `security.allow-legacy-lore-raw-items: true`). |
 
 !!! caution
     Never grant `craftingblueprints.bypass` or wildcard permissions (`*`) to regular players, as it completely deactivates the blueprint progression system for their account.

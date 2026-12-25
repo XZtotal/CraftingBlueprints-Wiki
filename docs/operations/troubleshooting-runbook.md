@@ -27,11 +27,10 @@ This troubleshooting guide is structured as **five incident runbooks** covering 
 
 ### Remediation Workflow
 
-#### Step 1: Run In-Game Syntax Validation (or Auto-Fix)
-Execute the built-in validator to isolate the exact file, line, and column of the syntax defect (or use `--fix` to auto-migrate legacy `map:` keys and frame aliases):
+#### Step 1: Run In-Game Syntax Validation
+Execute the built-in validator to isolate the exact file, line, and column of the syntax defect:
 ```bash
 /cb validate
-/cb validate --fix
 ```
 
 #### Step 2: Interpret the Error Pointer

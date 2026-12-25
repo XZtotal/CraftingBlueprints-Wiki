@@ -177,7 +177,7 @@ rarities:
 
 * **Short Form**: Simple declarations like `common: "<white>Common</white>"` are also accepted.
 * **Single Source of Truth**: Blueprints reference a rarity ID solely via root `rarity: <id>` (never `rarity_order`).
-* **Graceful Validation**: Referencing an unregistered rarity ID never crashes loading; `/cb validate` emits a non-fatal lint warning with a closest-match suggestion. Legacy `extra.rarity` / `extra.rarity_tier` attributes remain supported as backwards-compatible fallbacks.
+* **Graceful Validation**: Referencing an unregistered rarity ID never crashes loading; `/cb validate` emits a non-fatal lint warning with a closest-match suggestion.
 
 ---
 
@@ -503,18 +503,6 @@ Never restart your production server or guess syntax validity. Use the non-destr
 3. **Collision & Dependency Detection**: Confirms that blueprint IDs are unique across all files and folders (enforcing the 255-character ID limit), checks for unregistered `rarity:` IDs with closest-match hints, and detects circular `all_permanent_blueprints` chains and unsolvable AND/OR `any_permanent_blueprint` deadlocks.
 4. **Template & Cross-Version Composite Integrity**: Verifies that all referenced mixin templates exist within their lexical scope, and cleanly skips any package or mystery that loses all (or strictly more than half) of its children due to Minecraft version incompatibility.
 5. **Zero Database Modifications**: Runs purely in-memory as a dry-run check without updating your database or interrupting active gameplay.
-
-### Automatic Legacy YAML Migration (`/cb validate --fix`)
-
-If `/cb validate` reports deprecated `map:` visual keys or legacy frame aliases in your blueprint files, you can safely auto-migrate them in place:
-
-```text
-/cb validate --fix
-```
-
-* Preserves all YAML formatting and comments.
-* Creates timestamped safety backups in `plugins/CraftingBlueprints/backups/blueprints/` (retaining the latest 10 snapshots) before writing atomically.
-* Re-runs validation automatically afterward so you can confirm zero remaining warnings.
 
 ---
 

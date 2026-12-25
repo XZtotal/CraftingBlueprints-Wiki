@@ -252,8 +252,8 @@ integrations:
     cache-ttl-seconds: 15
 ```
 
-!!! note "Strict Finite-Use Invariant & Legacy Migration"
-    Finite-use blueprints (`uses > 0`) are unconditionally excluded from automated claim stations and team sharing. Legacy `integrations.worldguard.*` keys from older `config.yml` versions are migrated automatically to `integrations.claims.*` and `integrations.claims.providers.worldguard`.
+!!! note "Strict Finite-Use Invariant"
+    Finite-use blueprints (`uses > 0`) are unconditionally excluded from automated claim stations and team sharing.
 
 ---
 

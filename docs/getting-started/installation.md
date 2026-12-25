@@ -132,7 +132,6 @@ general:
 ```
 
 * **Comment-Preserving Merge**: Newly introduced options are inserted in canonical order together with their explanatory comments while preserving your existing values, custom `groups:`, custom `rarities:`, and intentionally empty lists.
-* **Legacy Key Migration**: Deprecated configuration keys from v4/v5 releases (such as flat `database-*`, `cluster-file-sync`, `op-bypass`, `item-ownership`, and `integrations.worldguard`) are automatically migrated to their v6 canonical paths on startup or `/cb reload`.
 * **Safety Backups & Atomic Writes**: Before modifying `config.yml` or `lang/*.yml`, a timestamped snapshot is saved to `backups/config/` or `backups/lang/` (retaining the latest `updates.max-backups` per file) and updated atomically via temp-file swap.
 * **Opt-Out**: Set `updates.auto-update-config: false` or `updates.auto-update-lang: false` if you prefer to manage files strictly manually (for example, under external GitOps pipelines).
 

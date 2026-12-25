@@ -37,10 +37,10 @@ ux:
     mode: "LOCKED_OVERLAY" # LOCKED_OVERLAY | CUSTOM_ITEM | HIDE_RESULT
 ```
 
-| Preview Mode *(Alias)* | Visual Result in Output Slot | Recommended Use Case |
+| Preview Mode | Visual Result in Output Slot | Recommended Use Case |
 | :--- | :--- | :--- |
-| **`LOCKED_OVERLAY`** *(default; alias `LOCKED_LORE`)* | Clones the output item (keeping its icon, enchantments, and custom model data), adds a red locked prefix, and appends lore naming the required blueprint. | Best for RPG and survival servers where players should see what item they are trying to craft. |
-| **`CUSTOM_ITEM`** *(alias `BARRIER_ICON`)* | Replaces the output slot with the custom barrier/lock icon configured under `locked-item` (with CustomModelData and MiniMessage). | Ideal for servers with custom resource packs using a dedicated lock icon. |
+| **`LOCKED_OVERLAY`** *(default)* | Clones the output item (keeping its icon, enchantments, and custom model data), adds a red locked prefix, and appends lore naming the required blueprint. | Best for RPG and survival servers where players should see what item they are trying to craft. |
+| **`CUSTOM_ITEM`** | Replaces the output slot with the custom barrier/lock icon configured under `locked-item` (with CustomModelData and MiniMessage). | Ideal for servers with custom resource packs using a dedicated lock icon. |
 | **`HIDE_RESULT`** | Clears the output slot (`AIR`), behaving like vanilla when an invalid recipe is placed. | Best for hardcore servers where locked recipes stay hidden until unlocked. |
 
 ### Placeholder Support

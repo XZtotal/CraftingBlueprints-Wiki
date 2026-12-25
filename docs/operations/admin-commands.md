@@ -12,7 +12,7 @@ All administrative commands require elevated operator status or explicit permiss
 | :--- | :--- | :--- |
 | **`/cb give <player> <id> [amount]`** | `craftingblueprints.give` *(op)* | Spawns physical blueprint items with bounds validation and overflow drop protection. |
 | **`/cb reload [scope]`** | `craftingblueprints.reload` *(op)* | Hot-reloads `all`, `blueprints`, `config`, `lang`, `images`, `exports`, `loot`, or `menus`. |
-| **`/cb validate [scope] [--fix]`** | `craftingblueprints.admin.validate` *(op)* | Dry-run linting across `all`, `blueprints`, or `menus`; `--fix` auto-migrates legacy map keys with backups. |
+| **`/cb validate [scope]`** | `craftingblueprints.admin.validate` *(op)* | Dry-run linting across `all`, `blueprints`, or `menus`. |
 | **`/cb status`** | `craftingblueprints.status` *(op)* | Shows node role, database ping, schema/`config-version`, loaded blueprints/menus, and cluster status. |
 | **`/cb db <subcommand>`** | `craftingblueprints.admin.db` *(op)* | Runs `status`, `history`, `validate`, `backup`, or console-only `migrate-storage`. |
 | **`/cb economy reset-limits <player> [target]`** | `craftingblueprints.admin.economy.reset-limits` *(op)* | Resets per-player purchase caps and cooldowns for one blueprint, `group:<id>`, or `all`. |
@@ -85,7 +85,7 @@ Reloads specific subsystems of the plugin in real time without requiring a serve
 
 ---
 
-### 3. Dry-Run Configuration Linting & Auto-Fix (`/cb validate [scope] [--fix]`)
+### 3. Dry-Run Configuration Linting (`/cb validate [scope]`)
 
 Performs an in-memory compilation and dry-run syntax audit of every file inside `plugins/CraftingBlueprints/blueprints/`, `plugins/CraftingBlueprints/configs/`, and `plugins/CraftingBlueprints/menus/`.
 
@@ -96,9 +96,6 @@ Performs an in-memory compilation and dry-run syntax audit of every file inside 
 # Validate only blueprint files or only menu files:
 /cb validate blueprints
 /cb validate menus
-
-# Automatically migrate deprecated map visual keys & legacy frame aliases:
-/cb validate --fix
 ```
 
 #### Diagnostic Report Output:
@@ -118,8 +115,7 @@ Performs an in-memory compilation and dry-run syntax audit of every file inside 
 
 #### Key Capabilities:
 
-- **Zero Database Modification**: Standard `/cb validate` executes strictly in-memory. Database records and active player caches remain untouched.
-- **Safe Blueprint YAML Auto-Fix (`--fix`)**: Applies documented migrations for deprecated `map:` visual keys and legacy frame aliases non-destructively—preserving YAML comments, saving timestamped backups to `plugins/CraftingBlueprints/backups/blueprints/` (retaining the latest 10), writing atomically, and re-running validation immediately afterward.
+- **Zero Database Modification**: `/cb validate` executes strictly in-memory. Database records and active player caches remain untouched.
 - **First-Win Collision Reporting**: Detects duplicate IDs across files and reports which file takes priority under alphabetical traversal.
 - **Typo Suggestions**: Automatically suggests closest matches for misspelled frame styles, badge types, themes, actions, or rarity IDs.
 
