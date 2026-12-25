@@ -92,7 +92,8 @@ plugins/CraftingBlueprints/
 │   ├── minecraft_recipes.txt   # Runtime dump of all Bukkit recipes detected on server
 │   ├── groups_recipes.txt      # Diagnostic audit of group inheritance and recipe matching
 │   ├── system_summary.txt      # System metrics, database status, and active rule counts
-│   └── web-export/             # Optional self-contained static web catalog (/cb export web-export)
+│   ├── web-export/             # Full admin static web catalog (/cb export web-export)
+│   └── web-export-public/      # Public player static web catalog (/cb export web-export-public)
 ├── backups/                    # Automatic safety snapshots (config, lang, blueprints, SQLite pre-migration)
 ├── images/                     # Custom visual assets for map drafting (Extended Edition)
 └── craftingblueprints.db       # SQLite database file (when database.type: sqlite)

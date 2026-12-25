@@ -134,11 +134,12 @@ You can trigger an immediate asynchronous export at any time:
 /cb export groups       # Generates groups_recipes.txt
 /cb export blueprints   # Generates registered_blueprints.txt
 /cb export summary      # Generates system_summary.txt
-/cb export web-export   # Generates interactive static web catalog in exports/web-export/ (alias: /cb export web)
+/cb export web-export         # Full admin web catalog in exports/web-export/ (alias: /cb export web)
+/cb export web-export-public  # Public player catalog in exports/web-export-public/ (alias: /cb export web-public)
 ```
 
 !!! tip "Interactive Static Web Catalog & Analytics"
-    Need a visual, searchable catalog with 128×128 pixel-art map cards, interactive 2D price positioning, mystery roll simulation, and automated economy audits? Run `/cb export web-export` and see the dedicated [Static Web Catalog Guide](web-catalog-export.md).
+    Need a visual, searchable catalog with 128×128 pixel-art map cards, interactive 2D price positioning, mystery roll simulation, and automated economy audits? Run `/cb export web-export` (full) or `/cb export web-export-public` (public) and see the [Static Web Catalog Guide](web-catalog-export.md).
 
 ---
 

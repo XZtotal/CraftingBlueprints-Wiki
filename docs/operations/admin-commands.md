@@ -20,7 +20,7 @@ All administrative commands require elevated operator status or explicit permiss
 | **`/cb preset <subcommand> [flags]`** | `craftingblueprints.admin.preset` *(op)* | Runs `list`, `apply`, `remove`, `export`, or `download` for 1-click progression packs. |
 | **`/cb item list`** | `craftingblueprints.item.list` *(op)* | Opens the paginated admin blueprint catalog with filters and search. |
 | **`/cb item duplicate <source> <target>`** | `craftingblueprints.item.duplicate` *(op)* | Clones an existing blueprint into an editable manual copy (`is_file_managed: false`). |
-| **`/cb export [target]`** | `craftingblueprints.admin.export` *(op)* | Generates text audits (`all`, `recipes`, `groups`, `blueprints`, `summary`) or static `web-export`. |
+| **`/cb export [target]`** | `craftingblueprints.admin.export` *(op)* | Generates text audits (`all`, `recipes`, `groups`, `blueprints`, `summary`), full `web-export`, or public `web-export-public`. |
 
 !!! note "RCON & Remote Console Output Guarantee"
     All CraftingBlueprints commands invoked over RCON or control-panel remote consoles mirror their formatted responses directly to the server console—including asynchronous callbacks—so command output is never silently lost after an RCON packet closes.

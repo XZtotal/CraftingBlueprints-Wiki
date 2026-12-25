@@ -28,7 +28,7 @@ The **Extended Edition** is a supporter upgrade that unlocks cosmetic and UI cus
 | **Physical Blueprint Items** (`PAPER`, `BOOK`, CustomModelData, PDC Tags) | :white_check_mark: Included | :white_check_mark: Included |
 | **Hierarchical Permission Groups & OP Isolation** | :white_check_mark: Included | :white_check_mark: Included |
 | **1-Click Presets & Scaffolder** (`/cb preset`, `/cb generate`, including `survival_master`) | :white_check_mark: Included | :white_check_mark: Included |
-| **Static Web Catalog & Economy Audit** (`/cb export web-export`) | :white_check_mark: Included | :white_check_mark: Included |
+| **Static Web Catalog & Economy Audit** (`/cb export web-export`, `/cb export web-export-public`) | :white_check_mark: Included | :white_check_mark: Included |
 | **Multi-Server MySQL Sync & Cluster File Bus** | :white_check_mark: Included | :white_check_mark: Included |
 | **Custom Items Integration** (ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems) | :white_check_mark: Included | :white_check_mark: Included |
 | **Multi-Currency Economy, Purchase Limits, Rarities & PlaceholderAPI** | :white_check_mark: Included | :white_check_mark: Included |
@@ -69,7 +69,7 @@ Players immediately understand their progression boundaries:
 * **Recipe Book Synchronization**: Automatically removes restricted recipes from the vanilla Minecraft Recipe Book until unlocked, preventing player confusion.
 
 ### 5. 1-Click Presets (`/cb preset`) & Static Web Catalog (`/cb export web-export`)
-Deploy pre-configured progression packs—including **Survival Master** (`450+` blueprints with modular loot tables), **Hardcore SMP**, **RPG Tiers**, **Skyblock Co-op**, or **OP Prison**—in one command without modifying `config.yml`. Generate an offline or static web catalog and economy audit at any time with `/cb export web-export`.
+Deploy pre-configured progression packs—including **Survival Master** (`450+` blueprints with modular loot tables), **Hardcore SMP**, **RPG Tiers**, **Skyblock Co-op**, or **OP Prison**—in one command without modifying `config.yml`. Generate an offline admin catalog (`/cb export web-export`) or a sanitized public player site (`/cb export web-export-public`) at any time.
 
 ---
 

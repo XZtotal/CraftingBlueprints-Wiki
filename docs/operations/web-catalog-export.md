@@ -1,29 +1,49 @@
 # Static Web Catalog & Analytics Exporter (`/cb export web-export`)
 
-Run `/cb export web-export` to generate a self-contained static web catalog of your server's blueprints—including 128×128 map PNG renders, rarity tiers, target progression ladders, economy analytics, mystery roll probabilities, world loot tables, permission groups, and integrity audits.
+Generate self-contained static web catalogs of your server's blueprints—including 128×128 map PNG renders, rarity tiers, target progression ladders, economy analytics, mystery roll probabilities, world loot tables, permission groups, and integrity audits—in two independent targets:
 
-No backend server, database connection, Node.js runtime, or external CDN is required. Open the exported `index.html` directly from your computer (`file://`) for private administration, or upload the folder to GitHub Pages, Cloudflare Pages, Netlify, or Nginx as a public catalog for your players.
+* **`/cb export web-export`** *(alias: `web`)* → Full admin & economy audit build in `exports/web-export/`.
+* **`/cb export web-export-public`** *(alias: `web-public`)* → Sanitized, player-facing build in `exports/web-export-public/`.
+
+No backend server, database connection, Node.js runtime, or external CDN is required. Open `exports/web-export/index.html` directly from your computer (`file://`) for private administration, or upload `exports/web-export-public/` to GitHub Pages, Cloudflare Pages, Netlify, or Nginx as a public catalog for your players.
 
 ---
 
 ## Generating the Web Catalog
 
-Run the export command in-game or from the server console:
+Choose which target to generate on demand in-game or from the server console—both targets write to separate folders so they never overwrite each other:
 
 ```bash
+# Full Admin & Audit Catalog (exports/web-export/):
 /cb export web-export
-# Short alias:
+# Alias:
 /cb export web
+
+# Sanitized Public Player Catalog (exports/web-export-public/):
+/cb export web-export-public
+# Alias:
+/cb export web-public
 ```
 
-* **Permission**: `craftingblueprints.admin.export` (default: `op`).
-* **Zero TPS Impact**: The plugin snapshots in-memory registries safely and performs all PNG rendering and file writing asynchronously off the main server thread.
-* **Output Location**: `plugins/CraftingBlueprints/exports/web-export/` (configurable under `in-game-export.web-export.directory`).
+* **Permission**: `craftingblueprints.admin.export.web` (child of `craftingblueprints.admin.export`, default: `op`).
+* **Zero TPS Impact**: Snapshots in-memory registries safely and runs all PNG rendering and file writes asynchronously off the main server thread.
+* **Output Locations**:
+  * Full build: `plugins/CraftingBlueprints/exports/web-export/` (`in-game-export.web-export.directory`)
+  * Public build: `plugins/CraftingBlueprints/exports/web-export-public/` (`in-game-export.web-export.public-directory`)
+
+### Full vs. Public Build Differences
+
+| Export Target | Output Folder | Included Data & Features |
+| :--- | :--- | :--- |
+| **`web-export`** *(Full / Admin)* | `exports/web-export/` | Includes the Economy & Integrity Audit panel, YAML validation diagnostics (`/cb validate`), source YAML file paths (`fileSource`), permission & PAPI prerequisite details, unlock reward commands, server runtime metadata, and one-click `/cb give` copy shortcuts. |
+| **`web-export-public`** *(Public / Players)* | `exports/web-export-public/` | Strips internal YAML file paths (`fileSource`), omits server runtime metadata, YAML validation diagnostics, and admin audits, redacts permission nodes (`permission`, `allPermissions`, `anyPermission`), `papiConditions`, and `unlockEffects.commands`, and hides `/cb give` admin shortcuts. |
 
 ### Output Directory Layout
 
+Both `exports/web-export/` and `exports/web-export-public/` share the same self-contained layout:
+
 ```text
-plugins/CraftingBlueprints/exports/web-export/
+plugins/CraftingBlueprints/exports/<web-export | web-export-public>/
 ├── index.html          # Self-contained SPA entry point with hash routing
 ├── assets/
 │   ├── styles.css      # Compact dark-mode design system (zero external CDNs)
@@ -47,28 +67,28 @@ plugins/CraftingBlueprints/exports/web-export/
 
 ## Configuration Reference (`config.yml`)
 
-Configure web catalog behavior under `in-game-export.web-export:` in `plugins/CraftingBlueprints/config.yml`:
+Configure web catalog directories and branding under `in-game-export.web-export:` in `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
 in-game-export:
   enabled: true
   directory: "exports"
   web-export:
-    # Enable static web catalog generation
+    # Enable automatic static web catalog refresh on reload
     enabled: true
 
-    # Automatically regenerate web-export on server boot and /cb reload.
+    # Automatically regenerate full web-export on server boot and /cb reload.
     # Defaults to false to keep /cb reload instant on servers with hundreds of maps.
     auto-export-on-reload: false
 
-    # Subdirectory inside in-game-export.directory
+    # Subdirectory inside in-game-export.directory for /cb export web-export (full)
     directory: "web-export"
+
+    # Subdirectory inside in-game-export.directory for /cb export web-export-public (public)
+    public-directory: "web-export-public"
 
     # Render 128×128 PNG map cards into maps/
     render-map-images: true
-
-    # Visibility mode: "full" (Admin Audit) | "public" (Player-Facing Catalog)
-    visibility: "full"
 
     # Header branding title displayed in the web app
     site-title: "CraftingBlueprints Catalog"
@@ -76,13 +96,6 @@ in-game-export:
     # Currency symbol used for buy/sell prices, margins, and Expected Value (EV)
     currency-symbol: "$"
 ```
-
-### Dual Visibility Modes (`full` vs. `public`)
-
-| Visibility Mode | Intended Audience | Included Data & Features |
-| :--- | :--- | :--- |
-| **`full`** *(Default)* | Server Administrators & Economy Designers | Includes the full Economy & Integrity Audit panel, YAML validation diagnostics (`/cb validate` results), source YAML file paths (`fileSource`), permission & PAPI prerequisite details, unlock reward commands, server runtime metadata, and one-click `/cb give` copy shortcuts. |
-| **`public`** | Players & Public Server Websites | Strips internal YAML file paths (`fileSource`), omits internal server runtime metadata, YAML validation diagnostics, and admin audit checks, redacts permission nodes (`permission`, `allPermissions`, `anyPermission`), `papiConditions`, and `unlockEffects.commands`, and hides `/cb give` admin shortcuts—leaving a clean, spoiler-safe player catalog. |
 
 ---
 
@@ -103,9 +116,9 @@ The exported web application provides **8 specialized views**, localized in both
 
 ---
 
-## Automated Economy & Integrity Audit (`full` Mode)
+## Automated Economy & Integrity Audit (`/cb export web-export`)
 
-When exported with `visibility: "full"`, the exporter automatically evaluates your catalog and flags common balance or configuration pitfalls under `#/progression`:
+When generated with `/cb export web-export` (full build), the exporter automatically evaluates your catalog and flags common balance or configuration pitfalls under `#/progression`:
 
 1. **Sell Exploits**: Buyable and sellable blueprints sharing the same buy/sell currency where `price > 0` and `sell_price >= price` (infinite-money buy/sell arbitrage risk; cross-currency blueprints such as buying with `item:NETHER_STAR` and selling for `vault` are never false-flagged).
 2. **Price Inversions**: Target families where an earlier progression tier (e.g., 1 Use, a short timed lease, or a lower permanent enchantment cap) costs strictly more than a superior tier **within the same currency** (cross-currency tiers never trigger false inversions).
@@ -123,9 +136,11 @@ When exported with `visibility: "full"`, the exporter automatically evaluates yo
 
 To publish your catalog on GitHub Pages, Cloudflare Pages, or your server website:
 
-1. Set `in-game-export.web-export.visibility: "public"` and customize `site-title` and `currency-symbol` in `config.yml`.
-2. Run `/cb reload config` followed by `/cb export web-export`.
-3. Upload the contents of `plugins/CraftingBlueprints/exports/web-export/` directly to your static web host.
+1. *(Optional)* Customize `site-title` and `currency-symbol` under `in-game-export.web-export:` in `config.yml` and run `/cb reload config`.
+2. Run `/cb export web-export-public`.
+3. Upload the contents of `plugins/CraftingBlueprints/exports/web-export-public/` directly to your static web host.
+
+Your private admin audit remains untouched in `plugins/CraftingBlueprints/exports/web-export/`.
 
 !!! note "Dataset Integration (`data/catalog.json`)"
     External web stores, Discord bots, or community tools can also consume `data/catalog.json` directly. It follows a stable versioned schema (`schemaVersion: 1`) containing all blueprints, multi-currency aggregates (`meta.currencies`, `summary.economy.byCurrency`, `buyTotalFormatted`, and `extra_costs`), rarities, target families, loot sources, permission groups, and server targets.
