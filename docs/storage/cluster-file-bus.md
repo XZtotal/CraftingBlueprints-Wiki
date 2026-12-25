@@ -72,6 +72,7 @@ The following files and folders are **strictly node-local**. They are **never up
 2. **Dynamic Backups & Exports**: `exports/` (audit text files, `manual_blueprints.yml`) and `backups/`.
 3. **Inactive Preset Staging Archives**: `presets/` (inactive `.zip` bundles, raw downloads). Deployed active assets live strictly in `blueprints/presets/`, `images/presets/`, `configs/presets/`, `loot/presets/`, and `menus/presets/`.
 4. **Temporary & Lock Files**: `*.tmp`, `*.tmp.*`, `*.bak`, `.*` (hidden dotfiles such as `.git` or `.DS_Store`).
+5. **Local AI Guides (`AGENTS.md`)**: Auto-generated `AGENTS.md` files in the plugin root and subfolders are node-local (controlled by `file-management.generate-ai-guides`) and are never uploaded or pruned by cluster sync.
 
 ---
 

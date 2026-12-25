@@ -69,22 +69,23 @@ Upon first launch, CraftingBlueprints provisions an organized directory structur
 
 ```text
 plugins/CraftingBlueprints/
+├── AGENTS.md                   # Auto-generated AI assistant guide (file-management.generate-ai-guides: true)
 ├── config.yml                  # Primary server configuration (database, restrictions, workstations)
 ├── blueprint.schema.json       # JSON Schema definition for real-time IDE autocompletion
-├── lang/                       # Localized MiniMessage language files
+├── lang/                       # Localized MiniMessage language files (+ AGENTS.md)
 │   ├── en_us.yml               # English locale (1:1 key parity)
 │   └── es_es.yml               # Spanish locale (canonical default)
-├── loot/                       # World chest loot tables and natural injection rules
+├── loot/                       # World chest loot tables and natural injection rules (+ AGENTS.md)
 │   └── loot.yml                # Default world loot configuration and reusable pools
-├── blueprints/                 # Active declarative YAML blueprint definition files
+├── blueprints/                 # Active declarative YAML blueprint definition files (+ AGENTS.md)
 │   ├── blueprint.schema.json   # Local copy for relative YAML schema referencing
 │   └── example_blueprints.yml  # Reference definitions with detailed syntax comments
-├── menus/                      # Declarative menu definitions & schema (custom overrides: Extended Edition)
+├── menus/                      # Declarative menu definitions & schema (+ AGENTS.md; overrides: Extended)
 │   ├── menu.schema.json        # JSON Schema for menu YAML IntelliSense
 │   ├── defaults/               # Always-regenerated bundled default menus (read-only reference)
 │   ├── presets/                # Optional preset menu themes deployed by /cb preset apply
 │   └── custom/                 # Custom admin-authored hubs and menus (Extended Edition)
-├── configs/                    # Modular configuration overrides (groups, restrictions, rarities)
+├── configs/                    # Modular configuration overrides (+ AGENTS.md: groups, restrictions, rarities)
 │   └── presets/                # Modular configs deployed by 1-Click Presets
 ├── presets/                    # Inactive repository for preset packs, folders, and .zip archives
 ├── exports/                    # Automated diagnostic exports, static web catalog, and manual backups
@@ -101,6 +102,7 @@ plugins/CraftingBlueprints/
 
 ### Directory Roles & Functions
 
+* **`AGENTS.md` (Root & Subfolders)**: Automatically generated English instruction guides (`file-management.generate-ai-guides: true`) placed in the plugin root and in `blueprints/`, `menus/`, `loot/`, `configs/`, and `lang/` so AI coding assistants understand exact schemas, naming conventions, and best practices. Set `file-management.generate-ai-guides: false` in `config.yml` to disable or manage custom guides manually.
 * **`config.yml`**: The central configuration file (`config-version: 6`). Defines auto-update controls (`updates.*`), general settings (`general.locale`, `general.debug`), OP isolation (`permissions.op-bypass`), blueprint item protections (`items.*`), security guardrails (`security.*`), database credentials (`database.*`), cluster sync (`cluster.*`), recipe restrictions (`restrictions.*`), groups (`groups:`), rarities (`rarities:`), workstations (`stations.*`), and telemetry opt-out (`metrics.enabled`).
 * **`lang/`**: The localization directory. Stores all MiniMessage translation files (`en_us.yml`, `es_es.yml`, or custom community locales). The engine dynamically scans this directory and resolves messages per-player based on client locale with fallback to `general.locale` in `config.yml`.
 * **`loot/`**: The world loot generation directory. Houses default (`loot.yml`) and modular chest injection tables. Discovers and merges all `.yml` files in this directory to inject blueprints into dungeon chests, trial chambers, and archaeology sites.

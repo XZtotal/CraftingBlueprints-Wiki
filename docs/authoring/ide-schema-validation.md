@@ -117,3 +117,29 @@ Hovering your mouse over any YAML key displays its official description, unit fo
 
 !!! tip "Combine Schema with `/cb validate` and `--fix`"
     While JSON Schema provides real-time linting in your IDE, running `/cb validate` (or `/cb validate menus` for menu YAML) in-game or from console performs the final server-side check—verifying that materials exist on your specific Minecraft version, layout grids are well-formed, and ID collisions do not exist across your server's database. If `/cb validate` flags deprecated map visual keys or legacy frame aliases, run `/cb validate --fix` to migrate them automatically with comment preservation and safety backups in `backups/blueprints/`.
+
+---
+
+## AI-Assisted Configuration (`AGENTS.md`)
+
+CraftingBlueprints automatically provisions a set of detailed English **`AGENTS.md`** guides inside `plugins/CraftingBlueprints/` so AI coding assistants (Claude Code, Cursor, Codex, Copilot, etc.) can author valid configurations with minimal errors:
+
+| Generated File | Guidance Provided to AI Assistants |
+| :--- | :--- |
+| `AGENTS.md` | Directory overview, Base vs. Extended boundaries, validation/reload workflow, and recipe lookup via `exports/minecraft_recipes.txt`. |
+| `blueprints/AGENTS.md` | Recommended ID conventions (`p-` for packages, `m-` for mysteries, `<target>-uses<N>` / `<target>-temp<dur>` for non-permanent singles), folder numbering, template scoping, target/station syntax, economy anti-arbitrage rules, flat `shop:` routing, and `map:` layer options. |
+| `menus/AGENTS.md` | Never editing `menus/defaults/`, local override precedence (`priority: 100`), ASCII `layout:` rules, `lang:` & `{?flag}` lore, `when:` predicates, action whitelist, and flat `shop_categories.yml`. |
+| `loot/AGENTS.md` | Modular loot tables, valid namespaced table patterns, safe `trash-materials`, Luck scaling, and `/cb loot test` verification. |
+| `configs/AGENTS.md` | Modular `restrictions:`, `groups:`, and `rarities:` files, enchantment level thresholds (`@4+`), and never editing `_cluster_master.yml`. |
+| `lang/AGENTS.md` | MiniMessage formatting, preserving dynamic placeholders, and creating new locales. |
+
+### Disabling or Customizing `AGENTS.md` (`config.yml`)
+
+Generation is enabled by default (`file-management.generate-ai-guides: true`) and refreshes files only when content changes on startup or `/cb reload`:
+
+```yaml
+file-management:
+  generate-ai-guides: true   # Set to false to disable generation or edit AGENTS.md manually
+```
+
+On multi-server clusters, `AGENTS.md` files are strictly node-local and excluded from Cluster File Sync.
