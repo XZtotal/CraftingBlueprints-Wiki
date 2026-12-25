@@ -71,6 +71,33 @@ singles:
 | `background.image` | String *(`null`)* | Single custom background PNG path relative to `plugins/CraftingBlueprints/images/`. |
 | `background.images` | List\<String\> *(`[]`)* | Ordered list of layered PNG paths composited sequentially with alpha transparency. |
 
+### Bundled Background Textures (`backgrounds/*.png`)
+
+CraftingBlueprints ships with ready-to-use 128×128 textures that can be referenced directly in `background.image:` or `overlays:` without supplying external PNG files:
+
+| Bundled Texture Path | Visual Style |
+| :--- | :--- |
+| `backgrounds/texture_blueprint_grid.png` | Classic architectural cyanotype grid |
+| `backgrounds/texture_isometric_drafting.png` | Isometric technical CAD lines |
+| `backgrounds/texture_hex_cyber_grid.png` | Futuristic sci-fi hex grid |
+| `backgrounds/texture_carbon_weave.png` | Diagonal carbon-fiber tactical weave |
+| `backgrounds/texture_riveted_steel.png` | Heavy riveted armor plate |
+| `backgrounds/texture_dwarven_magma.png` | Cracked volcanic basalt with molten veins |
+| `backgrounds/texture_frost_crystal.png` | Crystalline frost surface |
+| `backgrounds/texture_transmutation_circle.png` | Arcane alchemical sunburst & sigils |
+| `backgrounds/texture_void_grimoire.png` | Dark runic void parchment |
+| `backgrounds/texture_celestial_astral.png` | Starfield nebula canvas |
+| `backgrounds/texture_imperial_gold.png` | Sunburst gilded royal canvas |
+| `backgrounds/texture_royal_damask.png` | Ornate damask fabric pattern |
+| `backgrounds/texture_verdigris_botanical.png` | Botanical filigree & copper patina |
+| `backgrounds/texture_nautical_astrolabe.png` | Explorer compass rose & astrolabe chart |
+| `backgrounds/texture_parchment_aged.png` | Weathered medieval parchment |
+| `backgrounds/texture_sandstone_hieroglyph.png` | Ancient desert stone carving |
+| `backgrounds/gradient_radial_vignette.png` | Edge darkening vignette (ideal with `mode: "multiply"`) |
+| `backgrounds/gradient_linear_drafting.png` | Linear luminance mask (ideal with `mode: "mask"` or underlay tinting) |
+
+See [Custom Map Gallery & Style Recipes](custom-map-examples.md) for complete blueprints combining these bundled textures with custom frames, stamps, and typography.
+
 ### Transparency & Reusable Stencils
 When your custom PNG contains transparent or semi-transparent areas:
 1. The canvas is pre-filled with `background.color` (hex or named color).

@@ -135,6 +135,35 @@ CraftingBlueprints Extended includes an automated **Lifecycle & Container Event 
 
 Explore the detailed configuration guides to customize each layer of your schematics:
 
-- **[Backgrounds, Overlays & Grid](backgrounds-and-textures.md)**: Configure custom 128×128 PNG backgrounds, underlay color tinting, standalone `raw_image` bypass & dithering, background/foreground overlays, and technical or uniform grids.
+- **[Backgrounds, Overlays & Grid](backgrounds-and-textures.md)**: Configure custom 128×128 PNG backgrounds, bundled textures, underlay color tinting, standalone `raw_image` bypass & dithering, background/foreground overlays, and technical or uniform grids.
 - **[Frames, Badges & Status Stamps](frames-and-stamps.md)**: Configure corner frames (including `clean`, `double`, and custom PNG frames), workstation plaques, authentication seals, and enchantment/potion `level_badge` emblems.
 - **[Typography, Scaling & Contours](typography-and-contours.md)**: Configure multi-font title banners, free `texts:` layers, item sprite scaling & contours, and package/mystery visual blocks.
+- **[Custom Map Gallery & Style Recipes](custom-map-examples.md)**: Eight complete, copy-paste Extended Edition blueprint builds that transform the map aesthetic into Cyberpunk cards, alchemical grimoires, dwarven forge relics, nautical charts, borderless collector cards, and custom-styled packs and mysteries.
+
+<div class="theme-grid-4">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/showcase_cyberpunk_card.png" alt="Cyberpunk Style Example" />
+    <h4>Cyberpunk HUD</h4>
+    <p><a href="custom-map-examples/#1-cyberpunk-tactical-schematic">View YAML →</a></p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/showcase_alchemical_grimoire.png" alt="Alchemical Grimoire Example" />
+    <h4>Alchemical Tome</h4>
+    <p><a href="custom-map-examples/#2-alchemical-spell-tome-tiered-enchantment">View YAML →</a></p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/showcase_nautical_chart.png" alt="Nautical Chart Example" />
+    <h4>Sea Charter</h4>
+    <p><a href="custom-map-examples/#4-nautical-sea-charter-timed-blueprint">View YAML →</a></p>
+  </div>
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/showcase_minimal_collector.png" alt="Borderless Collector Example" />
+    <h4>Collector Card</h4>
+    <p><a href="custom-map-examples/#6-borderless-collector-card-frameless-style">View YAML →</a></p>
+  </div>
+
+</div>

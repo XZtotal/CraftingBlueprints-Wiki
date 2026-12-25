@@ -323,15 +323,49 @@ header:
 ```
 
 ### Package Miniature Grid (`package_grid:`)
-Customizes the 6×4 miniature item showcase grid rendered on `packages:` maps:
+Customizes the miniature item showcase grid rendered on `packages:` maps (auto-scaling from 2×2 up to 6×4 slots with `+N` overflow):
+
 ```yaml
-package_grid:
-  show: true
-  background_color: "#120A22"
-  border_color: "#9333EA"
-  overflow_color: "#7E22CE"
-  overflow_text_color: "#FFFFFF"
+# yaml-language-server: $schema=./blueprint.schema.json
+packages:
+  vanguard_netherite_kit:
+    name: "<gradient:#FDE047:#E879F9><bold>Netherite Vanguard</bold></gradient>"
+    blueprints:
+      - NETHERITE_HELMET
+      - NETHERITE_CHESTPLATE
+      - NETHERITE_LEGGINGS
+      - NETHERITE_BOOTS
+      - NETHERITE_SWORD
+      - NETHERITE_PICKAXE
+    map:
+      background:
+        color: "#1a0e30"
+        image: "backgrounds/texture_void_grimoire.png"
+      frame:
+        style: "double"
+        color: "gradient:#e879f9:#facc15"
+      header:
+        show: true
+        text: "VANGUARD"
+        color: "#facc15"
+      package_grid:
+        show: true
+        background_color: "#1b1030"
+        border_color: "#c084fc"
+        overflow_color: "#a855f7"
+        overflow_text_color: "#ffffff"
 ```
+
+<div class="theme-grid">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/showcase_custom_package.png" alt="Custom Styled Package Grid" />
+    <h4>Custom Package Grid</h4>
+    <code>package_grid: { background_color, border_color }</code>
+    <p>Renders all contained items inside custom-colored miniature slots with matching header tab and frame.</p>
+  </div>
+
+</div>
 
 ### Mystery Arcane Emblem (`mystery:`)
 Customizes the central emblem rendered on `mysteries:` maps (and also respects `icon.shadow`, `icon.outline`, and automatic `images/blueprints/<id>.png` discovery):
@@ -382,7 +416,18 @@ mysteries:
 
 ## Complete Canonical v2 Map Configuration Reference
 
-Below is a complete, schema-validated copy-paste blueprint showcasing Canonical v2 `map:` blocks working together in harmony:
+Below is a complete, schema-validated copy-paste blueprint showcasing Canonical v2 `map:` blocks working together, along with its rendered output. For 8 additional style-transforming builds (Cyberpunk, Alchemical Grimoire, Dwarven Forge, Sea Charter, Collector Cards, Packages, and Mysteries), see **[Custom Map Gallery & Style Recipes](custom-map-examples.md)**.
+
+<div class="theme-grid">
+
+  <div class="theme-card">
+    <img src="../assets/images/extended/grandmaster_complete.png" alt="Grandmaster Broadsword Complete Reference" />
+    <h4>Grandmaster Broadsword</h4>
+    <code>theme: "royal" + rosette + outline + wax_seal + serif + texts</code>
+    <p>Exact rendered output of the complete Canonical v2 configuration below.</p>
+  </div>
+
+</div>
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json

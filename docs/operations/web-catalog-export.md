@@ -36,7 +36,7 @@ Choose which target to generate on demand in-game or from the server console—b
 | Export Target | Output Folder | Included Data & Features |
 | :--- | :--- | :--- |
 | **`web-export`** *(Full / Admin)* | `exports/web-export/` | Includes the Economy & Integrity Audit panel, YAML validation diagnostics (`/cb validate`), source YAML file paths (`fileSource`), permission & PAPI prerequisite details, unlock reward commands, server runtime metadata, and one-click `/cb give` copy shortcuts. |
-| **`web-export-public`** *(Public / Players)* | `exports/web-export-public/` | Strips internal YAML file paths (`fileSource`), omits server runtime metadata, YAML validation diagnostics, and admin audits, redacts permission nodes (`permission`, `allPermissions`, `anyPermission`), `papiConditions`, and `unlockEffects.commands`, and hides `/cb give` admin shortcuts. |
+| **`web-export-public`** *(Public / Players)* | `exports/web-export-public/` | Strips internal YAML file paths (`fileSource`), omits server runtime metadata, YAML validation diagnostics, and admin audits, redacts permission nodes (`permission`, `allPermissions`, `anyPermission`), `papiConditions`, and `unlockEffects.commands`, hides `/cb give` admin shortcuts, and applies the granular `in-game-export.web-export.public.*` section toggles (hiding Analytics, Price Map, Permission Groups, and CSV export by default). |
 
 ### Output Directory Layout
 
@@ -95,7 +95,42 @@ in-game-export:
 
     # Currency symbol used for buy/sell prices, margins, and Expected Value (EV)
     currency-symbol: "$"
+
+    # Granular visibility toggles applied exclusively to /cb export web-export-public.
+    # Full /cb export web-export always includes all admin views.
+    public:
+      show-overview: true
+      show-catalog: true
+      show-families: true
+      show-price-map: false
+      show-analytics: false
+      show-bundles: true
+      show-loot: true
+      show-groups: false
+      show-prices: true
+      show-commands: true
+      show-csv-export: false
 ```
+
+### Customizing Public Catalog Visibility (`web-export.public.*`)
+
+Every toggle under `in-game-export.web-export.public:` controls what appears in `/cb export web-export-public` without affecting your private admin export (`/cb export web-export`):
+
+| Key | Default | Effect in `web-export-public` |
+| :--- | :---: | :--- |
+| `show-overview` | `true` | Shows the `#/overview` summary tab. |
+| `show-catalog` | `true` | Shows the `#/catalog` searchable blueprint catalog tab. |
+| `show-families` | `true` | Shows the `#/families` progression ladders and category explorer tab. |
+| `show-price-map` | `false` | Shows the `#/price-map` 2D scatter canvas (disabled by default for players). |
+| `show-analytics` | `false` | Shows the `#/analytics` economy balance charts tab (disabled by default for players). |
+| `show-bundles` | `true` | Shows the `#/bundles` packages and mystery scrolls tab. |
+| `show-loot` | `true` | Shows the `#/loot` world loot tables tab. When `false`, loot tables and per-blueprint loot sources are also removed from the public JSON dataset. |
+| `show-groups` | `false` | Shows the `#/progression` permission groups and prerequisite chains tab (without admin audits). When `false`, group mappings are also removed from the public JSON dataset. |
+| `show-prices` | `true` | Shows buy/sell prices, currencies, and economic stats. Set `false` on pure survival/loot servers to hide price UI and strip prices from the public JSON dataset. |
+| `show-commands` | `true` | Shows copyable player commands (`/cb info`, `/cb buy`) in the Inspector drawer (`/cb give` is always hidden in public builds). |
+| `show-csv-export` | `false` | Shows the **Export CSV** button in the Catalog toolbar. |
+
+Direct hash links to disabled views (for example `#/analytics` or `#/price-map`) automatically redirect to the first enabled tab, and disabled views are omitted from the top navigation bar and `Ctrl+K` quick search.
 
 ---
 
@@ -107,8 +142,8 @@ The exported web application provides **8 specialized views**, localized in both
 | :--- | :--- | :--- |
 | `#/overview` | **Overview** | Executive KPI strip, interactive rarity spectrum, modality breakdown (`PERMANENT`, `USES`, `TIMED`, `BUNDLE`, `MYSTERY`), highest-value showcase, and export metadata. |
 | `#/catalog` | **Faceted Catalog** | Multi-facet filter rail (kind switcher, multi-select rarity dots, modality chips, domain/category list, price presets & range, **Level-Capped** filter when tiered enchantments exist, unrestricted server item search), view modes (`Compact 64px`, `Gallery 128px`, `Showcase 192px`, `Table` + CSV export including `max_level`), level-cap (`Lv. ≤IV`) & station pills, and a **mouse-resizable Inspector Drawer** with `1×`–`4×` pixel-art zoom, pixel grid toggle, enchantment `Max Level` & `Station` fields, declarative `economyPolicy` chips (buy/sell currencies, composite `extra_costs`, per-player limits/cooldowns, quota group, delivery mode, worlds, time windows, discounts/bonuses, and ownership override badges), tier switcher chips, rendered Minecraft MiniMessage lore tooltip, progression ladder, reverse package/mystery/loot cross-references, and deep-linkable `?bp=<id>` URLs. |
-| `#/families` | **Families & Ladders** | Dual-mode **Target Progression Ladders** (automatically grouping tiered enchantment level caps ascending → `USES → TIMED → PERMANENT` tiers for each target family) and **Domain/Category Explorer**. |
-| `#/price-map` | **2D Price Positioning Map** | Interactive Pan & Zoom 2D scatter canvas (`1×`–`16×` cursor zoom, click-and-drag pan, rarity legend toggles, median reference bands) with **Semantic Level-of-Detail (LOD)** that morphs scatter dots into crisp 128×128 pixel-art map cards as you zoom in. |
+| `#/families` | **Families & Ladders** | Dual-mode **Target Progression Ladders** (automatically grouping tiered enchantment level caps ascending → `USES → TIMED → PERMANENT` tiers with large `96px` crisp pixel-art maps) and **Domain/Category Explorer** (`64px` maps). |
+| `#/price-map` | **2D Price Positioning Map** | Full-viewport interactive Pan & Zoom 2D scatter canvas (`1×`–`18×` cursor zoom, click-and-drag pan, rarity legend toggles, median reference bands, large `88px` hover preview card) with **Semantic Level-of-Detail (LOD)** that morphs scatter dots into crisp `44px–128px` pixel-art map cards as you zoom in. |
 | `#/analytics` | **Economy Analytics** | Visual charts for Rarity × Kind stacked counts, Min–Median–Max price spreads, Workstation distribution, Package discount percentages, Mystery Expected Value (EV) vs. Price ratios, and Domain × Rarity heatmaps. |
 | `#/bundles` | **Packages & Mysteries Workbench** | Master-detail explorer for Package standalone savings breakdowns and Mystery drop tables—complete with level-cap & station badges and an interactive client-side **Roll Simulator** (`×1`, `×10`, `×100`, `×1000`) accurately modeling `ALLOW`, `REROLL_UNOWNED`, and `FALLBACK_SELL_PRICE` duplicate policies. |
 | `#/loot` | **World Loot Explorer** | Deduplicated view of all configured loot tables (`loot/*.yml`) with live **Luck Level (`+0` to `+5`)** effective probability scaling and reverse blueprint lookup. |

@@ -360,6 +360,13 @@ singles:
     <p>Adds an illuminated aura or crisp border around the stamp badge with radial falloff.</p>
   </div>
 
+  <div class="theme-card">
+    <img src="../assets/images/extended/stamp_medal.png" alt="Award Medal Stamp" />
+    <h4>Award Medal</h4>
+    <code>style: "medal"</code>
+    <p>Circular medal with top ribbon bars for seasonal rewards, ranked items, or event titles (best with 2–3 characters).</p>
+  </div>
+
 </div>
 
 ### Stamp Properties Reference

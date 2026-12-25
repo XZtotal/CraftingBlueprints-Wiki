@@ -123,8 +123,8 @@ Once files are mirrored to disk, Worker nodes do not execute a crude full-plugin
 
 | Modified Asset Type | Automated Invalidation Routine | Impact |
 | :--- | :--- | :--- |
-| **`images/**/*.png`** | `LazyImageLoader.clear()`, `AsyncCompositorPipeline.invalidateAll()`, `BlueprintMapRegistry.refreshAllRenderers()` | Flushes texture cache; active map items render new graphics on the next player frame. |
-| **`blueprints/**/*.yml`** | `ItemDB.initializeItems()`, refresh recipe book bindings | Reloads recipe matching and crafting permissions in RAM without kicking players. |
+| **`images/**/*.png`** | Clears cached map textures and refreshes active map renderers | Flushes texture cache; active map items render new graphics on the next player frame. |
+| **`blueprints/**/*.yml`** | Reloads blueprint definitions and refreshes recipe book bindings | Reloads recipe matching and crafting permissions in RAM without kicking players. |
 | **`loot/loot.yml`, `loot/**/*.yml`** | Reloads world loot pools and tables | Refreshes world chest injection and drop rules without server restart. |
 | **`configs/**/*.yml`** | Reloads permission group hierarchy and crafting restrictions | Updates permission groups and crafting restrictions. |
 | **`menus/**/*.yml`** | Reloads declarative menu definitions and refreshes open player menus | Updates custom layouts, icons, and shop categories live without kicking players. |
