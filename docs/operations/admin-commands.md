@@ -13,7 +13,8 @@ All administrative commands require elevated operator status or explicit permiss
 | **`/cb give <player> <id> [amount]`** | `craftingblueprints.give` *(op)* | Spawns physical blueprint items with bounds validation and overflow drop protection. |
 | **`/cb reload [scope]`** | `craftingblueprints.reload` *(op)* | Hot-reloads `all`, `blueprints`, `config`, `lang`, `images`, `exports`, `loot`, or `menus`. |
 | **`/cb validate [scope]`** | `craftingblueprints.admin.validate` *(op)* | Dry-run linting across `all`, `blueprints`, or `menus`. |
-| **`/cb status`** | `craftingblueprints.status` *(op)* | Shows node role, database ping, schema/`config-version`, loaded blueprints/menus, and cluster status. |
+| **`/cb status`** | `craftingblueprints.admin.status` *(op)* | Shows node role, plugin version & update status, database ping, schema/`config-version`, loaded blueprints/menus, and cluster status. |
+| **`/cb update [check]`** | `craftingblueprints.admin.update` *(op)* | Shows missed releases, priority/security advisories, and changelog link (`check` forces a live lookup). |
 | **`/cb db <subcommand>`** | `craftingblueprints.admin.db` *(op)* | Runs `status`, `history`, `validate`, `backup`, or console-only `migrate-storage`. |
 | **`/cb economy reset-limits <player> [target]`** | `craftingblueprints.admin.economy.reset-limits` *(op)* | Resets per-player purchase caps and cooldowns for one blueprint, `group:<id>`, or `all`. |
 | **`/cb generate <source> [flags]`** | `craftingblueprints.admin.generate` *(op)* | Scans Bukkit recipes or ItemsAdder/Nexo/Oraxen items and scaffolds YAML blueprints. |
@@ -311,7 +312,41 @@ singles:
 
 ---
 
+## Update Checker & Security Advisories (`/cb update`)
+
+CraftingBlueprints periodically checks [`releases.json`](../releases.json) to detect newer versions and highlight release priorities (`NORMAL`, `RECOMMENDED`, or `CRITICAL` for security/CVE fixes). If your server is multiple versions behind and any skipped version was marked `CRITICAL`, the alert escalates to `CRITICAL` automatically.
+
+```bash
+# View cached update status, missed release highlights, and changelog link:
+/cb update
+
+# Force a live check (rate-limited to once every 10 seconds):
+/cb update check
+```
+
+Configure update checks and admin join notifications in `config.yml`:
+
+```yaml
+updates:
+  version-check:
+    enabled: true
+    notify-admins-on-join: true
+    min-join-notify-priority: "NORMAL" # NORMAL, RECOMMENDED, or CRITICAL
+    check-interval-hours: 6            # 0 = check on startup only
+```
+
+| Key | Default | Description |
+| :--- | :---: | :--- |
+| `enabled` | `true` | Enables automatic startup and periodic checks (`/cb update check` still works on demand when `false`). |
+| `notify-admins-on-join` | `true` | Sends a priority-styled banner in chat when a player with `craftingblueprints.admin.notifications` joins. |
+| `min-join-notify-priority` | `"NORMAL"` | Minimum priority required for join banners (`"NORMAL"`, `"RECOMMENDED"`, or `"CRITICAL"`). |
+| `check-interval-hours` | `6` | Background refresh interval in hours (`0` disables periodic checks). |
+
+---
+
 ## Related References
+
+- [Changelog](../changelog.md) — Release notes and security advisories.
 
 - [Player Command Guide](player-commands.md) — Comprehensive guide to player-facing commands.
 - [LuckPerms Guide & OP Isolation](luckperms-permissions.md) — Production permission tiers and administrator nodes.

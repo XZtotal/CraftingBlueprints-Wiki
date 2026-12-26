@@ -37,6 +37,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install zensical
 
+      - name: Validate Release Manifest & Changelog Sync
+        run: |
+          python scripts/generate_changelog.py --check
+
       - name: Security & Leaked Tooling Audit
         run: |
           python -c "

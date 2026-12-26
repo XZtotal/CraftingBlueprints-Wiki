@@ -123,7 +123,8 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | **`craftingblueprints.add`** / **`set`** / **`remove`** | Directly grants, replaces, or revokes player blueprints. | — |
 | **`craftingblueprints.status`** | Views server health & cluster metrics (`/cb status`). | — |
 | **`craftingblueprints.reload`** | Reloads all subsystems (`/cb reload [target]`). | `reload.config`, `reload.lang`, `reload.blueprints`, `reload.images`, `reload.exports`, `reload.loot`, `reload.menus` |
-| **`craftingblueprints.admin.notifications`** | Receives admin alerts (cluster conflicts, hot-reload errors, schema alerts). | — |
+| **`craftingblueprints.admin.notifications`** | Receives admin alerts (version/security update banners on join, cluster conflicts, hot-reload errors, schema alerts). | — |
+| **`craftingblueprints.admin.update`** | Inspects update status, security advisories, and changelog highlights (`/cb update [check]`). | — |
 | **`craftingblueprints.admin.validate`** | Dry-run YAML blueprint & menu validation (`/cb validate`). | — |
 | **`craftingblueprints.admin.export`** | Diagnostic text dumps & static web catalog (`/cb export`). | `admin.export.diagnostics`, `admin.export.web` |
 | **`craftingblueprints.admin.preset`** | Manages presets (`/cb preset`). | `admin.preset.list`, `admin.preset.export`, `admin.preset.apply`, `admin.preset.remove`, `admin.preset.download` |

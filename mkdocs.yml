@@ -68,6 +68,7 @@ extra_css:
 
 nav:
   - Home: index.md
+  - Changelog: changelog.md
 
   - 1. Getting Started:
       - Installation & Requirements: getting-started/installation.md
