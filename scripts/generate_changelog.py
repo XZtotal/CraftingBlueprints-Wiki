@@ -46,6 +46,37 @@ FORBIDDEN_TERMS = [
     "VirtualChestGui",
     "MockPlayer",
 ]
+PLATFORM_LABELS = {
+    "modrinth": "Modrinth",
+    "curseforge": "CurseForge",
+    "hangar": "Hangar",
+    "spigot": "SpigotMC",
+    "spigotmc": "SpigotMC",
+    "builtbybit": "BuiltByBit",
+    "polymart": "Polymart",
+    "github": "GitHub",
+}
+
+
+def format_platform_name(key: str) -> str:
+    cleaned = key.strip()
+    return PLATFORM_LABELS.get(cleaned.lower(), cleaned.replace("_", " ").replace("-", " ").title())
+
+
+def validate_downloads(raw_downloads: Any, path: str, errors: list[str]) -> None:
+    if raw_downloads is None:
+        return
+    if not isinstance(raw_downloads, dict):
+        errors.append(f"{path}: must be a JSON object mapping platform names to https:// URLs.")
+        return
+    for platform, url in raw_downloads.items():
+        if not isinstance(platform, str) or not platform.strip():
+            errors.append(f"{path}: platform key must be a non-empty string.")
+            continue
+        if not isinstance(url, str) or not url.startswith("https://") or any(
+            ch.isspace() or ch in "'\"<>" for ch in url
+        ):
+            errors.append(f"{path}.{platform}: download URL must be a valid https:// URL without spaces or quotes.")
 
 
 def parse_semver(version: str) -> tuple[int, int, int, int, tuple[tuple[int, int | str], ...]]:
@@ -110,6 +141,8 @@ def validate_manifest(data: Any, raw_text: str) -> list[str]:
     changelog_url = data.get("changelog_url")
     if not isinstance(changelog_url, str) or not changelog_url.startswith("https://"):
         errors.append("changelog_url must be a valid https:// URL.")
+
+    validate_downloads(data.get("downloads"), "downloads", errors)
 
     latest = data.get("latest")
     if not isinstance(latest, str) or not SEMVER_RE.match(latest):
@@ -183,6 +216,8 @@ def validate_manifest(data: Any, raw_text: str) -> list[str]:
             normalize_cves(rel.get("cve"))
         except ValueError as exc:
             errors.append(f"{prefix}.cve: {exc}")
+
+        validate_downloads(rel.get("downloads"), f"{prefix}.downloads", errors)
 
         highlights = rel.get("highlights")
         if highlights is not None:
@@ -283,6 +318,15 @@ def render_changelog(data: dict[str, Any]) -> str:
 
         lines.append(rel["summary"].strip())
         lines.append("")
+
+        downloads = rel.get("downloads") or data.get("downloads") or {}
+        if downloads:
+            download_links = " · ".join(
+                f"[{format_platform_name(platform)}]({url})"
+                for platform, url in downloads.items()
+            )
+            lines.append(f"**Downloads:** {download_links}")
+            lines.append("")
 
         sections = rel.get("sections") or {}
         for sec_key, sec_label in SECTION_ORDER:
