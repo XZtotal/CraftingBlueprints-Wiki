@@ -54,8 +54,8 @@ groups:
 | Parameter | Type *(Optional)* | Description |
 | :--- | :--- | :--- |
 | `name` | String | Friendly display label shown in menus and diagnostic reports. Defaults to the group key ID. |
-| `blueprints` | List\<String\> | Literal IDs, glob wildcards (`*`), or regex (`.*`) matching materials, potions, or enchantments. Category prefixes (`minecraft:`, `craft:`, `potion:`, `enchantment:`) are normalized automatically. |
-| `inherits` | String \| List | One or more parent group IDs whose unlocked recipes this group inherits. |
+| `blueprints` | List\<String\> | Literal IDs, glob wildcards (`*`), or regex (`.*`) matching materials, potions, or enchantments. Optional canonical prefixes (`minecraft:`, `craft:`, `potion:`, `enchantment:`, `smelt:`) are stripped automatically so bare and prefixed entries resolve identically. |
+| `inherits` | List\<String\> | YAML list of one or more parent group IDs whose unlocked recipes this group inherits. Must always be a YAML list (never a single scalar string). |
 
 ---
 
@@ -119,43 +119,47 @@ craftingblueprints.group.<id>
 
 * **The `default` Group**:
     * **Permission**: `craftingblueprints.group.default`
-    * **Default State**: `PermissionDefault.TRUE`
+    * **Default State**: Granted to all players by default.
     * Every player (including guests and newly joined players) automatically possesses this permission.
 * **Progression Groups (`vip`, `pro`, `alchemist`, `smith`, etc.)**:
     * **Permission**: `craftingblueprints.group.<id>`
-    * **Default State**: `PermissionDefault.FALSE`
+    * **Default State**: Not granted by default (must be explicitly assigned).
     * Granted explicitly through your permissions plugin (such as LuckPerms) as players rank up or purchase licenses.
 
 ---
 
-## The Operator Isolation Rule (`op-bypass: false`)
+## The Operator Isolation Rule (`permissions.op-bypass: false`)
 
-A frequent issue in Minecraft server administration is that server operators (`isOp: true`) or users with wildcard permissions (`*`) bypass game progression rules, making it impossible for administrators to test player tiers accurately.
+A frequent issue in Minecraft server administration is that server operators (`OP`) or users with wildcard permissions (`*`) bypass game progression rules, making it difficult for administrators to test player tiers accurately.
 
-CraftingBlueprints solves this through the **Operator Isolation Rule**:
+In `config.yml`, `permissions.op-bypass` defaults to `true`. Setting `permissions.op-bypass: false` enables strict **Operator Isolation**:
 
 !!! important "Operator Group Isolation"
-    Server operators (`player.isOp`) and administrators with wildcard permissions (`*` or LuckPerms `ops-have-all-permissions: true`) **do NOT automatically inherit progression groups** merely by being OP.
+    Server operators and administrators with wildcard permissions (`*` or LuckPerms `ops-have-all-permissions: true`) **do NOT automatically inherit non-default progression groups** merely by being OP.
 
 ### How It Works:
 
-1. **Explicit Permission Registration**: Non-default progression groups are registered with `PermissionDefault.FALSE`.
-2. **Strict Permission Check**: When `op-bypass: false` is configured in `config.yml`, the engine verifies whether the permission node `craftingblueprints.group.<id>` has been **explicitly assigned** to the player profile (`isPermissionSet && hasPermission`). Wildcard fallback is explicitly ignored for progression groups.
+1. **Explicit Permission Registration**: Non-default progression groups default to `false` for all players, including operators.
+2. **Strict Permission Check**: When `permissions.op-bypass: false` is configured in `config.yml`, progression groups require an **explicitly assigned** `craftingblueprints.group.<id>` node on the player's profile. Wildcard and OP fallbacks are ignored for progression groups (though an OP explicitly granted a station bypass node such as `craftingblueprints.craft.bypass` can still bypass).
 3. **Realistic Testing**: When an administrator executes `/cb cani netherite_sword` or crafts in a workbench, the test reflects their actual assigned progression tier rather than granting every recipe on the server.
 
 ### Configuring LuckPerms for Staff Testing
 
 To allow server administrators to test different player ranks without relinquishing operator status:
 
-```text
-# Step 1: In config.yml, ensure OP bypass is disabled for testing:
-op-bypass: false
+```yaml
+# Step 1: In config.yml, disable OP bypass for testing, then run /cb reload
+# (requires craftingblueprints.admin.reload):
+permissions:
+  op-bypass: false
+```
 
+```text
 # Step 2: In LuckPerms, assign exact groups to test tiers:
 /lp user Admin permission set craftingblueprints.group.vip true
 ```
 
-When the administrator finishes testing, they can toggle OP bypass back to `true` or clear the node:
+When the administrator finishes testing, set `permissions.op-bypass: true` again (and run `/cb reload`) or clear the test node:
 
 ```text
 /lp user Admin permission unset craftingblueprints.group.vip
@@ -163,20 +167,19 @@ When the administrator finishes testing, they can toggle OP bypass back to `true
 
 ---
 
-## Diagnostic Exports (`groups_recipes.txt`)
+## Diagnostic Exports (`groups_recipes.txt` & `minecraft_recipes.txt`)
 
-To audit exactly which recipes each permission group unlocks:
+To audit which recipes each permission group unlocks (and verify valid server recipe keys):
 
-1. Run the export command:
+1. Run the export commands (requires `craftingblueprints.admin.export.diagnostics` or `craftingblueprints.admin.export`):
    ```text
    /cb export groups
+   /cb export recipes
    ```
 
-2. Open `plugins/CraftingBlueprints/exports/groups_recipes.txt`.
-3. The report outputs a structured breakdown:
-    * Direct patterns matched.
-    * Inherited recipes inherited from each ancestor.
-    * Total resolved recipes available to members of that group.
+2. Inspect the generated files in `plugins/CraftingBlueprints/exports/`:
+    * **`exports/groups_recipes.txt`**: Full group breakdown showing direct patterns matched, recipes inherited from each parent group, and total resolved unlocks per group.
+    * **`exports/minecraft_recipes.txt`**: Complete list of crafting, smelting, stonecutting, smithing, potion, and enchantment keys registered on your server version.
 
 ---
 

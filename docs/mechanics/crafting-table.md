@@ -1,111 +1,134 @@
-# Crafting Table & Shift-Craft Mathematics
+# Crafting Table & Smithing Rules
 
-The **Crafting Table** and the **2×2 Player Inventory Grid** represent the foundational crafting matrices in Minecraft. CraftingBlueprints intercepts both stations using the `CraftingRulePipeline`, ensuring that restricted items cannot be crafted without the corresponding blueprint unlock, whether crafted one at a time or in bulk via shift-click.
+The **Crafting Table**, **2×2 Player Inventory Grid**, and **Smithing Table** are the primary item-assembly stations in Minecraft. CraftingBlueprints enforces blueprint access, shift-click capacity bounds, click-type safeguards, and anti-cloning checks across all three interfaces.
 
 ---
 
 ## Standard Crafting Interception
 
-When a player places ingredients into a 3×3 Crafting Table or a 2×2 inventory crafting grid:
+When `stations.crafting.enabled: true`, placing ingredients into a 3×3 Crafting Table or the 2×2 inventory grid runs through the following checks:
 
-1. **Recipe Detection**: As ingredients are placed, the engine identifies the resulting item output.
-2. **Restriction Check**: If the item does not match any entry in `restrictions.restricted-items`, the craft executes normally with zero overhead.
-3. **Blueprint Validation**: If the recipe is restricted (e.g., `diamond_pickaxe`, `netherite_chestplate`, `beacon`), the engine checks the player's active unlocks:
-    * **Permanent Blueprint**: Crafting is allowed indefinitely.
-    * **Timed Blueprint**: Crafting is allowed as long as the expiration timestamp has not elapsed.
-    * **Finite Uses Blueprint**: Crafting is allowed if the player has at least 1 remaining use.
-    * **Locked / 0 Uses**: The craft is cancelled immediately, and the player receives an informative notification.
+1. **Recipe Detection**: Identifies the resulting item (including custom items matched via configured item providers).
+2. **Restriction Check**: If the output does not match any entry in `restrictions.restricted-items` (or matches `restrictions.exempt-items`), the craft executes normally.
+3. **Deferred Join Load Interlock**: Unrestricted recipes are never blocked while a player's profile loads on join. Only restricted recipes wait until profile loading and pending synchronization tasks complete.
+4. **Blueprint Validation**: Evaluates the player's access for the target recipe:
+    * **Unlimited Access** (permanent personal, active timed personal, permission group, default-unlocked, or team-shared): Allowed with **0 finite uses deducted**.
+    * **Finite Uses Blueprint**: Allowed when remaining uses cover the full craft count.
+    * **Locked / Insufficient Uses**: The click is cancelled cleanly with **0 uses deducted**, and the player is notified.
+
+Players with `craftingblueprints.craft.bypass` (or `craftingblueprints.bypass`, or OP when `permissions.op-bypass: true`) bypass Crafting Table restrictions.
 
 ---
 
-## Shift-Crafting Capacity Limits
+## Shift-Crafting Bounds & Click-Type Safeguards
 
-When a player shift-clicks the crafting result slot, CraftingBlueprints limits the number of crafted items to the **smallest of three bounds** so finite-use blueprints cannot be bypassed and extra items are never lost:
+When a player shift-clicks the Crafting Table result slot, CraftingBlueprints computes the exact number of craft iterations that vanilla Minecraft will execute from two physical limits:
 
 ```mermaid
 flowchart TD
     Init["<b>Player Shift-Clicks Crafting Result</b>"]
-    Bounds["<b>1. Evaluate Bounds</b><br/>• Grid ingredients available<br/>• Free inventory space<br/>• Remaining blueprint uses"]
-    Calc["<b>2. Craft Count</b><br/><code>min(grid, inventory_space, remaining_uses)</code>"]
-    Exec["<b>3. Atomic Craft</b><br/>Deducts exact uses &amp; leaves surplus ingredients in grid"]
+    Bounds["<b>1. Compute Required Iterations</b><br/><code>needed = min(smallest_grid_stack, inventory_fit_capacity)</code>"]
+    Uses{"Remaining Uses &gt;= needed<br/>(or Unlimited)?"}
+    Exec["<b>2. Atomic Craft</b><br/>Deduct exact uses &amp; deliver output"]
+    Cancel["<b>Cancel Entire Click</b><br/>0 uses deducted; grid untouched"]
 
     Init --> Bounds
-    Bounds --> Calc
-    Calc --> Exec
+    Bounds --> Uses
+    Uses -->|Yes| Exec
+    Uses -->|No| Cancel
 ```
 
-1. **Grid Ingredients**: The smallest stack size among non-empty slots in the crafting grid (e.g., 10 iron ingots + 4 sticks allows at most 4 crafts).
-2. **Inventory Space**: The maximum number of output batches that fit in empty or matching slots of the player's inventory (respecting each item's stack size, such as 64 for arrows or 1 for swords).
-3. **Remaining Uses**: Unlimited for permanent/timed blueprints, or the exact remaining charge count for finite-use blueprints.
+1. **Grid Ingredients**: The smallest stack size among non-empty slots in the crafting grid (e.g., 10 iron ingots and 4 sticks yield at most 4 iterations).
+2. **Inventory Space**: The maximum number of output batches that fit in empty or partially filled matching slots of the player's inventory.
 
-Final craft count = `min(grid_ingredients, inventory_space, remaining_uses)`.
+### No Partial Shift-Crafts
 
----
+CraftingBlueprints does **not** perform partial shift-crafts:
 
-## Anti-Loss & Anti-Exploit Enforcement
+* If a player shift-clicks a grid requiring **8 crafts** (based on ingredients and inventory space) but only has **2 uses remaining**, the **entire click is cancelled with 0 uses deducted**.
+* All ingredients stay untouched in the crafting grid. The player can click normally to craft individual items using their remaining 2 uses without unexpected partial drains or item loss.
 
-The capacity model guarantees two non-negotiable player experience invariants:
+### Click-Type Safeguards
 
-1. **No Blueprint Use Bypasses**:  
-   If a player has 2 uses remaining on their `netherite_ingot` blueprint and shift-clicks a grid with 16 ancient debris and 16 gold ingots, the engine crafts **exactly 2 netherite ingots**, deducts 2 uses, and decrements 2 items from each grid slot. The remaining 14 ingredients remain safely untouched in the crafting grid.
+To prevent phantom use deductions when an inventory click cannot receive the crafted item, the following clicks are blocked cleanly with **0 uses deducted**:
 
-2. **No Inventory Overflow or Item Loss**:  
-   If a player's inventory can only hold 12 more arrows, shift-clicking a recipe that produces 4 arrows per craft executes exactly 3 crafts (12 arrows total) and leaves surplus ingredients in the grid.
+* **`NUMBER_KEY`**: Pressing `1`–`9` when the target hotbar slot is already occupied.
+* **`SWAP_OFFHAND`**: Pressing the swap-offhand key (`F`) when the offhand slot is already occupied.
+* **`DROP` / `CONTROL_DROP`**: Attempting to drop directly from the result slot while the cursor holds an item.
+* **Occupied or Incompatible Cursor**: Clicking the result slot when the cursor holds a different item or a full stack that cannot accept the output.
 
-!!! warning "Exploit Prevention in High-Speed Networks"
-    In vanilla Bukkit, modified or fast-clicking clients can attempt to fire multiple shift-clicks within a single server tick. CraftingBlueprints locks the player transaction synchronously, guaranteeing that uses are decremented before the inventory state is updated.
+### Anti-Cloning & Ingredient Guard
+
+Physical blueprint items and locked preview items are strictly protected from recipe misuse:
+
+* They **cannot** be used as ingredients in a Crafting Table or 2×2 inventory grid.
+* They **cannot** be cloned, locked, or modified in a **Cartography Table**.
 
 ---
 
 ## Smithing Table Interception
 
-The **Smithing Table** (`SmithItemEvent` and `PrepareSmithingEvent`) is unified under the `SmithingRulePipeline`, which shares identical bypass permissions and capacity calculations.
+When `stations.smithing.enabled: true`, the **Smithing Table** evaluates upgrades and armor trims under its own independent bypass permission: **`craftingblueprints.smith.bypass`** (separate from `craftingblueprints.craft.bypass`).
 
 ```mermaid
 flowchart LR
-    subgraph Input["1.20+ Smithing Inputs"]
-        T["<b>Template Slot</b><br/><code>netherite_upgrade_...</code>"]
-        B["<b>Base Slot</b><br/><code>diamond_chestplate</code>"]
-        A["<b>Addition Slot</b><br/><code>netherite_ingot</code>"]
+    subgraph Input["1.20+ Smithing Table (4 Slots)"]
+        T["<b>Slot 0: Template</b><br/><code>netherite_upgrade_...</code>"]
+        B["<b>Slot 1: Base</b><br/><code>diamond_chestplate</code>"]
+        A["<b>Slot 2: Addition</b><br/><code>netherite_ingot</code>"]
     end
-    Res["<b>Result Slot</b><br/><code>netherite_chestplate</code><br/><i>(Gated by Blueprint)</i>"]
+    Res["<b>Slot 3: Result</b><br/><code>netherite_chestplate</code><br/><i>(Gated by Blueprint)</i>"]
 
     Input --> Res
 ```
 
-### Slot Evaluation (Minecraft 1.20+)
+### Multi-Version Slot Support
 
-On Minecraft 1.20+, the Smithing Table uses three input slots:
+* **Minecraft 1.20+ (4-slot table)**: Evaluates all 3 input slots (**Template**, **Base**, **Addition**) and the result slot.
+* **Minecraft 1.18.2 – 1.19.4 (3-slot table)**: Automatically evaluates the 2-input (**Base**, **Addition**) layout and result slot.
 
-* **Slot 0**: Smithing Template (`netherite_upgrade_smithing_template`, armor trims)
-* **Slot 1**: Base Item (e.g. `diamond_chestplate`, `diamond_pickaxe`)
-* **Slot 2**: Addition Material (e.g. `netherite_ingot`, amethyst shard)
+### Shift-Smithing & Click Safeguards
 
-*(On Minecraft 1.18.2–1.19.4, the 2-slot base + addition layout is evaluated automatically.)*
+* **Regular Click**: Crafts 1 item and deducts 1 use (when using a finite-use blueprint).
+* **Shift-Click**: Calculates required iterations as `min(smallest_input_stack, inventory_fit_capacity)`. If available uses are fewer than the required iterations, the entire click is cancelled with **0 uses deducted** (no partial shift-crafts).
+* **Click-Type Safeguards**: Enforces the same `NUMBER_KEY`, `SWAP_OFFHAND`, `DROP`/`CONTROL_DROP`, and cursor checks as Crafting Tables.
 
-### Shift-Smithing Behavior
+---
 
-* **Regular Click**: Crafts 1 item and deducts 1 use.
-* **Shift-Click**: Crafts `min(smallest_input_stack, inventory_space, remaining_uses)` items and deducts that exact number of uses. If remaining uses are insufficient, the smithing operation is cancelled and inputs remain untouched.
+## Physical Blueprint Redemption Guards
+
+Right-clicking a physical blueprint scroll is protected by configurable safeguards in `config.yml`:
+
+* **Offhand Control (`redeem.allow-offhand`)**: Controls whether scrolls held in the offhand can be redeemed (default: `true`).
+* **Sneak Confirmation (`redeem.require-sneak`)**: When `true`, players must hold Sneak (`Shift`) while right-clicking to avoid accidental redemptions (bypass: `craftingblueprints.redeem.require-sneak.bypass`). Individual blueprints and templates can override this via `require_sneak: true/false`.
+* **Anti-Double-Click Cooldown (`redeem.cooldown-ms`)**: Throttles consecutive redemptions per player (default: `250` ms).
+* **Ownership Enforcement (`items.ownership.*`)**: Prevents non-owners from redeeming or selling bound blueprint items (bypass: `craftingblueprints.item.ownership.bypass`).
+* **Interactive Block Priority**: Right-clicking interactive blocks (Crafting Tables, Smithing Tables, Chests, Furnaces, Doors, Buttons) while holding a blueprint opens or triggers the block instead of consuming the scroll.
+* **Anti-Loss Synchronous Refund**: If a redemption cannot be queued because the server is shutting down or the task queue is full, the scroll is refunded synchronously so items are never lost.
 
 ---
 
 ## Configuration Reference (`config.yml`)
 
-The crafting and preview engine settings are configured in `config.yml`:
-
 ```yaml
 # ==============================================================================
-# Crafting & Preview Options
+# Crafting, Smithing, Previews & Redemption Options
 # ==============================================================================
+
+stations:
+  crafting:
+    enabled: true
+  smithing:
+    enabled: true
 
 restrictions:
   restricted-items:
-    # Gating standard crafting recipes
+    # Crafting Table & 2x2 grid restrictions (canonical prefixes: craft:, crafting:)
     - "craft:diamond_sword"
     - "craft:diamond_pickaxe"
-    - "craft:netherite_.*"
     - "craft:beacon"
+    # Smithing Table specific restrictions (canonical prefix: smithing:)
+    - "smithing:netherite_.*"
 
 ux:
   prepare-preview:
@@ -114,53 +137,55 @@ ux:
     locked-item:
       material: BARRIER
       custom-model-data: 4001
-      name: "<red><bold>Recipe Locked</bold></red>"
+      name: "<red><bold>Locked Recipe</bold></red>"
       lore:
-        - "<gray>Requires blueprint:</gray> <yellow>{blueprint_name}</yellow>"
-        - "<gray>Use</gray> <aqua>/cb info {blueprint_id}</aqua> <gray>for details.</gray>"
+        - "<gray>Required blueprint:</gray> <yellow><blueprint_name></yellow>"
+        - "<gray>Use</gray> <aqua>/cb info <blueprint_id></aqua> <gray>to see how to obtain it.</gray>"
+
+redeem:
+  require-sneak: false
+  allow-offhand: true
+  cooldown-ms: 250
+
+items:
+  ownership:
+    enabled: false
+    assign-on-pickup: true
+    assign-on-drop: true
+    assign-on-inventory-click: true
+    block-redeem-by-non-owner: true
+    block-sell-by-non-owner: true
 ```
 
 ---
 
 ## Diagnostics & Edge Cases
 
-### 1. In-Game Permission Check (`/cb cani`)
+### Diagnostic Commands & Reports
 
-Administrators and players can verify whether an item can be crafted:
-
-```text
-/cb cani craft:diamond_chestplate
-```
-
-* **Unlocked Output**:
+* **`/cb cani craft:<item>`** and **`/cb cani smithing:<item>`**: Verify whether an item is restricted and whether the player has access:
   ```text
-  Item: Diamond Chestplate
-  Status: Restricted
-  Required Blueprint: diamond_armor_pack
-  Unlocked: YES (Remaining Uses: 4)
+  /cb cani craft:diamond_chestplate
+  /cb cani smithing:netherite_chestplate
   ```
+* **`/cb status`**: Confirm `stations.crafting.enabled`, `stations.smithing.enabled`, and loaded blueprint counts.
+* **`/cb validate`**: Validate blueprint YAML files before reloading.
+* **`exports/`**: Check `plugins/CraftingBlueprints/exports/minecraft_recipes.txt` and `registered_blueprints.txt` for exact recipe identifiers.
 
-* **Locked Output**:
-  ```text
-  Item: Diamond Chestplate
-  Status: Restricted
-  Required Blueprint: diamond_armor_pack
-  Unlocked: NO
-  ```
-
-### 2. Common Edge Cases & Resolution
+### Common Edge Cases & Resolution
 
 | Symptom / Message | Cause | Resolution |
 | :--- | :--- | :--- |
-| **Partial shift-craft** (only 2 items crafted from a full stack) | Player only had 2 blueprint uses remaining. | Expected behavior; surplus ingredients remain in the grid. |
-| **Result click crafts nothing** | Player inventory has no free space for the output stack. | Free inventory slots and try again. |
-| **`warning.blueprint.not_enough_uses`** | All finite blueprint uses have been spent. | Acquire another blueprint scroll or buy more uses via `/cb buy`. |
-| **Preview item disappears on click** | Anti-extraction guard blocked taking a locked preview icon. | Expected security behavior preventing preview item duplication. |
+| **Shift-click cancelled with 0 items crafted** | Remaining finite uses are fewer than the full shift-craft batch size. | Expected behavior (no partial shift-crafts). Normal-click to craft individual items within your remaining uses, or acquire more uses. |
+| **Number key or offhand swap did nothing** | Target hotbar slot or offhand slot was already occupied. | Click-type safeguard prevented phantom use loss. Empty the target slot or use a standard click. |
+| **Player with `craft.bypass` still blocked at Smithing Table** | Smithing bypass is independent from crafting bypass. | Grant `craftingblueprints.smith.bypass` (or `craftingblueprints.bypass`). |
+| **Preview item cannot be picked up** | Anti-extraction guard blocks taking locked preview items from the result slot. | Expected security behavior preventing preview item duplication. |
+| **Blueprint map cannot be cloned in Cartography Table** | Anti-cloning guard blocks physical blueprints in Crafting and Cartography Tables. | Expected security behavior. |
 
 ---
 
 ## Next Steps
 
-* [1.21 Crafter Block Automation](crafter-automation.md) — How automated redstone Crafters interact with the blueprint economy.
-* [Locked Previews & Recipe Book Sync](previews-and-recipe-book.md) — Configuring real-time preview overlays in crafting tables.
-* [Durability, Limits & Expiration](../authoring/durability-and-limits.md) — Setting up permanent, timed, and use-limited blueprints.
+* [1.21 Crafter Block Automation](crafter-automation.md) — How automated redstone Crafters handle restricted recipes and claim inheritance.
+* [Locked Previews & Recipe Book Sync](previews-and-recipe-book.md) — Configuring real-time result previews and recipe book sync.
+* [Durability, Limits & Expiration](../authoring/durability-and-limits.md) — Configuring permanent, timed, and finite-use blueprints.

@@ -75,26 +75,32 @@ Packages provide the flexibility to combine both **referenced blueprints** and *
 You can reference pre-existing single blueprints by their unique identifier:
 
 ```yaml
-blueprints:
-  # Formal map notation
-  - id: netherite_chestplate_blueprint
-  # Simple string shorthand
-  - diamond_pickaxe_permit
+# yaml-language-server: $schema=./blueprint.schema.json
+packages:
+  gear_ref_pack:
+    blueprints:
+      # Formal map notation
+      - id: netherite_chestplate_blueprint
+      # Simple string shorthand
+      - diamond_pickaxe_permit
 ```
 
 - **YAML-Time Reusability**: Using `id:` resolves the referenced single blueprint at YAML load time and writes a fresh, self-contained snapshot to the database. Updating the referenced YAML blueprint and running `/cb reload` automatically updates every YAML package that references it without creating fragile cross-item database links.
 - **Deduplication**: If a player already unlocked one of the referenced blueprints individually, unlocking the package grants only the remaining missing schematics (or adds usage charges if usage-limited).
 
 ### Option 2: Inline Blueprint Definition
-You can declare blueprint specifications directly inside the package without creating separate files:
+You can declare blueprint specifications directly inside the package without creating separate files, optionally applying reusable mixins with `templates: [...]`:
 
 ```yaml
-blueprints:
-  - blueprint: DIAMOND_AXE
-    name: "<aqua>Diamond Lumberjack Axe</aqua>"
-    permanent: false
-    uses: 10
-    station: CRAFTING_TABLE
+# yaml-language-server: $schema=./blueprint.schema.json
+packages:
+  lumberjack_pack:
+    blueprints:
+      - blueprint: DIAMOND_AXE
+        name: "<aqua>Diamond Lumberjack Axe</aqua>"
+        permanent: false
+        uses: 10
+        station: crafting
 ```
 
 - **Encapsulation**: Inline blueprints are exclusive to this package and do not clutter your server's global blueprint catalog.
@@ -115,9 +121,10 @@ flowchart TD
 ```
 
 1. **Container-Level Properties**:
-    - `name:`, `lore:`, `item:`, `price:`, `sell_price:`, `rarity:`, `obtain_hint:`, `require_sneak:`, `requires:`, `unlock_effects:`, and `extra:` govern the physical package item when held, redeemed, bought, or traded in shops.
-    - **Top-Level Prerequisite Scope**: When a player redeems or buys a package, `requires:` is evaluated **exclusively on the package itself**—individual child entries' own `requires:` blocks are not checked during bundle unlocking. Likewise, `/cb buy` rejects buying a package if the player already permanently owns every included blueprint.
-    - Dynamic placeholders `{blueprints_count}`, `{rarity}`, and `{rarity_id}` resolve automatically in lore.
+    - `name:`, `lore:`, `item:`, `price:`, `sell_price:`, `economy:`, `shop:`, `rarity:`, `obtain_hint:`, `require_sneak:`, `ownership:`, `requires:`, `unlock_effects:`, `templates:`, and `extra:` govern the physical package item when held, redeemed, bought, or traded in shops.
+    - **Canonical Mappings**: Use mapping objects for `economy: { buy: { ... }, sell: { ... } }` and `shop: { category: "...", hidden: false }`, and always declare `templates:` as a YAML list (`templates: [...]`).
+    - **Top-Level Prerequisite & Ownership Scope**: When a player redeems or buys a package, `requires:` is evaluated **exclusively on the package itself**—individual child entries' own `requires:` blocks are not checked during bundle unlocking. Likewise, `/cb buy` rejects direct purchases when the player already permanently owns every included blueprint, and packages with effective `ownership: true` cannot be purchased as physical items (`--item` / `PHYSICAL_ITEM`).
+    - Dynamic placeholders `{blueprints_count}`, `{rarity}`, `{rarity_id}`, `{owner}`, and `{?has_owner}` / `{?!has_owner}` resolve automatically in lore.
 2. **Sub-Item Properties**:
     - Each item in `blueprints:` dictates what crafting access is unlocked upon redemption (including `station:` and enchantment `max_level:` caps).
     - Once opened, the package item is consumed from the player's inventory, and each contained blueprint is registered into their progression profile.
@@ -147,7 +154,7 @@ On CraftingBlueprints Extended, packages render a 6×4 grid of 16×16 item icons
 Administrators can grant package items directly to players or configure them in crate plugins, quest engines, and shops:
 
 ### Granting Packages via Command
-To grant a package to a player:
+To grant a package to a player (requires `craftingblueprints.admin.give`):
 
 ```text
 /cb give <player> <package_id> [amount]

@@ -72,15 +72,18 @@ templates:
       required_guild_rank: "GRANDMASTER"
 
   # ----------------------------------------------------------------------------
-  # Trade Policy & Ownership Mixins (economy: & ownership:)
+  # Trade Policy, Shop & Ownership Mixins (economy:, shop:, ownership:)
   # ----------------------------------------------------------------------------
   market_loot_only:
     ownership: false               # Freely shareable & tradeable (never binds owner)
     economy:
-      buy: false                   # Keeps price for catalog/EV reference without allowing /cb buy
+      buy:
+        enabled: false             # Keeps price for catalog/EV reference without allowing /cb buy
       sell:
         enabled: true
         use_default_price_ratio: false
+    shop:
+      hidden: true                 # Excluded from /cb shop GUIs
 
   market_vip_shop:
     ownership: true                # Always soulbound even if global ownership is disabled
@@ -94,7 +97,11 @@ templates:
         discounts:
           - group: "mvp"
             percent: 20
-      sell: false
+      sell:
+        enabled: false
+    shop:
+      category: "vip_gear"
+      order: 10
 
   market_daily_composite:
     economy:
@@ -119,18 +126,21 @@ templates:
         currency: "xp_levels"
 ```
 
+!!! note "Cross-Version Enchantment Glint (`item.glowing`)"
+    Setting `item.glowing: true` works consistently across Minecraft `1.18.2`–`26.x`: on `1.20.5+` it uses the native enchantment glint override component, and on `1.18.2`–`1.20.4` it automatically applies a hidden enchantment fallback with enchantment tooltips hidden.
+
 ---
 
-## Single vs. Multi-Template Inheritance
+## Single & Multi-Template Inheritance (`templates:`)
 
-A blueprint inherits templates using either the `template:` property (for a single mixin) or `templates:` (for an ordered list of mixins):
+Blueprints inherit one or more templates in order using the **`templates:`** list property (always declared as a YAML list):
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
 singles:
   # Single Template Inheritance
   apprentice_dagger:
-    template: visual_ancient_scroll
+    templates: [visual_ancient_scroll]
     blueprint: IRON_SWORD
     name: "<green>Apprentice Dagger Blueprint</green>"
 
@@ -222,10 +232,11 @@ flowchart TD
 
 | Data Type | Target Fields | Merging Behavior |
 | :--- | :--- | :--- |
-| **Maps / Dictionaries** | `item`, `map`, `extra`, `requires`, `unlock_effects`, `economy` | **Recursive Deep-Merge**: Keys defined in later stages overwrite matching keys from earlier stages (including nested `economy.buy` and `economy.sell` blocks, after normalizing boolean/shorthand aliases). Distinct keys are merged additively. |
+| **Maps / Dictionaries** | `item`, `map`, `extra`, `requires`, `unlock_effects`, `economy`, `shop` | **Recursive Deep-Merge**: Keys defined in later stages overwrite matching keys from earlier stages (including nested `economy.buy` and `economy.sell` mapping blocks). Distinct keys are merged additively. |
 | **Lists** | `lore`, `blueprints`, `pool`, `extra_costs`, `discounts`, `bonuses`, `limit_overrides` | **Full Replacement**: A non-empty list declared in a later stage completely replaces any previous list. Lists do not concatenate. |
 | **Scalars** | `name`, `blueprint`, `permanent`, `uses`, `time`, `price`, `sell_price`, `station`, `rarity`, `obtain_hint`, `require_sneak`, `ownership` | **Scalar Overwrite**: The latest defined scalar value wins. |
 | **Explicit Target** | `blueprint` | **Highest Priority**: An explicit `blueprint:` target declared on the item always overrides any template target. |
+| **Inheritance Cutoff** | `inherit: false` | **Reset**: Placed inside `default:` or `file_default:` to discard all inherited parent folder defaults before merging that block. |
 
 ### Concrete Merge Example
 
@@ -255,7 +266,7 @@ templates:
 # In local blueprint definition:
 singles:
   dragon_slayer_blade:
-    template: relic_style
+    templates: [relic_style]
     blueprint: NETHERITE_SWORD
     price: 45000.0
     extra:
@@ -286,7 +297,7 @@ If a template defines fields that do not apply to the target domain model, Craft
 | `permanent`, `uses`, `time` | Applied | Ignored (consumed on open) | Ignored (rolled on open) |
 | `blueprints` | Ignored | Applied | Ignored |
 | `pool` | Ignored | Ignored | Applied |
-| `item`, `price`, `sell_price`, `economy`, `ownership`, `require_sneak`, `requires`, `unlock_effects`, `extra` | Applied | Applied | Applied |
+| `item`, `price`, `sell_price`, `economy`, `shop`, `ownership`, `require_sneak`, `requires`, `unlock_effects`, `extra` | Applied | Applied | Applied |
 | `name`, `lore` | Applied | Applied | Applied |
 
 !!! tip "Shared Visual and Economic Tiers"

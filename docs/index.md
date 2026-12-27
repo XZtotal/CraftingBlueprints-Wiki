@@ -1,6 +1,6 @@
 # CraftingBlueprints Documentation
 
-**CraftingBlueprints** is a recipe restriction and blueprint progression plugin for Paper and Purpur Minecraft servers (1.18.2 through 1.21.x and 26.x+). It lets administrators gate crafting, smelting, brewing, stonecutting, enchanting, and smithing recipes behind physical blueprints or permission groups.
+**CraftingBlueprints** is a recipe restriction and blueprint progression plugin for Paper and Purpur Minecraft servers (`1.18.2–1.19.x`, `1.20.0–1.20.4`, `1.20.5+` / `1.21.x`, and Minecraft `26.x`). It lets administrators gate crafting, smelting, brewing, stonecutting, enchanting, and smithing recipes behind physical blueprints or permission groups.
 
 ---
 
@@ -30,8 +30,8 @@ The **Extended Edition** is a supporter upgrade that unlocks cosmetic and UI cus
 | **1-Click Presets & Scaffolder** (`/cb preset`, `/cb generate`, including `survival_master`) | :white_check_mark: Included | :white_check_mark: Included |
 | **Static Web Catalog & Economy Audit** (`/cb export web-export`, `/cb export web-export-public`) | :white_check_mark: Included | :white_check_mark: Included |
 | **Multi-Server MySQL Sync & Cluster File Bus** | :white_check_mark: Included | :white_check_mark: Included |
-| **Custom Items Integration** (ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems) | :white_check_mark: Included | :white_check_mark: Included |
-| **Multi-Currency Economy, Purchase Limits, Rarities & PlaceholderAPI** | :white_check_mark: Included | :white_check_mark: Included |
+| **Custom Items & Mobs Integration** (ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems, MythicMobs) | :white_check_mark: Included | :white_check_mark: Included |
+| **Multi-Currency Economy (Vault, PlayerPoints, CoinsEngine), Purchase Limits, Rarities & PlaceholderAPI** | :white_check_mark: Included | :white_check_mark: Included |
 | **Claim Stations & Team Sharing** (WorldGuard, GriefPrevention, Lands, Skyblock, Parties, BetterTeams) | :white_check_mark: Included | :white_check_mark: Included |
 | **All Built-In In-Game Menus & Blueprint Shop** (`/cb menu`, `/cb shop`, Recipe Viewer, Info, Admin Catalog) | :white_check_mark: Included | :white_check_mark: Included |
 | **In-Game Map Rendering & All 26 Built-In Themes** (`FILLED_MAP` via `map: theme`) | :white_check_mark: Included | :white_check_mark: Included |
@@ -39,14 +39,14 @@ The **Extended Edition** is a supporter upgrade that unlocks cosmetic and UI cus
 | **Layer-by-Layer Map Customization (Canonical v2)** (Custom 128×128 PNGs, `raw_image`, custom frames/badges/stamps, level badges, free `texts:`, contours & gradients) | :x: *(Built-in themes only)* | :white_check_mark: Supporter Feature |
 
 !!! tip "Maps & Built-In Menus Are Included in the Base Version"
-    You do **not** need Extended to use map blueprints or in-game menus. Enable `images-on-maps: true` in `config.yml` to use all 26 built-in themes (`map: steel`, `map: royal`, etc.), and use `/cb menu`, `/cb shop`, the 3×3 Recipe Viewer, and `/cb info` out of the box. Extended unlocks deep YAML customization for both maps and menus.
+    You do **not** need Extended to use map blueprints or in-game menus. Enable `items.images-on-maps: true` in `config.yml` to use all 26 built-in themes (`map: steel`, `map: royal`, etc.), and use `/cb menu`, `/cb shop`, the 3×3 Recipe Viewer, and `/cb info` out of the box. Extended unlocks deep YAML customization for both maps and menus.
 
 ---
 
 ## Core Feature Highlights
 
-### 1. Selective Restriction Engine, Tiered Enchantment Caps & World Filtering
-CraftingBlueprints is **permissive by default**. Standard recipes craft without interruption unless explicitly targeted in `restrictions.restricted-items`. Restrict exact items (`beacon`), wildcard patterns (`diamond_*`), regular expressions (`netherite_.*`), workstation prefixes (`potion:strength.*`, `smelt:ancient_debris`, station-isolated `anvil:` / `enchant_table:`), and **tiered enchantment level thresholds** (`enchantment:sharpness@4+`, with full over-vanilla level support and optional `CLAMP_LEVEL` policies). Multi-world servers can scope enforcement and loot injection per world via `worlds:` (`BLACKLIST` / `WHITELIST`).
+### 1. Selective Restriction Engine, Exemptions, Tiered Enchantment Caps & World Filtering
+CraftingBlueprints is **permissive by default**. Standard recipes craft without interruption unless explicitly targeted in `restrictions.restricted-items` (and any item listed in `restrictions.exempt-items` stays freely usable, even in universal `"*"` / `".*"` mode). Restrict exact items (`beacon`), wildcard patterns (`diamond_*`), regular expressions (`netherite_.*`), canonical workstation prefixes (`potion:strength.*`, `smelt:ancient_debris`, `stonecutter:stone_bricks`, station-isolated `anvil:` / `enchant_table:`), and **tiered enchantment level thresholds** (`enchantment:sharpness@4+`, with full over-vanilla level support and optional `CLAMP_LEVEL` policies). Multi-world servers can scope enforcement and loot injection per world via `worlds:` (`BLACKLIST` / `WHITELIST`).
 
 ### 2. 7 Intercepted Workstations
 Unlike basic craft-cancellation plugins, CraftingBlueprints intercepts the entire crafting lifecycle across 7 production environments:
@@ -55,7 +55,7 @@ Unlike basic craft-cancellation plugins, CraftingBlueprints intercepts the entir
 2. **Minecraft 1.21 Crafter Blocks**: Redstone-triggered automated crafting interception with fail particles and sound feedback.
 3. **Furnaces, Blast Furnaces, Smokers & Campfires**: Smelting restriction with persistent tile container owner tracking and hopper anti-exploit guards.
 4. **Stonecutters**: Stone block slicing recipe restrictions.
-5. **Anvils**: Differential enchantment level validation, tiered `enchant@level` caps (`BLOCK` or `CLAMP_LEVEL`), and custom max repair cost support.
+5. **Anvils**: Differential enchantment level validation, tiered `enchantment` level caps (`BLOCK` or `CLAMP_LEVEL`), and custom max repair cost support.
 6. **Enchanting Tables**: Tiered enchantment level caps with `CANCEL`, `STRIP_LOCKED`, or `CLAMP_LEVEL` policies and proactive prepare warnings.
 7. **Brewing Stands**: Potion alchemy interception with persistent tile PDC bottle tracking and ingredient refunding.
 
@@ -125,6 +125,7 @@ Deploy pre-configured progression packs—including **Survival Master** (`450+` 
 
 ## Operational Health & Quick Help
 
-* **Run Diagnostics**: Type `/cb status` in your server console to review active engine adapters, database latency, and loaded blueprint counts.
+* **Run Diagnostics**: Type `/cb status` in your server console to review active server version support, update status, database latency, and loaded blueprint counts.
+* **Check for Updates**: Run `/cb update [check]` to view version status and security advisories (automatic checks run via `updates.version-check`).
 * **Validate Configurations**: Run `/cb validate` at any time to verify YAML syntax, check for ID collisions, and preview lint warnings without altering the live server state.
 * **Troubleshooting & FAQ**: Visit the [Troubleshooting Guide](operations/troubleshooting-runbook.md), [FAQ & Support Guidelines](operations/faq-and-support.md), or submit an issue on the [Official GitHub Issue Tracker](https://github.com/XZtotal/CraftingBlueprints-Wiki/issues).

@@ -25,7 +25,7 @@ flowchart TD
 
 ## Supported Generation Sources & Table Keys
 
-CraftingBlueprints supports every loot table registered in Vanilla Minecraft, custom datapacks, and modded environments. Table keys use namespaced keys (`namespace:path`) and support both literal strings and wildcard patterns (`*`).
+CraftingBlueprints supports every loot table registered in Vanilla Minecraft, custom datapacks, and modded environments. Table keys use namespaced keys (`namespace:path`) and support **exact case-insensitive matches** and **glob wildcards (`*` and `?`)** only—raw regular expressions are not supported.
 
 ### Generation Sources Matrix
 
@@ -49,12 +49,24 @@ CraftingBlueprints supports every loot table registered in Vanilla Minecraft, cu
 
 All world loot injection settings are defined declaratively within the **`plugins/CraftingBlueprints/loot/`** directory:
 
-* **Canonical Default (`loot/loot.yml`)**: Ships bundled with pre-calibrated baseline settings, reusable pools, and common vanilla container mappings.
-* **Modular File Ingestion**: The loot loader automatically discovers and aggregates all `.yml` and `.yaml` files in `loot/` and its subdirectories—including preset loot packs deployed to `loot/presets/<id>/` (such as `survival_master`'s 5 modular loot files)—merging settings, pools, and table mappings into memory via set-union logic.
-* **Isolated & Clean**: Loot files reside strictly in `<dataFolder>/loot/`, keeping your root directory clean and manageable.
+* **Disabled by Default (`loot/loot.yml`)**: Ships with `loot.enabled: false` by default so bundled sample blueprint IDs do not inject items or log missing-blueprint warnings on a fresh installation. Set `loot.enabled: true` after configuring your blueprint IDs or applying a preset.
+* **Modular File Ingestion**: Loads strictly from `plugins/CraftingBlueprints/loot/*.yml` and `*.yaml` (including subdirectories such as `loot/presets/<id>/`; root `loot.yml` is not loaded), merging settings, pools, and table mappings across files.
+* **Automatic Example Exclusion**: Template and example files matching `example_*`, `example-*`, `*.example.yml`, or `*.example.yaml` are automatically skipped.
+* **Rolls & Entry Counts**: Both pool `rolls:` and entry `count:` accept either an integer scalar (`rolls: 2`, `count: 3`) or a `{ min, max }` mapping (both default to `1..1`).
 * **Global & Per-Table World Filtering**:
-  * Respects the global `worlds:` (`BLACKLIST` / `WHITELIST`) setting in `config.yml`—worlds disabled globally receive zero blueprint loot injections.
+  * Controlled in `config.yml` by **`worlds.loot.*`** (`inherit`, `mode`, `list`). When `worlds.loot.inherit: true` (default), loot follows the root `worlds.mode` and `worlds.list`; set `inherit: false` to maintain an independent `BLACKLIST` or `WHITELIST` exclusively for natural loot generation.
   * Any entry under `tables:` may also declare an optional `worlds:` list (e.g., `worlds: ["world", "world_nether"]`, matched case-insensitively) to restrict that specific loot table mapping to selected worlds.
+
+```yaml
+# plugins/CraftingBlueprints/config.yml
+worlds:
+  mode: BLACKLIST
+  list: []
+  loot:
+    inherit: true
+    mode: BLACKLIST
+    list: []
+```
 
 ### Complete Production Example (`loot/loot.yml`)
 
@@ -64,38 +76,39 @@ All world loot injection settings are defined declaratively within the **`plugin
 # ==============================================================================
 
 loot:
-  # Master toggle for world loot injection
-  enabled: true
+  # Master toggle for world loot injection (ships as false by default; set true after configuring pools)
+  enabled: false
 
-  # Engine runtime settings
+  # Engine runtime settings (snake_case keys)
   settings:
     # Maximum number of blueprint items that can generate in a single container
-    max-blueprints-per-container: 2
+    max_blueprints_per_container: 2
 
     # If container is full, replace low-value vanilla items with generated blueprints
-    replace-trash-if-full: true
+    replace_trash_if_full: true
 
     # Vanilla materials considered low-value trash eligible for replacement
-    trash-materials:
+    trash_materials:
       - ROTTEN_FLESH
       - BONE
       - STRING
+      - COBBLESTONE
       - GRAVEL
       - GUNPOWDER
-      - SPIDER_EYE
 
     # Whether player Luck (Luck attribute / Luck effect / Potion of Luck) increases chances
-    luck-affects-chance: true
+    luck_affects_chance: true
 
     # Scaling factor applied per Luck point (0.05 = +5% relative chance per Luck point)
-    luck-modifier: 0.05
+    luck_modifier: 0.05
 
     # Sound played to the player when discovering a blueprint in a container
-    rare-find-sound: true
-    rare-find-sound-effect: "UI_TOAST_CHALLENGE_COMPLETE"
+    rare_find_sound: true
+    rare_find_sound_effect: "UI_TOAST_CHALLENGE_COMPLETE"
 
   # ----------------------------------------------------------------------------
   # Reusable Loot Pools
+  # rolls and entry count accept either an integer (e.g. rolls: 2) or { min, max }
   # ----------------------------------------------------------------------------
   pools:
     tier1_basic:
@@ -108,6 +121,7 @@ loot:
           weight: 35
         - blueprint: "crossbow"
           weight: 25
+          count: { min: 1, max: 2 }
 
     dungeon_arcane:
       rolls: { min: 1, max: 2 }
@@ -117,13 +131,13 @@ loot:
           weight: 15
         - blueprint: "diamond_chestplate"
           weight: 10
-        - blueprint: "rpg_dungeon_chest"
+        - blueprint: "golden_apple"
           weight: 5
         - blueprint: "potion:strength"
           weight: 20
 
     mythic_vault:
-      rolls: { min: 1, max: 1 }
+      rolls: 1
       chance: 0.40
       entries:
         - blueprint: "netherite_chestplate"
@@ -136,7 +150,7 @@ loot:
           weight: 20
 
   # ----------------------------------------------------------------------------
-  # Table Mappings (Binds Pools or Inline Entries to Namespaced Loot Tables)
+  # Table Mappings (exact names or glob wildcards * and ? only; no raw regex)
   # ----------------------------------------------------------------------------
   tables:
     "minecraft:chests/simple_dungeon":
@@ -145,7 +159,7 @@ loot:
         - pool_ref: "tier1_basic"
         - chance: 0.08
           entries:
-            - blueprint: "rpg_dungeon_chest"
+            - blueprint: "golden_apple"
               weight: 10
 
     "minecraft:chests/abandoned_mineshaft":
@@ -227,11 +241,11 @@ loot:
 
 Each entry in a pool has an integer `weight`. Its chance of being selected when the pool rolls is `entry_weight / total_pool_weight`.
 
-When `luck-affects-chance: true` is enabled, the player's Luck attribute scales the pool's `chance` using:
+When `luck_affects_chance: true` is enabled, the player's Luck attribute scales the pool's `chance` using:
 
 `effective_chance = base_chance * (1 + luck * luck_modifier)`
 
-For example, with `chance: 0.25` (25%), `luck-modifier: 0.05`, and a Potion of Luck (`Luck = 2`), the effective chance becomes `0.25 * 1.10 = 0.275` (27.5%).
+For example, with `chance: 0.25` (25%), `luck_modifier: 0.05`, and a Potion of Luck (`Luck = 2`), the effective chance becomes `0.25 * 1.10 = 0.275` (27.5%).
 
 ---
 
@@ -243,9 +257,9 @@ Minecraft containers possess finite slot capacities (e.g. single chest: 27 slots
 flowchart TD
     CapCheck{"Chest Slots Available?"}
     Direct["<b>Direct Placement</b><br/>Appends to container loot"]
-    TrashCheck{"replace-trash-if-full: true?"}
+    TrashCheck{"replace_trash_if_full: true?"}
     DropWorld["<b>Drop Naturally</b><br/>Spawns at container coords"]
-    Scan["<b>Scan Container</b><br/>Search for <code>trash-materials</code>"]
+    Scan["<b>Scan Container</b><br/>Search for <code>trash_materials</code>"]
     Found{"Trash Found?"}
     Replace["<b>Replace Trash</b><br/>Substitutes trash item with blueprint"]
 
@@ -258,32 +272,36 @@ flowchart TD
     Found -->|No| DropWorld
 ```
 
-1. **Direct Placement**: If the container has vacant slots remaining, the blueprint item is directly appended to the container's generated loot list.
-2. **Trash Replacement**: If the container is completely full and `replace-trash-if-full: true`, the engine scans existing items in `event.getLoot()`. The first matching material from `trash-materials` (such as `ROTTEN_FLESH` or `BONE`) is replaced by the generated blueprint.
-3. **World Drop Fallback**: If the container is completely full and contains no trash materials, the blueprint item is safely spawned in the world at the container's location using `location.world.dropItemNaturally(...)`, guaranteeing zero blueprint deletion.
+1. **Direct Placement**: If the container has vacant slots remaining, the blueprint item is appended directly to the container's generated loot list.
+2. **Trash Replacement**: If the container is completely full and `replace_trash_if_full: true`, the engine scans the container's generated items and replaces the first matching material from `trash_materials` (such as `ROTTEN_FLESH` or `BONE`) with the generated blueprint.
+3. **World Drop Fallback**: If the container is completely full and contains no trash materials, the blueprint item is dropped naturally at the container's location so no blueprint is ever lost.
 
 !!! important "Unbound Ownership Guarantee"
-    All blueprints generated in loot containers, vaults, or archaeology sites are instantiated with **unbound ownership** (`uuid: null`). Any player who loots the chest can pick up, trade, inspect, or redeem the blueprint item without permission or ownership restrictions.
+    All blueprints generated in loot containers, vaults, or archaeology sites are created with **unbound ownership**. Any player who loots the chest can pick up, trade, inspect, or redeem the blueprint item without ownership restrictions.
 
 ---
 
-## Administrative CLI Commands (`/cb loot`)
+## Administrative CLI Commands (`/cb loot` & `/cb reload loot`)
 
-Administrators can simulate, inspect, calibrate, and reload the loot engine in real time using the `/cb loot` command suite.
+Administrators can reload loot files, run virtual drop simulations, and roll pools directly from chat or console.
 
 ### Commands Reference
 
-| Command | Permission | Description |
+| Command | Permission *(Default: `op`)* | Description |
 | :--- | :--- | :--- |
-| `/cb loot reload` | `craftingblueprints.admin.loot` | Reloads all `.yml` files in `loot/` and updates active pools and table matchers. |
-| `/cb loot test <table_key> [iterations] [luck]` | `craftingblueprints.admin.loot` | Runs an async simulation of loot rolls without modifying world blocks. |
-| `/cb loot roll <pool_id> [player]` | `craftingblueprints.admin.loot` | Rolls a pool and gives the blueprint item directly to a player. |
+| `/cb reload loot` | `craftingblueprints.admin.reload.loot` | Reloads all `.yml`/`.yaml` files in `loot/` and recompiles active pools and table matchers. |
+| `/cb loot test <table_key> [iterations] [luck]` | `craftingblueprints.admin.loot.test` | Runs an async simulation of loot rolls without modifying world blocks (default `10000` iterations, clamped `1..1000000`; optional `[luck]` defaults to `0.0`). |
+| `/cb loot roll <pool_id> [player]` | `craftingblueprints.admin.loot.roll` | Rolls a pool once and gives the blueprint item directly to a player (drops at their feet if inventory is full). |
 
-### In-Game Monte Carlo Simulation (`/cb loot test`)
+### In-Game Drop Simulation (`/cb loot test`)
 
-Before deploying changes to a live production server, you can simulate thousands of chest generations to verify exact hit rates and item distributions:
+Before deploying changes to a live server, simulate thousands of chest generations to verify exact hit rates and item distributions:
 
 ```bash
+# Default 10,000 iterations at 0.0 luck:
+/cb loot test minecraft:chests/trial_chambers/reward_ominous
+
+# Custom iteration count (1..1,000,000) and Luck value:
 /cb loot test minecraft:chests/trial_chambers/reward_ominous 50000 0.0
 ```
 
@@ -319,14 +337,15 @@ The engine rolls the specified pool using its configured weights and places the 
 ### Troubleshooting Checklist
 
 1. **Blueprints Never Appear in Containers**:
-    - Check `/cb loot test <table_key>`: If the simulation reports $0$ blueprints generated, ensure the table key pattern matches the target container.
-    - Verify that `loot.enabled: true` is set in `plugins/CraftingBlueprints/loot/loot.yml`.
-    - Run `/cb loot reload` and verify that the console confirms the loot tables reloaded without errors.
+    - Verify that `loot.enabled: true` is set in `plugins/CraftingBlueprints/loot/loot.yml` (it ships disabled by default).
+    - Check `worlds.loot` (and `worlds`) in `config.yml`, plus any per-table `worlds:` list, to confirm the target world is enabled.
+    - Check `/cb loot test <table_key>`: if the simulation reports 0 blueprints generated, ensure the table key matches using exact names or glob wildcards (`*`, `?`).
+    - Run `/cb reload loot` and verify that the console confirms the loot tables reloaded without errors.
 2. **"Unknown Blueprint ID" Warnings in Console**:
     - Verify that the `blueprint:` ID in your loot file exactly matches a registered blueprint ID in `blueprints/`.
     - Check casing: blueprint IDs in CraftingBlueprints are lowercase.
 3. **Containers Losing Items**:
-    - Ensure `replace-trash-if-full: true` only contains disposable items (`ROTTEN_FLESH`, `BONE`, `GRAVEL`) in `trash-materials`. Never add diamonds, enchanted books, or armor templates to `trash-materials`.
+    - Ensure `replace_trash_if_full: true` only contains disposable items (`ROTTEN_FLESH`, `BONE`, `COBBLESTONE`, `GRAVEL`) in `trash_materials`. Never add diamonds, enchanted books, or armor templates to `trash_materials`.
 
 ---
 

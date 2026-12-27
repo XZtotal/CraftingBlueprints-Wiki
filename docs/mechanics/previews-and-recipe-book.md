@@ -1,175 +1,162 @@
 # Locked Previews & Recipe Book Sync
 
-In traditional progression plugins, players often experience a frustrating anti-pattern: they gather ingredients, arrange them inside a crafting table or anvil, and only discover they cannot craft the item when the final click fails.
-
-CraftingBlueprints elevates the player experience through **Locked Output Previews** and **Vanilla Recipe Book Synchronization**. Players see clear, contextual progression feedback directly inside workstation result slots, while the green vanilla recipe book stays in perfect harmony with their unlocked blueprints.
+CraftingBlueprints provides real-time feedback before a player clicks a locked workstation output via **Locked Output Previews** and keeps Minecraft's green recipe book aligned with unlocked blueprints via **Vanilla Recipe Book Synchronization**.
 
 ---
 
-## Locked Output Previews (`PreparePreviewService`)
+## Locked Output Previews (`ux.prepare-preview`)
 
-When a player places ingredients into a Crafting Table (`PrepareItemCraftEvent`), Smithing Table (`PrepareSmithingEvent`), or Anvil (`PrepareAnvilEvent`), the `PreparePreviewService` evaluates their blueprint access in real time before any click occurs.
+When a player arranges ingredients in a **Crafting Table**, **Smithing Table**, **Stonecutter**, or **Anvil**, CraftingBlueprints evaluates their blueprint access in real time before any click occurs.
 
-If the player has not unlocked the recipe or has exhausted their craft uses, the result slot dynamically updates to reflect the locked state:
+If the player has not unlocked the recipe or lacks remaining uses, the result slot updates immediately to reflect the locked state:
 
 ```mermaid
 flowchart TD
-    Arr["<b>1. Arrange Ingredients</b><br/>Player places materials in grid"]
-    Serv["<b>2. Preview Interception</b><br/>Evaluates recipe in real time"]
+    Arr["<b>1. Arrange Ingredients</b><br/>Crafting, Smithing, Stonecutter, or Anvil"]
+    Eval["<b>2. Live Evaluation</b><br/>Checks player blueprint access"]
     Check{"Has Blueprint<br/>for Output?"}
-    Show["<b>Display Output</b><br/>Vanilla result ready to craft"]
-    Ghost["<b>Show Ghost Slot</b><br/>Item locked with warning lore"]
+    Show["<b>Display Output</b><br/>Vanilla result ready"]
+    Ghost["<b>Display Locked Preview</b><br/>Configured ux.prepare-preview.mode"]
 
-    Arr --> Serv
-    Serv --> Check
+    Arr --> Eval --> Check
     Check -->|Yes| Show
     Check -->|No| Ghost
 ```
 
+### Supported Stations
+
+* **Crafting Table & 2×2 Grid**: Controlled by `ux.prepare-preview.enabled` and `stations.crafting.enabled`.
+* **Smithing Table**: Controlled by `ux.prepare-preview.enabled` and `stations.smithing.enabled`.
+* **Stonecutter**: Controlled by `stations.stonecutter.prepare-preview` alongside `ux.prepare-preview.enabled` and `ux.prepare-preview.mode`.
+* **Anvil**: Controlled by `ux.prepare-preview.enabled` and `stations.anvil.enabled` (note: Anvil `CLAMP_LEVEL` still clamps over-cap outputs even when `ux.prepare-preview.enabled: false`).
+
 ### Preview Modes
 
-Administrators can choose between three distinct visual feedback modes in `config.yml`:
-
-```yaml
-ux:
-  prepare-preview:
-    enabled: true
-    mode: "LOCKED_OVERLAY" # LOCKED_OVERLAY | CUSTOM_ITEM | HIDE_RESULT
-```
+Configure the visual style under `ux.prepare-preview.mode` in `config.yml`:
 
 | Preview Mode | Visual Result in Output Slot | Recommended Use Case |
 | :--- | :--- | :--- |
-| **`LOCKED_OVERLAY`** *(default)* | Clones the output item (keeping its icon, enchantments, and custom model data), adds a red locked prefix, and appends lore naming the required blueprint. | Best for RPG and survival servers where players should see what item they are trying to craft. |
-| **`CUSTOM_ITEM`** | Replaces the output slot with the custom barrier/lock icon configured under `locked-item` (with CustomModelData and MiniMessage). | Ideal for servers with custom resource packs using a dedicated lock icon. |
-| **`HIDE_RESULT`** | Clears the output slot (`AIR`), behaving like vanilla when an invalid recipe is placed. | Best for hardcore servers where locked recipes stay hidden until unlocked. |
+| **`LOCKED_OVERLAY`** *(default)* | Clones the output item (preserving its icon, enchantments, and custom model data), adds a locked prefix, and appends lore naming the required blueprint. | Survival and RPG servers where players should see the exact output they are trying to unlock. |
+| **`CUSTOM_ITEM`** | Replaces the output slot with the custom item configured under `ux.prepare-preview.locked-item` (material, CustomModelData, MiniMessage name and lore). | Servers with custom resource packs using a dedicated lock icon. |
+| **`HIDE_RESULT`** | Clears the output slot (`AIR`), matching vanilla behavior for an unavailable recipe. | Hardcore servers where locked recipes stay hidden until unlocked. |
 
-### Placeholder Support
+### MiniMessage Tag Placeholders & Localization
 
-The `locked-item` display name and lore support dynamic placeholders:
+The `ux.prepare-preview.locked-item` display name and lore use MiniMessage tag placeholders:
 
-* `{blueprint_name}` (or `<blueprint_name>`): Resolves to the human-readable display name of the required blueprint.
-* `{blueprint_id}` (or `<blueprint_id>`): Resolves to the canonical blueprint identifier, allowing players to type `/cb info {blueprint_id}` to inspect how to obtain it.
+* **`<blueprint_name>`**: Resolves to the display name of the required blueprint.
+* **`<blueprint_id>`**: Resolves to the canonical blueprint ID (so players can run `/cb info <blueprint_id>`).
+
+If `name: ""` or `lore: []` is left empty, CraftingBlueprints falls back to the active language file under `lang/` (such as `lang/en_us.yml` or `lang/es_es.yml`, configured by `general.locale`).
 
 ---
 
 ## Anti-Extraction Security (`LOCKED_PREVIEW`)
 
-Displaying preview items in workstation result slots introduces a potential exploit: what if a player attempts to steal the preview barrier or cloned netherite sword using modified inventory packets, hotbar number keys, or shift-clicks?
+Every locked preview item is stamped with an immutable `LOCKED_PREVIEW` marker in `craftingblueprints:blueprint` PDC data:
 
-CraftingBlueprints implements an absolute **Anti-Extraction Security Guard**:
-
-1. **PDC Security Stamping**: Every generated preview item is stamped with an immutable internal tag identifying it as `"LOCKED_PREVIEW"` in `craftingblueprints:blueprint`.
-
-2. **Absolute Cancellation at `EventPriority.LOWEST`**:
-    * Any click, drag, or shift-click targeting a `LOCKED_PREVIEW` item in a crafting table, smithing table, stonecutter, or anvil is instantly cancelled at the lowest listener priority before any item transfer can occur.
-    * The player receives an immediate notification: `warning.blueprint.not_enough_uses`.
-3. **Stray Item Purge Engine**:
-    * If a modified client somehow glitched a preview item onto their cursor or into their inventory, the engine's purge listener detects the `LOCKED_PREVIEW` tag across all Bukkit lifecycle events:
-        * Cursor pickups and hotbar key swaps
-        * Offhand swaps (`F` key)
-        * Inventory drags and drops (`PlayerDropItemEvent`)
-        * Container placements (chests, shulker boxes, item frames)
-        * Player death drops and entity pickups
-    * Detected items are immediately cancelled, zeroed out (`amount = 0`), and purged from existence.
+1. **Click Blocking (`EventPriority.LOWEST`)**: Any click, drag, shift-click, number-key swap, or offhand swap targeting a `LOCKED_PREVIEW` item in a Crafting Table, Smithing Table, Stonecutter, or Anvil is cancelled immediately before item transfer occurs.
+2. **Ingredient & Cloning Guard**: Locked preview items can never be used as Crafting Table ingredients, automated in Crafters, or modified in Cartography Tables.
+3. **Stray Item Purge**: Any stray `LOCKED_PREVIEW` item detected on a cursor, in an inventory, dropped on the ground, placed into a container or item frame, or dropped on death is immediately cleared.
 
 ---
 
-## Vanilla Recipe Book Synchronization (`RecipeBookSyncService`)
+## Vanilla Recipe Book Synchronization (`ux.vanilla-recipe-book`)
 
-Minecraft's client-side recipe book (the green knowledge book icon in crafting tables) displays recipes the client is permitted to craft. If a recipe book is left unmanaged, players will see recipes they cannot craft, leading to confusion.
-
-CraftingBlueprints provides **Incremental Diff-Based Recipe Book Synchronization**:
+Minecraft's client-side recipe book (the green knowledge book inside Crafting Tables and Furnaces) displays discovered recipes. CraftingBlueprints keeps it synchronized with each player's effective blueprint unlocks using **incremental diffs**:
 
 ```mermaid
 flowchart TD
-    Event["<b>Blueprint Unlock / Rank Change</b>"]
-    Diff["<b>Calculate Incremental Diff</b><br/><code>gained = new - old</code> | <code>lost = old - new</code>"]
-    Packet["<b>Dispatch Single Batched Packet</b><br/><code>ClientboundUpdateRecipesPacket</code> (zero flood)"]
+    Event["<b>Join / Unlock / Expire / Group / World Change</b>"]
+    Diff["<b>Compute Incremental Diff</b><br/>Compare gained &amp; lost recipes"]
+    Sync["<b>Send Batched Update</b><br/>Sync only changed recipes"]
 
-    Event --> Diff
-    Diff --> Packet
+    Event --> Diff --> Sync
 ```
 
-### Incremental Diffs (Minimal Packet Traffic)
+### Synchronization Lifecycle
 
-Recipe book synchronization sends only changed recipes rather than re-sending the entire catalog:
-
-* **On Server Startup (Station-Aware Index)**: Indexes server crafting recipes—and, when `ux.vanilla-recipe-book.sync-smelting-recipes: true` and `stations.smelting.enabled: true`, indexes **Furnace**, **Blast Furnace**, and **Smoker** recipes independently so station-prefixed unlocks (e.g. `furnace:iron_ingot` vs. `blast_furnace:iron_ingot`) sync without cross-station leakage.
-* **On Player Login**: Compares the player's unlocked blueprints against their recipe book and sends a single batched update.
-* **On Blueprint Unlock or Expiration**: Immediately adds newly unlocked recipes or removes expired ones if no other group/permission still grants access.
-* **On Permission Group Changes**: Detects rank promotions or demotions automatically and sends only the recipes gained or lost.
-* **Discovery Guard**: When `hide-locked-recipes: true` is set, vanilla natural recipe discoveries (such as picking up iron for the first time) are blocked for restricted recipes until unlocked.
+* **Crafting & Smelting Index**: On startup and on `/cb reload`, CraftingBlueprints indexes both **crafting** recipes and—when `ux.vanilla-recipe-book.sync-smelting-recipes: true` and `stations.smelting.enabled: true`—**Furnace**, **Blast Furnace**, and **Smoker** recipes independently so station-specific unlocks never leak across stations.
+* **On Player Join (`sync-on-join: true`)**: Synchronizes the player's recipe book once their profile finishes loading.
+* **On Unlock, Expiration, or Group Change (`sync-on-unlock-expire: true`)**: Incrementally adds newly unlocked recipes or removes expired/revoked ones.
+* **On World Change**: Automatically resynchronizes the player's recipe book when moving between worlds whenever `worlds:` filtering is active.
+* **Discovery Guard (`hide-locked-recipes: true`)**: Blocks vanilla natural recipe discoveries (such as picking up raw materials) for locked crafting and smelting recipes until the player unlocks them.
 
 ---
 
 ## Configuration Reference (`config.yml`)
 
-The preview and recipe book settings are configured under `ux:` in `config.yml`:
-
 ```yaml
 # ==============================================================================
-# CraftingBlueprints - User Experience & Previews
+# CraftingBlueprints - Previews & Vanilla Recipe Book
 # ==============================================================================
 
+stations:
+  stonecutter:
+    enabled: true
+    # Display locked previews in the Stonecutter result slot
+    prepare-preview: true
+
 ux:
-  # Vanilla Recipe Book Synchronization
   vanilla-recipe-book:
-    # Synchronize recipe book when a player joins the server
+    # Synchronize unlocked recipes when a player joins
     sync-on-join: true
 
-    # Synchronize recipe book dynamically on blueprint unlock or expiration
+    # Synchronize incrementally on blueprint unlock, expiration, or group change
     sync-on-unlock-expire: true
 
-    # If true, locked recipes are completely hidden from the green recipe book.
-    # If false, locked recipes remain visible in the book, but show locked previews when placed.
+    # If true, hides locked recipes from the green Recipe Book and blocks natural discovery
     hide-locked-recipes: true
 
-    # If true, also synchronizes Furnace, Blast Furnace, and Smoker recipes when smelting interception is enabled
+    # Also index and guard Furnace, Blast Furnace, and Smoker recipes when smelting is enabled
     sync-smelting-recipes: true
 
-  # Workstation Result Slot Previews
   prepare-preview:
-    # Enable real-time result slot preview overlays
+    # Enable real-time locked result previews across Crafting, Smithing, Stonecutter, and Anvil
     enabled: true
 
     # Mode: LOCKED_OVERLAY | CUSTOM_ITEM | HIDE_RESULT
     mode: "LOCKED_OVERLAY"
 
-    # Custom item configuration (Used when mode is CUSTOM_ITEM)
+    # Custom item configuration (used when mode is CUSTOM_ITEM; empty falls back to lang/en_us.yml or lang/es_es.yml)
     locked-item:
       material: BARRIER
       custom-model-data: 4001
-      name: "<red><bold>Recipe Locked</bold></red>"
+      name: "<red><bold>Locked Recipe</bold></red>"
       lore:
-        - "<gray>Requires blueprint:</gray> <yellow>{blueprint_name}</yellow>"
-        - "<gray>Type</gray> <aqua>/cb info {blueprint_id}</aqua> <gray>to inspect.</gray>"
+        - "<gray>Required blueprint:</gray> <yellow><blueprint_name></yellow>"
+        - "<gray>Use</gray> <aqua>/cb info <blueprint_id></aqua> <gray>to see how to obtain it.</gray>"
 ```
 
 ---
 
 ## Diagnostics & Edge Cases
 
-### 1. In-Game Permission Inspection (`/cb cani`)
+### Diagnostic Commands & Reports
 
-To verify whether a recipe should appear in a player's recipe book or display as locked:
+* **`/cb cani craft:<item>`** or **`/cb cani smelt:<item>`**: Check whether a recipe is restricted and whether a player has unlocked it:
+  ```text
+  /cb cani craft:diamond_pickaxe
+  /cb cani smelt:ancient_debris
+  ```
+* **`/cb status`**: Inspect active `ux.prepare-preview`, `ux.vanilla-recipe-book`, locale (`lang/en_us.yml` / `lang/es_es.yml`), and world filter settings.
+* **`/cb validate`**: Validate YAML files before running `/cb reload` (which also rebuilds the recipe book index).
+* **`exports/`**: Inspect `plugins/CraftingBlueprints/exports/minecraft_recipes.txt` and `system_summary.txt` to review indexed crafting and smelting recipes.
 
-```text
-/cb cani craft:diamond_pickaxe
-```
-
-### 2. Common Edge Cases & Troubleshooting
+### Common Edge Cases & Troubleshooting
 
 | Symptom | Cause | Resolution |
 | :--- | :--- | :--- |
-| **Locked recipes visible in green book** | `ux.vanilla-recipe-book.hide-locked-recipes` is set to `false`. | Set `hide-locked-recipes: true` in `config.yml` and run `/cb reload config`. |
-| **Ghost item left on cursor** | Client packet latency after clicking a locked preview item. | Opening and closing inventory or pressing ESC immediately clears the ghost item. |
-| **Client mods (JEI/EMI/REI) conflict** | Client-side recipe viewers query server recipes directly. | `LOCKED_OVERLAY` works natively with client mods. In locked states, the server cancels extraction safely. |
-| **Preview not updating on fast clicking** | Server thread synchronization guard. | Normal protection behavior. Prevents race conditions during rapid inventory clicking. |
+| **Locked recipes still appear in the green recipe book** | `ux.vanilla-recipe-book.hide-locked-recipes` is `false`, or the player has a bypass permission / `permissions.op-bypass: true`. | Set `hide-locked-recipes: true`, verify bypass permissions, and run `/cb reload config`. |
+| **Smelting recipes missing or not hidden in furnace book** | `ux.vanilla-recipe-book.sync-smelting-recipes` or `stations.smelting.enabled` is `false`. | Enable both options in `config.yml` and run `/cb reload`. |
+| **Stonecutter shows vanilla output instead of locked preview** | `stations.stonecutter.prepare-preview` or `ux.prepare-preview.enabled` is `false`. | Enable both keys and run `/cb reload config`. |
+| **Literal `<blueprint_name>` text appears** | Outdated or malformed placeholder formatting in `config.yml` or `lang/*.yml`. | Use `<blueprint_name>` and `<blueprint_id>` MiniMessage tags in `ux.prepare-preview.locked-item`. |
+| **Client mods (JEI/EMI/REI) still display recipes** | Client-side mods list recipes locally on the client. | Server-side interception and `LOCKED_OVERLAY` still block crafting and extraction safely. |
 
 ---
 
 ## Next Steps
 
-* [In-Game Menus & Catalog](menus-and-catalog.md) — Player progression menu (`/cb menu`) and admin catalog.
-* [Crafting Table & Shift-Craft Math](crafting-table.md) — 3×3 grid capacity calculations and shift-craft math.
-* [Workstations Interception Matrix](workstations-matrix.md) — Overview of all 7 production stations.
+* [In-Game Menus, Shop & Catalog](menus-and-catalog.md) — Player progression menu (`/cb menu`), blueprint shop (`/cb shop`), and admin catalog.
+* [Crafting Table & Smithing Rules](crafting-table.md) — Shift-craft safeguards, click-type guards, and redemption rules.
+* [Workstations Interception Matrix](workstations-matrix.md) — Overview of all intercepted workstations.

@@ -67,6 +67,7 @@ Open your project's `.vscode/settings.json` (or global user settings) and add th
 ```
 
 ```yaml
+# yaml-language-server: $schema=./blueprint.schema.json
 singles:
   infernal_blade:
     blueprint: NETHERITE_SWORD
@@ -104,19 +105,19 @@ With schema validation active in your IDE, you gain:
 Pressing `Ctrl + Space` anywhere in your blueprint file displays valid keys, sub-blocks, and allowable values:
 
 - Root keys: `singles`, `packages`, `mysteries`, `templates`, `default`, `file_default`.
-- Blueprint properties: `blueprint`, `max_level`, `name`, `lore`, `permanent`, `uses`, `time`, `price`, `sell_price`, `rarity`, `station`, `requires`, `obtain_hint`, `require_sneak`, `ownership`, `unlock_effects`, `economy`, `shop`, `item`, `map`, `extra`.
+- Blueprint properties: `blueprint`, `max_level`, `name`, `lore`, `permanent`, `uses`, `time`, `price`, `sell_price`, `rarity`, `station`, `requires`, `obtain_hint`, `require_sneak`, `ownership`, `unlock_effects`, `economy`, `shop`, `item`, `map`, `templates`, `extra`.
 - Menu properties *(Extended Edition, `menu.schema.json`)*: `menus`, `shop_categories`, `templates`, `type`, `inventory_type`, `layout`, `extra_slots`, `content`, `items`, `widget`, `states`, `actions`, `sounds`, `progress_bar`.
-- Canonical v2 `map:` sub-blocks: `theme`, `raw_image`, `dither`, `background`, `grid`, `border`, `frame`, `icon`, `badge`, `stamp`, `level_badge`, `title`, `header`, `package_grid`, `mystery`, `overlays`, `texts`.
-- Station enums: `CRAFTING_TABLE`, `BLAST_FURNACE`, `SMOKER`, `FURNACE`, `STONECUTTER`, `BREWING_STAND`, `ANVIL`, `ENCHANTING_TABLE`, `ANY`.
+- Map properties: `map.theme` in Base Edition, plus granular layer sub-blocks (`raw_image`, `dither`, `background`, `grid`, `border`, `frame`, `icon`, `badge`, `stamp`, `level_badge`, `title`, `header`, `package_grid`, `mystery`, `overlays`, `texts`) in Extended Edition (see [Technical Drafting Engine Overview](../extended/drafting-overview.md)).
+- Canonical station enums: `any`, `crafting`, `smithing`, `furnace`, `blast_furnace`, `smoker`, `campfire`, `stonecutter`, `anvil`, `enchant_table`, `brewing_stand`.
 
 ### 2. Typo Protection & Strict Key Linting
 If you accidentally misspell a key (such as `proce: 500` instead of `price: 500` or `tiem: 1h` instead of `time: 1h`), your editor flags it with an immediate red squiggly line. This prevents silent errors that might otherwise result in free or permanent items on your server.
 
 ### 3. In-Editor Documentation Tooltips
-Hovering your mouse over any YAML key displays its official description, unit formats (such as `1h`, `7d`, `30m`), default values, and example snippets directly inside your editor.
+Hovering your mouse over any YAML key displays its official description, unit formats (such as `1h`, `7d`, `1d12h`, `1mo`, `1y`), default values, and example snippets directly inside your editor.
 
 !!! tip "Combine Schema with `/cb validate`"
-    While JSON Schema provides real-time linting in your IDE, running `/cb validate` (or `/cb validate menus` for menu YAML) in-game or from console performs the final server-side check—verifying that materials exist on your specific Minecraft version, layout grids are well-formed, and ID collisions do not exist across your server's database.
+    While JSON Schema provides real-time linting in your IDE, running `/cb validate [all|blueprints|menus]` (permission: `craftingblueprints.admin.validate`) in-game or from console performs the final server-side check—verifying that materials exist on your specific Minecraft version, layout grids are well-formed, and ID collisions do not exist across your server's database.
 
 ---
 
@@ -127,9 +128,9 @@ CraftingBlueprints automatically provisions a set of detailed English **`AGENTS.
 | Generated File | Guidance Provided to AI Assistants |
 | :--- | :--- |
 | `AGENTS.md` | Directory overview, Base vs. Extended boundaries, validation/reload workflow, and recipe lookup via `exports/minecraft_recipes.txt`. |
-| `blueprints/AGENTS.md` | Recommended ID conventions (`p-` for packages, `m-` for mysteries, `<target>-uses<N>` / `<target>-temp<dur>` for non-permanent singles), folder numbering, template scoping, target/station syntax, economy anti-arbitrage rules, flat `shop:` routing, and `map:` layer options. |
+| `blueprints/AGENTS.md` | Recommended ID conventions (`p-` for packages, `m-` for mysteries, `<target>-uses<N>` / `<target>-temp<dur>` for non-permanent singles), folder numbering, template scoping, target/station syntax, economy anti-arbitrage rules, flat `shop:` routing, and `map:` options. |
 | `menus/AGENTS.md` | Never editing `menus/defaults/`, local override precedence (`priority: 100`), ASCII `layout:` rules, `lang:` & `{?flag}` lore, `when:` predicates, action whitelist, and flat `shop_categories.yml`. |
-| `loot/AGENTS.md` | Modular loot tables, valid namespaced table patterns, safe `trash-materials`, Luck scaling, and `/cb loot test` verification. |
+| `loot/AGENTS.md` | Modular loot tables, valid namespaced table patterns, snake_case settings (`max_blueprints_per_container`, `replace_trash_if_full`, `trash_materials`, `luck_affects_chance`, `luck_modifier`, `rare_find_sound`, `rare_find_sound_effect`), and `/cb loot test` verification. |
 | `configs/AGENTS.md` | Modular `restrictions:`, `groups:`, and `rarities:` files, enchantment level thresholds (`@4+`), and never editing `_cluster_master.yml`. |
 | `lang/AGENTS.md` | MiniMessage formatting, preserving dynamic placeholders, and creating new locales. |
 

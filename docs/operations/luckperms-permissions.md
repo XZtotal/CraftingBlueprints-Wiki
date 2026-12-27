@@ -25,9 +25,9 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
     # --------------------------------------------------------------------------
     # 3. Moderator / Helper Rank (Read-Only Diagnostics & Player Inspection)
     # --------------------------------------------------------------------------
-    /lp group moderator permission set craftingblueprints.menu.others true
-    /lp group moderator permission set craftingblueprints.item.list true
-    /lp group moderator permission set craftingblueprints.status true
+    /lp group moderator permission set craftingblueprints.admin.menu.others true
+    /lp group moderator permission set craftingblueprints.admin.item.list true
+    /lp group moderator permission set craftingblueprints.admin.status true
     /lp group moderator permission set craftingblueprints.admin.cluster.status true
     /lp group moderator permission set craftingblueprints.admin.db.status true
 
@@ -60,9 +60,9 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
     parents:
       - vip
     permissions:
-      - craftingblueprints.menu.others: true
-      - craftingblueprints.item.list: true
-      - craftingblueprints.status: true
+      - craftingblueprints.admin.menu.others: true
+      - craftingblueprints.admin.item.list: true
+      - craftingblueprints.admin.status: true
       - craftingblueprints.admin.cluster.status: true
       - craftingblueprints.admin.db.status: true
 
@@ -82,8 +82,9 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | :--- | :--- | :--- |
 | **`craftingblueprints.*`** *(false)* | Full plugin wildcard (admin + player + bypass). | `craftingblueprints.admin`, `craftingblueprints.player`, `craftingblueprints.bypass` |
 | **`craftingblueprints.player`** *(true)* | Standard player gameplay and self-service bundle. | `help`, `menu`, `menu.missing`, `shop`, `return`, `info`, `info.id`, `owner`, `cani`, `buy`, `buy.item`, `sell`, `share`, `share.use`, `share.receive`, `redeem` |
-| **`craftingblueprints.admin`** *(op)* | Administrative command & alert bundle (does **not** grant station bypasses). | All `craftingblueprints.admin.*`, `reload`, `status`, `give`, `add`, `set`, `remove`, `menu.others`, `shop.others`, `return`, `item.*` |
-| **`craftingblueprints.item.*`** *(op)* | All `/cb item <subcommand>` administrative commands. | `create`, `edit`, `edit-name`, `edit-lore`, `delete`, `delete-undo`, `list`, `remove-owner`, `get`, `duplicate` |
+| **`craftingblueprints.admin`** *(op)* | Administrative command & alert bundle (does **not** grant station bypasses). | `admin.export`, `admin.preset`, `admin.generate`, `admin.cluster`, `admin.db`, `admin.economy`, `admin.loot`, `admin.debug`, `admin.validate`, `admin.notifications`, `admin.reload`, `admin.status`, `admin.update`, `admin.give`, `admin.add`, `admin.set`, `admin.remove`, `admin.menu.others`, `admin.menu.open.*`, `admin.shop.others`, `admin.item.*` |
+| **`craftingblueprints.admin.item.*`** *(op)* | All `/cb item <subcommand>` administrative commands. | `admin.item.create`, `admin.item.edit`, `admin.item.edit-name`, `admin.item.edit-lore`, `admin.item.delete`, `admin.item.delete-undo`, `admin.item.list`, `admin.item.remove-owner`, `admin.item.get`, `admin.item.duplicate` |
+| **`craftingblueprints.bypass`** *(false)* | All station and utility bypass permissions. | `craft.bypass`, `smith.bypass`, `smelt.bypass`, `stonecut.bypass`, `brew.bypass`, `enchant.bypass` (`anvil.bypass`, `enchant-table.bypass`), `item.ownership.bypass`, `requirements.bypass`, `buy.limits.bypass`, `redeem.require-sneak.bypass`, `item.auto-assign-owner.bypass` |
 
 ---
 
@@ -96,20 +97,17 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 | **`craftingblueprints.help`** | `true` | Allows viewing `/cb help`. |
 | **`craftingblueprints.menu`** | `true` | Allows opening the Main Hub / personal blueprint GUI (`/cb menu`). |
 | **`craftingblueprints.menu.missing`** | `true` | Allows toggling the "Locked Blueprints" catalog filter inside `/cb menu`. |
-| **`craftingblueprints.menu.open.<menu_id>`**<br>**`craftingblueprints.menu.open.*`** | `op` | Allows opening a specific registered or custom menu via `/cb menu open <menu_id>`. |
-| **`craftingblueprints.menu.others`** | `op` | Allows opening another player's menu (`/cb menu <player>`). |
 | **`craftingblueprints.shop`** | `true` | Allows opening the auto-generated Blueprint Shop (`/cb shop [category]`). |
-| **`craftingblueprints.shop.others`** | `op` | Allows opening the Blueprint Shop for another player (`/cb shop [category] <player>`). |
 | **`craftingblueprints.return`** | `true` | Allows using `/cb return` to re-open the previous menu or restore an ESC session. |
 | **`craftingblueprints.cani`** | `true` | Allows checking recipe craftability via `/cb cani`. |
 | **`craftingblueprints.info`** | `true` | Allows inspecting held blueprints via `/cb info`. |
 | **`craftingblueprints.info.id`** | `true` | Allows inspecting any catalog blueprint by ID via `/cb info <id>`. |
 | **`craftingblueprints.buy`** | `true` | Allows purchasing blueprint unlocks via `/cb buy <id>`. |
-| **`craftingblueprints.buy.item`** | `true` | Allows purchasing physical blueprint scrolls via `/cb buy <id> item`. |
+| **`craftingblueprints.buy.item`** | `true` | Allows purchasing physical blueprint scrolls via `/cb buy <id> --item`. |
 | **`craftingblueprints.sell`** | `true` | Allows selling physical blueprint items held in hand via `/cb sell`. |
-| **`craftingblueprints.owner`** | `true` | Allows inspecting who owns a physical blueprint via `/cb owner`. |
-| **`craftingblueprints.redeem`** | `true` | Allows right-clicking physical blueprint scrolls to learn them (negate to prevent redemption). |
-| **`craftingblueprints.share`** | `true` | Allows toggling personal blueprint sharing via `/cb share`. |
+| **`craftingblueprints.owner`** | `true` | Allows inspecting who owns a physical blueprint via `/cb owner [--uuid]`. |
+| **`craftingblueprints.redeem`**<br>*(children: `.redeem.single`, `.redeem.package`, `.redeem.mystery`)* | `true` | Allows right-clicking physical single, package, and mystery blueprint scrolls to learn them (negate parent or specific child to restrict redemption). |
+| **`craftingblueprints.share`** | `true` | Allows toggling or checking personal blueprint sharing via `/cb share [on\|off\|toggle\|status]`. |
 | **`craftingblueprints.share.use`** | `true` | Allows a player's blueprints to be shared with teammates (negate to prevent outgoing sharing). |
 | **`craftingblueprints.share.receive`** | `true` | Allows a player to craft using teammates' shared blueprints (negate to prevent incoming sharing). |
 | **`craftingblueprints.group.default`** | `true` | Automatically grants recipes assigned to the `default` progression group. |
@@ -117,24 +115,29 @@ You can configure your server ranks either by executing LuckPerms CLI commands i
 
 ### Administrative & Granular Subcommand Permissions
 
+All administrative command permissions reside under `craftingblueprints.admin.*` and default to `op`:
+
 | Permission Node *(Default: `op`)* | Description & Scope | Granular Child Nodes |
 | :--- | :--- | :--- |
-| **`craftingblueprints.give`** | Spawns physical blueprint items (`/cb give`). | — |
-| **`craftingblueprints.add`** / **`set`** / **`remove`** | Directly grants, replaces, or revokes player blueprints. | — |
-| **`craftingblueprints.status`** | Views server health & cluster metrics (`/cb status`). | — |
-| **`craftingblueprints.reload`** | Reloads all subsystems (`/cb reload [target]`). | `reload.config`, `reload.lang`, `reload.blueprints`, `reload.images`, `reload.exports`, `reload.loot`, `reload.menus` |
+| **`craftingblueprints.admin.give`** | Spawns physical blueprint items (`/cb give`). | — |
+| **`craftingblueprints.admin.add`** / **`admin.set`** / **`admin.remove`** | Directly grants, replaces, or revokes player blueprints. | — |
+| **`craftingblueprints.admin.status`** | Views server health & cluster metrics (`/cb status`). | — |
+| **`craftingblueprints.admin.reload`** | Reloads all subsystems (`/cb reload [scope]`). | `admin.reload.config`, `admin.reload.lang`, `admin.reload.blueprints`, `admin.reload.images`, `admin.reload.exports`, `admin.reload.loot`, `admin.reload.menus` |
 | **`craftingblueprints.admin.notifications`** | Receives admin alerts (version/security update banners on join, cluster conflicts, hot-reload errors, schema alerts). | — |
 | **`craftingblueprints.admin.update`** | Inspects update status, security advisories, and changelog highlights (`/cb update [check]`). | — |
-| **`craftingblueprints.admin.validate`** | Dry-run YAML blueprint & menu validation (`/cb validate`). | — |
+| **`craftingblueprints.admin.validate`** | Dry-run YAML blueprint & menu validation (`/cb validate [all\|blueprints\|menus]`). | — |
+| **`craftingblueprints.admin.debug`** | Displays plugin RAM, cache, and task diagnostics (`/cb debug`). | — |
 | **`craftingblueprints.admin.export`** | Diagnostic text dumps & static web catalog (`/cb export`). | `admin.export.diagnostics`, `admin.export.web` |
 | **`craftingblueprints.admin.preset`** | Manages presets (`/cb preset`). | `admin.preset.list`, `admin.preset.export`, `admin.preset.apply`, `admin.preset.remove`, `admin.preset.download` |
 | **`craftingblueprints.admin.generate`** | Automated YAML recipe scaffolder (`/cb generate`). | — |
-| **`craftingblueprints.admin.cluster`** | Multi-server cluster file sync (`/cb cluster`). | `admin.cluster.status`, `admin.cluster.files`, `admin.cluster.diff`, `admin.cluster.push`, `admin.cluster.pull` |
+| **`craftingblueprints.admin.cluster`** | Multi-server cluster file sync (`/cb cluster`). | `admin.cluster.status`, `admin.cluster.diff`, `admin.cluster.push`, `admin.cluster.pull` |
 | **`craftingblueprints.admin.db`** | Database schema, validation, backups & migrations (`/cb db`). | `admin.db.status`, `admin.db.history`, `admin.db.validate`, `admin.db.backup`, `admin.db.migrate-storage` |
 | **`craftingblueprints.admin.economy`** | Per-player economy quota & cooldown tools (`/cb economy`). | `admin.economy.reset-limits` |
-| **`craftingblueprints.admin.loot`** | World loot management (`/cb loot`). | `admin.loot.reload`, `admin.loot.roll`, `admin.loot.test` |
-| **`craftingblueprints.admin.debug`** | Diagnostic debug command (`/cb debug`). | — |
-| **`craftingblueprints.item.*`** | In-game blueprint item CRUD (`/cb item ...`). | `item.create`, `item.edit`, `item.edit-name`, `item.edit-lore`, `item.delete`, `item.delete-undo`, `item.list`, `item.remove-owner`, `item.get`, `item.duplicate` |
+| **`craftingblueprints.admin.loot`** | World loot rolling & simulation (`/cb loot`). Reload via `/cb reload loot` (`admin.reload.loot`). | `admin.loot.roll`, `admin.loot.test` |
+| **`craftingblueprints.admin.menu.others`** | Opens another player's progression catalog (`/cb menu <player>`). | — |
+| **`craftingblueprints.admin.menu.open.<menu_id>`**<br>**`craftingblueprints.admin.menu.open.*`** | Opens a specific registered or custom menu (`/cb menu open <menu_id> [player]`). | — |
+| **`craftingblueprints.admin.shop.others`** | Opens the Blueprint Shop for another player (`/cb shop [category] <player>`). | — |
+| **`craftingblueprints.admin.item.*`** | In-game blueprint item management (`/cb item ...`). | `admin.item.create`, `admin.item.edit`, `admin.item.edit-name`, `admin.item.edit-lore`, `admin.item.delete`, `admin.item.delete-undo`, `admin.item.list`, `admin.item.remove-owner`, `admin.item.get`, `admin.item.duplicate` |
 
 ---
 
@@ -144,7 +147,7 @@ In certain administrative or creative workflows, staff members may need to bypas
 
 | Bypass Node | Operational Effect |
 | :--- | :--- |
-| **`craftingblueprints.bypass`** | **Universal Station Bypass**: Grants all per-station bypass nodes (`craft`, `smith`, `smelt`, `stonecut`, `enchant`, `brew`). |
+| **`craftingblueprints.bypass`** | **Universal Bypass**: Grants all per-station bypasses (`craft`, `smith`, `smelt`, `stonecut`, `enchant`, `brew`) and all utility bypasses (`item.ownership`, `requirements`, `buy.limits`, `redeem.require-sneak`, `item.auto-assign-owner`). |
 | **`craftingblueprints.craft.bypass`** | Bypasses Crafting Table and 2x2 player inventory restrictions *(strictly isolated from Smithing Tables)*. |
 | **`craftingblueprints.smith.bypass`** | Bypasses Smithing Table upgrade and armor trim restrictions. |
 | **`craftingblueprints.smelt.bypass`** | Bypasses Furnaces, Blast Furnaces, Smokers, and Campfires. |
@@ -178,28 +181,23 @@ permissions:
 
 ### Why Operators Do Not Inherit Groups
 
-1. **Explicit Permission Registration (`PermissionDefault.FALSE`)**:  
-   All non-default blueprint groups (`craftingblueprints.group.vip`, `craftingblueprints.group.pro`, `craftingblueprints.group.tier2`, etc.) are registered dynamically with `PermissionDefault.FALSE`.
+1. **Explicit Default-False Registration**:
+   All non-default blueprint groups (`craftingblueprints.group.vip`, `craftingblueprints.group.pro`, `craftingblueprints.group.tier2`, etc.) are registered with a default state of `false`.
 
-2. **Strict Operator Isolation**:  
-   When `op-bypass: false`, the engine evaluates:
-   ```kotlin
-   // Engine verification logic
-   player.isPermissionSet("craftingblueprints.group.<id>") && player.hasPermission("craftingblueprints.group.<id>")
-   ```
-   Operators (`isOp == true`) do **NOT** automatically inherit group permissions merely by virtue of their OP status or wildcard `*` permissions (`ops-have-all-permissions: true` in LuckPerms).
+2. **Strict Operator Isolation**:
+   When `permissions.op-bypass: false` is set, operators do **not** automatically inherit non-default group permissions (`craftingblueprints.group.<id>`) from OP status or wildcard `*` permissions (`ops-have-all-permissions: true` in LuckPerms). Each non-default group node must be explicitly assigned to the operator's account or rank.
 
-3. **Preventing Misleading Test Results**:  
-   If an operator joins a server with `op-bypass: false`, they cannot craft restricted recipes like Netherite Armor or Mending unless they have specifically learned the blueprint in-game or have been assigned the explicit permission node. Commands like `/cb cani` will accurately report that the recipe is locked!
+3. **Accurate Progression Testing**:
+   If an operator joins a server with `permissions.op-bypass: false`, they cannot craft restricted recipes like Netherite Armor or Mending unless they have learned the blueprint in-game or been explicitly granted the corresponding group or bypass node. Commands like `/cb cani` report the recipe as locked accurately.
 
 ```mermaid
 flowchart TD
     Attempt["<b>Player Attempts Workstation Action</b>"]
-    OpCheck{"Is Server<br/>Operator?"}
+    OpCheck{"Is OP and<br/>permissions.op-bypass: true?"}
     OpAllow["<b>Bypass Allowed</b><br/>Operator bypass rule"]
-    PermCheck{"Has Bypass<br/>Permission?"}
+    PermCheck{"Has Explicit Bypass<br/>Permission?"}
     PermAllow["<b>Bypass Allowed</b><br/>Zero uses deducted"]
-    GroupCheck{"Has Group or<br/>Blueprint Node?"}
+    GroupCheck{"Has Group or<br/>Blueprint Unlock?"}
     CraftAllow["<b>Allow Craft</b><br/>Deduct 1 craft use"]
     Deny["<b>DENY CRAFT</b><br/>Cancel event &amp; show lock"]
 

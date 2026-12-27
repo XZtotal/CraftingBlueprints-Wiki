@@ -113,9 +113,9 @@ singles:
 
 ---
 
-### 3. Purchasing Blueprints (`/cb buy`)
+### 3. Purchasing Blueprints (`/cb buy` & `/cb shop`)
 
-Players purchase blueprints using the `/cb buy` command:
+Players purchase blueprints via `/cb buy`, the built-in Blueprint Shop (`/cb shop`), or declarative `[buy]` menu actions (when `ux.menu.allow-gui-purchase-actions: true` in `config.yml`). All channels execute the same transaction pipeline.
 
 ```bash
 /cb buy <blueprint_id> [--item]
@@ -158,7 +158,7 @@ Players can liquidate physical blueprint scrolls or vouchers for their configure
 
 ### 5. Built-In Blueprint Shop (`/cb shop`) & External Shop Freedom
 
-CraftingBlueprints ships a complete, auto-generated **Blueprint Shop (`/cb shop`)** out of the box—complete with flat 1-level categories (`shop:` routing in blueprint YAML), live No-Benefit protection, multi-currency & `extra_costs` support, Anvil search, and atomic confirmation modals (see [In-Game Menus, Shop & Catalog](../mechanics/menus-and-catalog.md), plus [Custom Menus & Custom Shops](../extended/custom-menus-views-and-shop.md) for Extended Edition layout customization).
+CraftingBlueprints ships a complete, auto-generated **Blueprint Shop (`/cb shop`)** out of the box—complete with flat 1-level categories (`shop:` routing in blueprint YAML), live No-Benefit protection, multi-currency & `extra_costs` support, Anvil search, atomic confirmation modals, and declarative `[buy]` menu actions when `ux.menu.allow-gui-purchase-actions: true` (see [In-Game Menus, Shop & Catalog](../mechanics/menus-and-catalog.md), plus [Custom Menus & Custom Shops](../extended/custom-menus-views-and-shop.md) for Extended Edition layout customization).
 
 !!! note "Full Modularity for External Shops (DeluxeMenus, ShopGUI+, Citizens)"
     If your network already runs a dedicated shop infrastructure—such as **DeluxeMenus**, **TrMenu**, **ShopGUI+**, or NPC dialogue engines (**Citizens**)—you can optionally set `ux.shop.enabled: false` in `config.yml` and drive purchases entirely through `/cb buy <id> [--item]`, `/cb sell`, PlaceholderAPI identifiers, and the [Developer API](developer-api.md).
@@ -172,7 +172,7 @@ items:
     display_name: '&#FFAA00&lNetherite Chestplate Blueprint'
     lore:
       - '&7Cost: &a$15,000'
-      - '&7Status: %craftingblueprints_has_netherite_chestplate_blueprint%'
+      - '&7Status: %craftingblueprints_has:netherite_chestplate_blueprint%'
       - ''
       - '&eClick to purchase physical scroll!'
     left_click_requirement:
@@ -194,7 +194,7 @@ When PlaceholderAPI is installed, CraftingBlueprints registers the identifier `c
 
 ### Identifier Reference Master Table
 
-All dynamic arguments accept both colon (`:`) and underscore (`_`) separators. The colon syntax (`:`) is strongly recommended to eliminate parsing ambiguity when blueprint identifiers contain underscores (e.g. `diamond_sword_blueprint`).
+All dynamic arguments use the colon (`:`) separator (`%craftingblueprints_<action>:<id>[:<key>]%`) to avoid parsing ambiguity when blueprint identifiers contain underscores (e.g. `diamond_sword_blueprint`).
 
 | Placeholder | Example Output | Description |
 | :--- | :--- | :--- |
@@ -203,8 +203,9 @@ All dynamic arguments accept both colon (`:`) and underscore (`_`) separators. T
 | `%craftingblueprints_uses_left:<id>%` | `3` *(or `0`)* | Remaining craft/smelt/brew uses (`0` if unlimited). |
 | `%craftingblueprints_time_left:<id>%` | `2d 5h` / `permanent` | Formatted remaining duration until expiration. |
 | `%craftingblueprints_is_permanent:<id>%` | `true` / `false` | Whether `<id>` is permanently unlocked for the player. |
-| `%craftingblueprints_price:<id>%` | `15000.0` | Configured primary purchase cost for `<id>`. |
-| `%craftingblueprints_sell_price:<id>%` | `3500.0` | Configured sell value for `<id>`. |
+| `%craftingblueprints_enchant_max_level:<enchant>%`<br>`%craftingblueprints_enchant_max_level:<station>:<enchant>%` | `5`, `unlimited`, `0` | Highest unlocked enchantment level for the viewing player on `<station>` (defaults to `ANVIL` when omitted). Returns integer level, `unlimited`, or `0`. |
+| `%craftingblueprints_price:<id>%` | `15000` | Configured primary `economy` purchase price for `<id>`. |
+| `%craftingblueprints_sell_price:<id>%` | `3500` | Effective sell value for `<id>` (honoring explicit `sell_price` and `economy.sell.default-price-ratio`). |
 | `%craftingblueprints_buyable:<id>%` | `true` / `false` | Whether `<id>` is effectively buyable (`economy.buy.enabled`, `price`, `extra_costs`). |
 | `%craftingblueprints_sellable:<id>%` | `true` / `false` | Whether `<id>` is effectively sellable via `/cb sell`. |
 | `%craftingblueprints_can_buy:<id>%` | `true` / `false` | Whether the viewer currently passes all buy guards (worlds, window, currencies, limits, cooldown, requirements). |
@@ -244,7 +245,7 @@ singles:
 
 On large servers with 100+ players, scoreboards and TAB plugins evaluate placeholders at rates between 1 Hz and 20 Hz. If placeholder evaluations trigger synchronous database I/O, main thread tick lag is guaranteed.
 
-CraftingBlueprints implements a multi-tier cache shielding architecture to guarantee **solid 20.0 TPS**:
+CraftingBlueprints uses a multi-tier cache shielding architecture to maintain consistent 20.0 TPS:
 
 ```mermaid
 flowchart TD
@@ -277,8 +278,8 @@ placeholderapi:
 
 #### Performance Guarantees:
 
-1. **`ReadOnlyPlaceholderCache` (Volatile TTL Cache)**: Snapshots resolved for offline players are stored in an isolated, volatile cache with a 15-second TTL. This completely prevents memory leaks and ensures offline profiles never contaminate `PlayerDB.cache`.
-2. **Negative Caching (Tombstones)**: If a requested blueprint ID or player UUID does not exist, a tombstone sentinel is recorded for 10 seconds. Typos or deleted blueprints will not flood MySQL or SQLite with redundant lookups.
+1. **Isolated Read-Only TTL Cache**: Snapshots resolved for offline players are stored in an isolated, volatile read-only cache with a **60-second sliding window TTL** (refreshed on valid reads). This prevents memory leaks and keeps offline profiles separate from live online player caches.
+2. **Negative Caching (Tombstones)**: If a requested blueprint ID or player UUID does not exist, a tombstone sentinel is recorded for **10 seconds**. Typos or deleted blueprints will not flood MySQL or SQLite with redundant lookups.
 3. **Single Resolution Pass**: Internal lookups resolve blueprint references in a single pass, eliminating duplicate database inquiries.
 
 ---
@@ -325,13 +326,15 @@ Every physical blueprint item carries the canonical root identification tag (wit
 
 All attributes defined inside the blueprint's `extra:` YAML block are injected into the PDC using Bukkit's standard `NamespacedKey("craftingblueprints", sanitizedKey)`:
 
-| Extra YAML Declaration | PDC Key | Bukkit PersistentDataType | Example Value |
+| Extra YAML Declaration / Policy | PDC Key | Bukkit PersistentDataType | Example Value |
 | :--- | :--- | :--- | :--- |
 | `price: 15000.0` | `craftingblueprints:price` | `PersistentDataType.DOUBLE` | `15000.0` |
 | `sell_price: 3500.0` | `craftingblueprints:sell_price` | `PersistentDataType.DOUBLE` | `3500.0` |
 | `level_required: 40` | `craftingblueprints:level_required` | `PersistentDataType.INTEGER` | `40` |
 | `tradeable: true` | `craftingblueprints:tradeable` | `PersistentDataType.BYTE` | `(byte) 1` |
 | `tier: "LEGENDARY"` | `craftingblueprints:tier` | `PersistentDataType.STRING` | `"LEGENDARY"` |
+| Economy buyability *(when `economy:` is non-empty)* | `craftingblueprints:buyable` | `PersistentDataType.BYTE` | `(byte) 1` / `(byte) 0` |
+| Economy sellability *(when `economy:` is non-empty)* | `craftingblueprints:sellable` | `PersistentDataType.BYTE` | `(byte) 1` / `(byte) 0` |
 
 ---
 
@@ -410,17 +413,22 @@ singles:
 ### Supported Lore Variables
 
 1. **System Metadata**:
-    - `{id}`: Blueprint identifier (`dragon_slayer_blade`).
-    - `{blueprint_target}` / `{target}`: Target recipe or item (`minecraft:diamond_sword`).
+    - `{id}` / `{blueprint_id}`: Blueprint catalog identifier (`dragon_slayer_blade`).
+    - `{blueprint_name}`: Blueprint display name (falls back to ID if no custom name is configured).
+    - `{blueprint_target}`: Target recipe, potion, or enchantment key (`minecraft:diamond_sword`, or comma-separated targets for packages).
     - `{target_display}`: Humanized target label (e.g. `Sharpness IV` for tiered enchantments).
-    - `{max_level}` / `{max_level_roman}`: Numeric or Roman numeral enchantment level cap (`4` / `IV`, or `Unlimited`).
-    - `{station}`: Configured workstation scope (`ANVIL`, `ENCHANT_TABLE`, `ANY`).
+    - `{max_level}` / `{max_level_roman}`: Numeric or Roman numeral enchantment level cap (`4` / `IV`, or empty when uncapped/non-enchantment).
+    - `{station}`: Configured workstation scope (`ANVIL`, `ENCHANT_TABLE`, `ANY`, etc.).
     - `{permanent}`: Localized permanence boolean (`true`/`false`).
+    - `{buyable}` / `{sellable}`: Localized effective economy buyability and sellability flags.
     - `{ownership}`: Localized effective ownership state (`Bound` / `Shareable`) honoring per-blueprint `ownership:`.
+    - `{owner}`: Bound owner's player name, or localized unassigned label when unowned.
+    - `{?has_owner}<text>` / `{?!has_owner}<text>`: Conditional line prefixes that render the line (with the prefix stripped) only when the item has a bound owner (`{?has_owner}`) or has no bound owner (`{?!has_owner}`).
     - `{time}`: Formatted duration string (e.g. `2d 12h`).
     - `{uses}`: Configured or remaining craft uses (`5`).
-    - `{price}`: Formatted Vault purchase price.
-    - `{sell_price}`: Formatted Vault buyback price.
+    - `{blueprints_count}` / `{pool_size}`: Number of contained blueprints (singles/packages) or reward pool entries (mysteries).
+    - `{price}`: Configured primary purchase price.
+    - `{sell_price}`: Configured sell payout price.
     - `{rarity}`: Formatted MiniMessage rarity display from `rarities:` (`config.yml` or `configs/*.yml`).
     - `{rarity_id}`: Canonical uppercase rarity identifier (`LEGENDARY`).
 2. **Arbitrary Extra Attributes**:

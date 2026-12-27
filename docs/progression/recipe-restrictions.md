@@ -11,22 +11,26 @@ Unlike restrictive whitelist-only plugins that lock down every single recipe on 
 ```mermaid
 flowchart TD
     Attempt["<b>Player Attempts Craft</b>"]
+    Exempt{"Matches<br/><code>exempt-items</code>?"}
     Check{"Matches<br/><code>restricted-items</code>?"}
-    Vanilla["<b>Allow Craft Instantly</b><br/>Unrestricted vanilla recipe"]
+    Vanilla["<b>Allow Craft Instantly</b><br/>Unrestricted or exempt recipe"]
     BPCheck{"Unlocked Blueprint<br/>&amp; Sufficient Uses?"}
     Allow["<b>Allow Craft</b><br/>Deduct 1 Craft Use"]
     Block["<b>Block Craft</b><br/>Ghost slot &amp; lock warning"]
 
-    Attempt --> Check
+    Attempt --> Exempt
+    Exempt -->|Yes| Vanilla
+    Exempt -->|No| Check
     Check -->|No| Vanilla
     Check -->|Yes| BPCheck
     BPCheck -->|Yes| Allow
     BPCheck -->|No| Block
 ```
 
-1. **Unrestricted Recipes**: If an item does *not* match any pattern defined in `restrictions.restricted-items`, players can craft, smelt, brew, or stonecut it freely without needing a blueprint or permission node. Basic materials (sticks, torches, wooden planks, stone tools, furnaces) remain naturally accessible.
-2. **Restricted Recipes**: If an item matches any rule in `restrictions.restricted-items`, CraftingBlueprints intercepts the workstation and checks whether the player has learned the corresponding blueprint or belongs to an authorized permission group (`craftingblueprints.group.<id>`).
-3. **Universal Progression Mode (`"*"` / `".*"` + `exempt-items`)**: If your server design requires gating *every* recipe behind research or unlocks, add `"*"` (or `".*"`) to `restrictions.restricted-items` and list any freely craftable exceptions (such as sticks or wooden planks) under `restrictions.exempt-items`.
+1. **Exempt Recipes (`restrictions.exempt-items`)**: Items matching any rule in `restrictions.exempt-items` are **always** freely usable without a blueprint, overriding `restrictions.restricted-items` (including universal `"*"` / `".*"` rules).
+2. **Unrestricted Recipes**: If an item does *not* match any pattern defined in `restrictions.restricted-items`, players can craft, smelt, brew, or stonecut it freely without needing a blueprint or permission node. Basic materials (sticks, torches, wooden planks, stone tools, furnaces) remain naturally accessible.
+3. **Restricted Recipes**: If an item matches any rule in `restrictions.restricted-items` (and is not exempt), CraftingBlueprints intercepts the workstation and checks whether the player has learned the corresponding blueprint or belongs to an authorized permission group (`craftingblueprints.group.<id>`).
+4. **Universal Progression Mode (`"*"` / `".*"` + `exempt-items`)**: If your server design requires gating *every* recipe behind research or unlocks, add `"*"` (or `".*"`) to `restrictions.restricted-items` and list any freely craftable exceptions (such as sticks or wooden planks) under `restrictions.exempt-items`.
 
 ---
 
@@ -42,7 +46,10 @@ The restriction rules are configured under the `restrictions:` section in `confi
 restrictions:
   # List of items, materials, potions, or enchantments that require blueprints.
   # Supports exact names, glob wildcards (*), regular expressions (.*),
-  # and workstation/category prefixes (craft:, smelt:, potion:, enchant:, anvil:, stonecut:, enchant_table:).
+  # and canonical workstation/category prefixes:
+  # craft:, crafting:, smithing:, smelt:, furnace:, blast_furnace:, smoker:,
+  # campfire:, stonecutter:, potion:, brewing_stand:, enchantment:, anvil:,
+  # enchant_table:, minecraft:
   # To require blueprints for ALL recipes (universal progression mode), include "*" or ".*".
   restricted-items:
     # 1. Exact Material Matching
@@ -55,25 +62,32 @@ restrictions:
     - "netherite_.*"
     - "*_sword"
 
-    # 3. Workstation & Category Prefixes (with Enchantment Level Thresholds)
+    # 3. Canonical Workstation & Category Prefixes (with Enchantment Level Thresholds)
     - "craft:elytra"
+    - "smithing:netherite_.*"
     - "smelt:ancient_debris"
-    - "smelt:iron_raw"
+    - "blast_furnace:iron_ingot"
     - "potion:strength.*"
-    - "potion:speed_2"
+    - "brewing_stand:speed_2"
     - "enchantment:mending"
     - "enchantment:sharpness@4+"      # Levels 1–3 free; Sharpness IV and above restricted everywhere
     - "anvil:protection@4"            # Restricts Protection IV strictly in Anvils
-    - "stonecut:stone_bricks"
+    - "stonecutter:stone_bricks"
     - "enchant_table:silk_touch"
     - "enchant_table:.*@4+"           # Restricts any Level IV+ roll at Enchanting Tables
 
   # Explicit exceptions always freely usable without a blueprint (overrides restricted-items, including "*" / ".*").
-  # Supports the exact same exact/wildcard/regex/category syntax as restricted-items.
+  # Supports exact names, wildcards (*), regex (.*), canonical category/station prefixes,
+  # custom item namespaces, and enchantment level constraints.
   exempt-items:
     - "stick"
     - ".*_planks"
+    - "ia:custom:free_sword"
+    - "enchantment:unbreaking@1-2"
 ```
+
+!!! important "Nesting Rules in Modular Configs (`configs/`)"
+    When splitting restrictions into modular YAML files under `configs/`, you **must** nest `restricted-items:` and/or `exempt-items:` inside a top-level `restrictions:` block. Root-level `restricted-items:` keys outside `restrictions:` are not parsed.
 
 ---
 
@@ -111,7 +125,7 @@ For advanced, highly granular progression rules:
 ```
 
 ### 4. Enchantment Level Thresholds (`@level`, `@min+`, `@min-max`)
-Enchantment restriction rules (`enchant:`, `enchantment:`, `anvil:`, `enchant_table:`) support an optional trailing `@` level constraint, covering both vanilla levels and over-vanilla custom levels (e.g. VI, X, 255):
+Enchantment restriction and exemption rules (`enchantment:`, `anvil:`, `enchant_table:`) support an optional trailing `@` level constraint, covering both vanilla levels and over-vanilla custom levels (e.g. VI, X, 255):
 
 | Rule Syntax | Free vs. Restricted Levels | Example Use Case |
 | :--- | :--- | :--- |
@@ -120,10 +134,13 @@ Enchantment restriction rules (`enchant:`, `enchantment:`, `anvil:`, `enchant_ta
 | `enchantment:sharpness@4-6` | Free: `1–3`, `7+` · Restricted: `4–6` | Target a specific mid-to-late-game level bracket. |
 | `anvil:sharpness@5` | Free: All except `5` · Restricted: `5` (Anvil) | Gate only Sharpness V anvil merges without affecting Enchanting Tables. |
 
-See [Enchanting Tables & Anvil Rules](../mechanics/enchanting-and-anvils.md) for tiered `enchant@level` blueprints and `CLAMP_LEVEL` policies.
+See [Enchanting Tables & Anvil Rules](../mechanics/enchanting-and-anvils.md) for tiered enchantment blueprints and `CLAMP_LEVEL` policies.
 
-### 5. Universal Progression Mode (`"*"` / `".*"` + `exempt-items`)
-To mandate blueprints for all recipes on the server while keeping basic starter items unlocked:
+### 5. Explicit Exemptions (`restrictions.exempt-items`) & Universal Progression Mode
+Items matched by `restrictions.exempt-items` are **always freely usable without a blueprint**, taking priority over `restrictions.restricted-items` (including `"*"` and `".*"`). Exemptions support the full rule syntax: exact names, wildcards, regex, canonical workstation/category prefixes, custom item namespaces (e.g., `ia:custom:free_sword`), and enchantment level bounds.
+
+Do not use negation prefixes like `!` inside `restricted-items`; list exceptions under `restrictions.exempt-items` instead:
+
 ```yaml
 restrictions:
   restricted-items:
@@ -133,44 +150,54 @@ restrictions:
     - "torch"
     - "crafting_table"
     - ".*_planks"
+    - "ia:custom:free_sword"
+    - "enchantment:unbreaking@1-2"
 ```
 
 ---
 
-## Workstation & Category Prefixes
+## Canonical Workstation & Category Prefixes
 
-By default, an unqualified pattern like `iron_sword` applies to crafting. To target specific crafting stations or disciplines, prepend the corresponding category prefix:
+By default, an unqualified pattern like `iron_sword` applies across categories. To target specific crafting stations or disciplines, prepend one of the **canonical prefixes**:
 
-| Prefix Format | Intercepted Workstations | Evaluation Behavior |
+| Canonical Prefix | Intercepted Workstations | Evaluation Behavior |
 | :--- | :--- | :--- |
-| `craft:<pattern>`<br>`item:<pattern>` | **Crafting Tables**, 2x2 Player Grids, 1.21 **Crafter** Blocks | Intercepts standard crafting matrices and automated redstone crafters. |
-| `smelt:<pattern>`<br>`furnace:<pattern>` | **Furnaces**, **Blast Furnaces**, **Smokers**, **Campfires** | Intercepts smelting outputs and enforces tile ownership to prevent hopper injection bypasses. |
-| `potion:<pattern>`<br>`brew:<pattern>` | **Brewing Stands** | Intercepts potion brewing outputs. Unrestricted potions brew freely; restricted potions require blueprints. |
-| `enchant:<pattern>`<br>`enchantment:<pattern>` | **Anvils & Enchanting Tables** *(Universal)* | Applies across both Anvils and Enchanting Tables. Supports `@level`, `@min+`, and `@min-max` thresholds. |
-| `anvil:<pattern>` | **Anvils Only** *(Station-Isolated)* | Restricts anvil combinations and book applications strictly inside Anvils without leaking to Enchanting Tables. |
-| `stonecut:<pattern>`<br>`stonecutter:<pattern>` | **Stonecutters** | Restricts specific stone slicing recipes from the Stonecutter grid. |
+| `craft:<pattern>` | **Crafting Tables**, 2×2 Player Grids, 1.21 **Crafter** Blocks, & **Smithing Tables** | Matches crafting and smithing outputs. |
+| `crafting:<pattern>` | **Crafting Tables**, 2×2 Player Grids, & 1.21 **Crafter** Blocks *(Station-Isolated)* | Restricts crafting tables and Crafter blocks without affecting Smithing Tables. |
+| `smithing:<pattern>` | **Smithing Tables** *(Station-Isolated)* | Restricts Smithing Table upgrades and trims without affecting Crafting Tables. |
+| `smelt:<pattern>` | **All Smelting Stations** (Furnaces, Blast Furnaces, Smokers, Campfires) | Intercepts smelting outputs across all cooking blocks and enforces tile ownership against hopper bypasses. |
+| `furnace:<pattern>`<br>`blast_furnace:<pattern>`<br>`smoker:<pattern>`<br>`campfire:<pattern>` | **Specific Smelting Station** *(Station-Isolated)* | Scopes smelting rules strictly to that individual smelting station block. |
+| `stonecutter:<pattern>` | **Stonecutters** | Restricts stone slicing recipes in the Stonecutter grid. |
+| `potion:<pattern>` | **Brewing** *(Any)* | Intercepts potion brewing outputs. Unrestricted potions brew freely; restricted potions require blueprints. |
+| `brewing_stand:<pattern>` | **Brewing Stands** *(Station-Isolated)* | Scopes brewing rules strictly to Brewing Stands. |
+| `enchantment:<pattern>` | **Anvils & Enchanting Tables** *(Universal)* | Applies across both Anvils and Enchanting Tables. Supports `@level`, `@min+`, and `@min-max` thresholds. |
+| `anvil:<pattern>` | **Anvils Only** *(Station-Isolated)* | Restricts anvil combinations and book applications strictly inside Anvils without affecting Enchanting Tables. |
 | `enchant_table:<pattern>` | **Enchanting Tables Only** *(Station-Isolated)* | Restricts enchanting options offered at the Enchanting Table without affecting Anvils. |
+| `minecraft:<pattern>` | **Vanilla Namespace** | Stripped automatically (`minecraft:diamond_sword` normalizes to `diamond_sword`). |
 
 !!! tip "Namespace Preservation"
-    Vanilla `minecraft:` prefixes are stripped automatically (`minecraft:diamond_sword` normalizes to `diamond_sword`). However, custom item namespaces (`ia:`, `nexo:`, `oraxen:`, `mmoitems:`) are strictly preserved, allowing you to restrict custom items like `ia:mithril_sword`.
+    The vanilla `minecraft:` prefix is stripped automatically (`minecraft:diamond_sword` normalizes to `diamond_sword`). Custom item plugin namespaces (`ia:`, `nexo:`, `oraxen:`, `mmoitems:`, `ecoitems:`, `mythicmobs:`) are preserved, allowing you to restrict or exempt custom items such as `ia:mithril_sword` or `ia:custom:free_sword`.
 
 ---
 
 ## Pipeline Interception Architecture
 
-Every crafting attempt passes through the `RestrictionEngine` before any player permissions, blueprint items, or craft uses are queried:
+Every workstation action is evaluated against `exempt-items` and `restricted-items` before any player permissions, blueprint items, or craft uses are queried:
 
-1. **Crafting Tables & Inventories**:
-   If `!RestrictionEngine.isBlueprintRequired(item, CRAFT_TYPE)`, the recipe passes immediately with **zero performance overhead**. No database queries, group lookups, or use deduction cycles occur.
+1. **Crafting Tables, Smithing Tables & Inventories**:
+   If a recipe is exempt or does not match `restricted-items`, it passes immediately with zero blueprint, group, or database lookups.
 
 2. **Automated 1.21 Crafter Blocks**:
-   Redstone crafters producing unrestricted items (such as iron blocks, paper, or bread) operate at vanilla speeds without permission checks. Only restricted recipes trigger redstone lockouts.
+   Redstone crafters producing unrestricted or exempt items (such as iron blocks, paper, or bread) operate at vanilla speeds without permission checks. Only restricted recipes trigger redstone lockouts.
 
-3. **Brewing Stands**:
-   When a brewing cycle finishes, only output bottles matching restricted potion types consume player blueprint uses. Unrestricted water bottles and basic potions brew freely.
+3. **Smelting Stations & Stonecutters**:
+   Unrestricted or exempt outputs cook and slice freely without owner checks, locked previews, or use deductions.
 
-4. **Anvils**:
-   When combining items or applying books in an anvil, the engine checks whether any resulting enchantment is restricted. If the player already possesses that enchantment level on the base item, no blueprint check is triggered.
+4. **Brewing Stands**:
+   When a brewing cycle finishes, only output bottles matching restricted potion rules consume player blueprint uses. Unrestricted water bottles and basic potions brew freely.
+
+5. **Anvils & Enchanting Tables**:
+   When combining items in an anvil or rolling enchants at an enchanting table, only newly added or upgraded enchantments matching restricted rules (and level thresholds) require blueprints. If the base item already carries that enchantment level, no blueprint check is triggered.
 
 ---
 

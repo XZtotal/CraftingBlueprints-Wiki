@@ -1,114 +1,106 @@
 # Brewing Stands & Potion Alchemy
 
-Potion brewing in Minecraft involves multi-step alchemy: refining water bottles into awkward potions, adding primary ingredients (such as blaze powder, ghast tears, or nether wart), and enhancing them with glowstone or redstone to produce Tier II and extended-duration potions.
-
-CraftingBlueprints intercepts brewing stands via the `BrewingRulePipeline` and the persistent `BrewingStandTracker`, ensuring that restricted potions cannot be brewed without valid blueprints, while safeguarding ingredients against theft and voiding.
+Potion brewing in Minecraft runs as a 20-second tile-entity cycle that transforms up to three bottles at once. CraftingBlueprints intercepts brewing stands with persistent tile ownership tracking, hopper provenance checks, an active brew lock, offline-owner handling, and clean ingredient refunds.
 
 ---
 
 ## Interception Architecture
 
-In vanilla Minecraft, the `BrewEvent` fires when a 20-second brewing cycle finishes and transforms the bottom three potion bottles into the new potion type.
-
-Unlike player inventory clicks, `BrewEvent` is an automated block cycle that does not provide a player reference. To evaluate player blueprints accurately, CraftingBlueprints employs a persistent metadata tracking engine:
+When `stations.brewing.enabled: true`, brewing completion evaluates the resulting potions before bottles convert:
 
 ```mermaid
 flowchart TD
-    Ing["<b>1. Ingredient Placed</b><br/>Top slot 3 stamped with player PDC tag"]
-    Cycle["<b>2. 20s Brew Cycle</b><br/>Active lock maintained in RAM"]
-    Event["<b>3. BrewEvent Fires</b>"]
+    Ing["<b>1. Ingredient Loaded</b><br/>Manual GUI sets <code>cb_owner</code><br/>Hopper/Minecart sets <code>cb_automated</code>"]
+    Cycle["<b>2. 20s Brew Cycle</b><br/>Active Brew Lock blocks third-party edits"]
+    Event["<b>3. Brew Completes</b>"]
     Check{"Restricted Potion?"}
-    Allow["<b>Allow Brew</b><br/>Bottles convert normally"]
-    OwnerCheck{"Owner Has Blueprint?"}
-    Convert["<b>Convert Bottle</b><br/>Deduct uses from profile"]
-    Cancel["<b>CANCEL BREW!</b><br/>Refund ingredient, base bottles safe"]
+    Allow["<b>Allow Brew</b><br/>Unrestricted potions never blocked"]
+    Mode{"Automated<br/>(<code>cb_automated</code>)?"}
+    AutoAuth{"<code>hopper_owner</code> OR Claim Owner<br/>has Unlimited / Group Unlock?"}
+    ManAuth{"Owner has Blueprint<br/>(respects <code>require-owner-online</code>)?"}
+    Convert["<b>Convert Bottles</b><br/>Deduct uses per restricted bottle"]
+    Cancel["<b>CANCEL BREW</b><br/>Refund ingredient; play fail-effect"]
 
-    Ing --> Cycle
-    Cycle --> Event
-    Event --> Check
+    Ing --> Cycle --> Event --> Check
     Check -->|No| Allow
-    Check -->|Yes| OwnerCheck
-    OwnerCheck -->|Yes| Convert
-    OwnerCheck -->|No| Cancel
+    Check -->|Yes| Mode
+    Mode -->|Yes| AutoAuth
+    Mode -->|No| ManAuth
+    AutoAuth -->|Yes| Convert
+    AutoAuth -->|No| Cancel
+    ManAuth -->|Yes| Convert
+    ManAuth -->|No| Cancel
 ```
 
-1. **Station Type**: Classified internally as `POTION_TYPE` (Type ID `2`).
-2. **Persistent Tracking**: The player who placed the brewing stand or loaded the ingredient is tracked directly in the block's tile entity.
-3. **Multi-Bottle Accounting**: Up to three bottles can be brewed simultaneously. Blueprint uses are deducted according to the number of restricted bottles produced.
+* **Unrestricted Potions Are Never Blocked**: Potions not matching `restrictions.restricted-items` (or matching `restrictions.exempt-items`) always brew normally, **even on unowned brewing stands** (such as naturally generated stands in witch huts or villages).
+* **Multi-Bottle Accounting**: Up to three bottles brew at once. Finite blueprint uses are deducted according to the number of restricted bottles produced.
+* **Bypass Permission**: Players with `craftingblueprints.brew.bypass` (or `craftingblueprints.bypass`, or OP when `permissions.op-bypass: true`) bypass Brewing Stand restrictions.
 
 ---
 
-## Persistent Brewing Stand Tracker (`BrewingStandTracker`)
+## Persistent Tile Ownership, Hoppers & Offline Owners
 
-To guarantee that brewing stand ownership survives chunk unloads, player logouts, and server reboots, the engine writes the player's identity directly into the block's `PersistentDataContainer`:
+Brewing stand ownership is stored directly on the `BREWING_STAND` tile entity via Minecraft's `PersistentDataContainer` (PDC) so ownership persists across chunk unloads and server restarts.
 
-* **Target Tile**: `org.bukkit.block.BrewingStand` (TileState)
-* **PDC Key**: `craftingblueprints:brewing_owner`
-* **Data Type**: `PersistentDataType.STRING` (Player UUID)
-* **Persistence Guarantee**: Written via `state.update(true, false)` directly into world chunk storage.
+### Manual Brewing
 
-### Ownership Lifecycle
+1. **Block Placement**: Placing a Brewing Stand stamps `cb_owner` with the player's UUID.
+2. **Manual Ingredient Insertion**: Placing or shift-clicking an ingredient into an idle stand updates `cb_owner` to the interacting player and **clears `cb_automated` and `hopper_owner`**.
+3. **Offline Owners (`integrations.team-sharing.require-owner-online`)**:
+   * Manual brewing respects `integrations.team-sharing.require-owner-online`.
+   * When `require-owner-online: false` (default), offline owners can finish active brews covered by **unlimited personal**, **permission-group**, or **team-shared** blueprints.
+   * **Finite-use deductions (`uses > 0`) always require an online, loaded player profile.**
 
-1. **Block Placement (`BlockPlaceEvent`)**: When a player places a `BREWING_STAND`, their UUID is recorded as the initial owner.
-2. **Ingredient Insertion**: When a player modifies the top ingredient slot (slot 3) or shift-clicks an ingredient into the stand while the machine is idle (`brewingTime == 0`), ownership automatically transfers to the initiating player.
-3. **Completion Verification (`BrewEvent`)**: When brewing completes, `BrewingRulePipeline` queries `BrewingStandTracker.getOwner(block)`. If the owner possesses the blueprint (or inherits access via party team sharing), the brew succeeds.
-4. **WorldGuard Claim Inheritance**: If the stand lacks a direct player owner or the owner is missing the blueprint, the engine checks for registered WorldGuard region owners. If any claim owner possesses the blueprint permanently or temporally, automated brewing proceeds.
-5. **Strict Limited-Use Automation Prohibition**: If a potion recipe requires a blueprint with finite charges (`uses > 0`) and the brewing stand is unattended or automated via hoppers, the brew is cancelled and ingredients refunded to prevent unintended charge consumption. Finite recipes must be initiated manually by the blueprint owner.
+### Automated Brewing (Hopper & Hopper Minecart Fed)
 
----
+When `stations.brewing.track-hoppers: true`:
 
-## Anti-Theft Active Brew Lock
-
-A common exploit in shared brewing setups is "brew hijacking": Player A loads ingredients to brew an authorized potion. At second 19 of the 20-second brew cycle, Player B (who does not own the blueprint) clicks or swaps an item in the brewing stand, attempting to trigger a desync or steal the brew.
-
-To eliminate this vulnerability, CraftingBlueprints enforces an **Active Brew Lock**:
-
-```text
-While brewingTime > 0:
-Third-party inventory modifications are strictly rejected.
-Ownership transfers are locked until the active cycle completes.
-```
-
-If any unauthorized player attempts to click or modify slots while `brewingTime > 0`, the interaction is cancelled, ensuring that only the player who initiated the brew controls its outcome.
+1. **Hopper Placement Tagging**: Placing a Hopper stamps `craftingblueprints:hopper_owner` on the hopper tile entity.
+2. **Hopper / Minecart Feeding**: When a hopper transfers items into a Brewing Stand, the stand is marked automated (`cb_automated`) and copies the hopper's `hopper_owner`. Unowned hoppers and Hopper Minecarts clear `hopper_owner` while setting `cb_automated`.
+3. **Automated Authorization**: Automated brewing succeeds if **either**:
+   * The tracked `hopper_owner` holds an **unlimited** personal (permanent or active timed) or **permission-group** blueprint, **or**
+   * Any covering **claim owner** (WorldGuard, GriefPrevention, Lands, SuperiorSkyblock2, BentoBox when `integrations.claims.claim-station-automation: true`) holds an **unlimited** personal or **permission-group** blueprint.
+4. **No Finite-Use Automation**: Finite-use blueprints (`uses > 0`) **never** authorize automated brewing.
 
 ---
 
-## Clean Ingredient Refund
+## Active Brew Lock & Clean Ingredient Refund
 
-When a brewing cycle is cancelled because the owner lacks the required blueprint:
+### Active Brew Lock
 
-* **Zero Ingredient Voiding**: The top ingredient (e.g. Blaze Powder, Ghast Tear, Golden Carrot) is **never deleted**. The engine cleanly refunds the item, returning it safely to the top slot or dropping it at the block if the slot is blocked.
-* **Bottles Preserved**: The three bottom potion bottles remain in their original state (e.g. Awkward Potions or Water Bottles).
-* **Blaze Powder Fuel**: Fuel progress is preserved without phantom consumption.
+While a brewing stand is actively brewing (`brewingTime > 0`), third-party inventory modifications and ownership takeovers are rejected until the current 20-second cycle finishes. This prevents another player from hijacking or desyncing an in-progress brew.
 
-!!! important "Exploit-Proof Alchemy"
-    Because cancelled brews preserve both ingredients and base bottles, players cannot duplicate items or consume server resources by triggering infinite blocked brew cycles.
+### Clean Ingredient Refund & Fail Effect
+
+When a restricted brew is cancelled because the stand lacks authorization:
+
+* **Zero Ingredient Loss**: The top ingredient (for example, Blaze Powder, Ghast Tear, or Glowstone Dust) is cleanly refunded to the top slot or dropped safely at the stand if the slot cannot accept it.
+* **Bottles & Fuel Preserved**: All bottom potion bottles remain unchanged, and blaze fuel progress is not voided.
+* **Fail Effect (`stations.brewing.fail-effect: true`)**: Spawns smoke particles and plays a fire-extinguish sound at the Brewing Stand when refunding blocked ingredients.
 
 ---
 
-## Restriction Syntax for Potions (`config.yml`)
+## Restriction Syntax (`config.yml`)
 
-Potions are restricted using the `potion:` or `brew:` prefix in `config.yml`:
+Restrict potions using the canonical **`potion:`** category prefix or **`brewing_stand:`** station prefix in `restrictions.restricted-items`:
 
 ```yaml
 restrictions:
   restricted-items:
-    # 1. Broad Potion Families (Regex)
+    # 1. Potion category prefix (broad families via regex)
     - "potion:strength.*"       # Restricts Strength I, Strength II, Splash & Lingering
     - "potion:speed.*"          # Restricts Speed I and Speed II
     - "potion:invisibility.*"   # Restricts Invisibility variants
 
-    # 2. Specific Tiers & Types
-    - "potion:strength_2"       # Restricts only Tier II Strength
-    - "potion:turtle_master"    # Restricts Turtle Master potions
-    - "potion:regeneration_2"   # Restricts high-tier Regeneration
+    # 2. Specific tiers & station-scoped brewing_stand: prefix
+    - "potion:strength_2"       # Restricts Tier II Strength
+    - "brewing_stand:turtle_master"
+    - "brewing_stand:regeneration_2"
 ```
 
 ---
 
 ## Blueprint Declaration (`blueprints/`)
-
-Author alchemy blueprints that grant potion brewing knowledge:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -124,51 +116,59 @@ singles:
       glowing: true
     lore:
       - "<gray>Station:</gray> <light_purple>Brewing Stand</light_purple>"
-      - "<gray>Unlocks distillation of potent Strength II potions.</gray>"
+      - "<gray>Unlocks distillation of Strength II potions.</gray>"
       - "<gray>Remaining Uses:</gray> <yellow>{uses} bottles</yellow>"
+```
+
+---
+
+## Configuration Reference (`config.yml`)
+
+```yaml
+# ==============================================================================
+# CraftingBlueprints - Brewing Stand Configuration
+# ==============================================================================
+
+stations:
+  brewing:
+    # Enable Brewing Stand potion restriction enforcement
+    enabled: true
+
+    # Track player ownership of hoppers feeding into Brewing Stands
+    track-hoppers: true
+
+    # Spawn smoke particles and play fire-extinguish sound when a brew is blocked
+    fail-effect: true
 ```
 
 ---
 
 ## Diagnostics & Edge Cases
 
-### 1. In-Game Potion Check (`/cb cani`)
+### Diagnostic Commands & Reports
 
-To inspect potion restrictions and verify player access:
-
-```text
-/cb cani potion:strength_2
-```
-
-* **Unlocked Player**:
+* **`/cb cani potion:<type>`** or **`/cb cani brewing_stand:<type>`**: Inspect potion restrictions and player access:
   ```text
-  Potion: Strength II (Brewing Stand)
-  Status: Restricted
-  Required Blueprint: strength_alchemist
-  Unlocked: YES (Remaining Uses: 10 bottles)
+  /cb cani potion:strength_2
+  /cb cani brewing_stand:turtle_master
   ```
+* **`/cb status`**: Confirm `stations.brewing` settings, claim automation status, and team-sharing options.
+* **`/cb validate`**: Validate potion blueprints and restriction patterns before reloading.
+* **`exports/`**: Inspect `plugins/CraftingBlueprints/exports/registered_blueprints.txt` and `system_summary.txt`.
 
-* **Locked Player**:
-  ```text
-  Potion: Strength II (Brewing Stand)
-  Status: Restricted
-  Required Blueprint: strength_alchemist
-  Unlocked: NO
-  ```
-
-### 2. Common Edge Cases & Troubleshooting
+### Common Edge Cases & Troubleshooting
 
 | Symptom | Cause | Resolution |
 | :--- | :--- | :--- |
-| **Brew cancels at 20 seconds; ingredient drops** | The brewing stand owner does not have the required potion blueprint. | Acquire the blueprint scroll or unlock the corresponding permission group. |
-| **Cannot click brewing stand while brewing** | Active Brew Lock is protecting the machine from third-party hijacking while `brewingTime > 0`. | Wait a few seconds for the active 20-second cycle to finish. |
-| **Natural brewing stand in witch hut blocked** | Naturally generated brewing stands have no initial owner tag. | Break and re-place the stand, or insert an ingredient once while idle to claim ownership. |
-| **Hopper feeding brewing stand** | Hoppers feeding unowned stands without player interaction. | Have an authorized player interact with the brewing stand GUI to establish ownership. |
+| **Brew cancels at 20 seconds with smoke & extinguish sound** | The tracked owner (or hopper/claim owner for automated stands) lacks an eligible blueprint. | Unlock the potion blueprint, or load the ingredient manually as an authorized player. |
+| **Hopper-fed stand blocked even though owner has a scroll** | Finite-use blueprints (`uses > 0`) cannot be automated, or the hopper was placed by an unauthorized player / fed by a minecart outside an authorized claim. | Use an unlimited personal or permission-group blueprint on the hopper/claim owner, or brew manually. |
+| **Cannot click brewing stand while brewing** | Active Brew Lock prevents third-party edits or ownership takeover while `brewingTime > 0`. | Wait for the active 20-second cycle to finish. |
+| **Offline owner's finite-use brew cancelled** | Finite-use deductions require an online, loaded profile; only unlimited, group, or team-shared brews complete offline when `require-owner-online: false`. | Remain online while finite-use brews finish, or upgrade to an unlimited unlock. |
 
 ---
 
 ## Next Steps
 
-* [Locked Previews & Recipe Book Sync](previews-and-recipe-book.md) — Visual recipe previews and recipe book integration.
-* [In-Game Menus & Catalog](menus-and-catalog.md) — Personal `/cb menu` and administrative catalog.
-* [Workstations Interception Matrix](workstations-matrix.md) — Overview of all 7 production stations.
+* [Locked Previews & Recipe Book Sync](previews-and-recipe-book.md) — Visual result previews and vanilla recipe book synchronization.
+* [In-Game Menus, Shop & Catalog](menus-and-catalog.md) — Player `/cb menu`, `/cb shop`, and admin catalog.
+* [Workstations Interception Matrix](workstations-matrix.md) — Overview of all intercepted workstations.

@@ -6,27 +6,27 @@ This guide provides the system prerequisites, compatibility specifications, dire
 
 ## System Requirements & Compatibility Matrix
 
-CraftingBlueprints requires Paper or Purpur (1.18.2–1.21.x, 26.x+). A single `.jar` automatically detects the server version at startup and enables the appropriate features:
+CraftingBlueprints requires Paper or Purpur. A single `.jar` automatically detects the server version at startup and enables the features supported on that Minecraft release:
 
 | Component | Supported Version / Specification | Technical Notes |
 | :--- | :--- | :--- |
-| **Server Engine** | **Paper**, **Purpur** (`1.18.2` – `1.21.x`, `26.x+`) | Modern Paper forks are required. Legacy Spigot and CraftBukkit are not supported due to missing Adventure, PersistentDataContainer (PDC), and event lifecycle APIs. Forward-compatible with Minecraft 26.x releases. |
-| **Java Runtime (JVM)** | **Java 17**, **Java 21**, or **Java 25+** | Minecraft 1.18.2–1.20.4 requires Java 17+. Minecraft 1.20.5+ and 1.21+ require Java 21+. Paper 26.x runs on Java 25+. The plugin is compiled with a Java 17 bytecode release target, executing natively and forward-compatibly across Java 17, 21, and 25+. |
-| **Storage Engine** | **SQLite** (Embedded), **MySQL 8.0+**, or **MariaDB 10.5+** | Single servers run out-of-the-box on embedded SQLite with WAL (Write-Ahead Logging) concurrency. Multi-server networks connect to a shared MySQL (`database.type: mysql`) or native MariaDB (`database.type: mariadb`) database with HikariCP connection pooling. |
-| **Network Proxies** | Velocity, BungeeCord, Waterfall | Full support for multi-server networks with instant heartbeat cache synchronization and database-backed cluster file mirroring. |
+| **Server Engine** | **Paper**, **Purpur** (`1.18.2–1.19.x`, `1.20.0–1.20.4`, `1.20.5+` / `1.21.x`, and Minecraft `26.x`) | Paper or Purpur is required; Spigot and CraftBukkit are not supported.<br>• **`1.18.2–1.19.x`**: 2-slot Smithing Table support.<br>• **`1.20.0–1.20.4`**: 3-slot Smithing Table support.<br>• **`1.20.5+` / `1.21.x` & `26.x`**: Full Data Components, 1.21 Crafter block interception, and modern features. |
+| **Java Runtime (JVM)** | **Java 17+** (**Java 21 recommended** for `1.20.5+`; **Java 25+** for Paper `26.x`) | Minecraft `1.18.2–1.20.4` requires Java 17+. Minecraft `1.20.5+` and `1.21.x` require Java 21+. Paper `26.x` runs on Java 25+. |
+| **Storage Engine** | **SQLite** (Embedded), **MySQL 8.0+**, or **MariaDB 10.5+** | Standalone servers run out of the box on embedded SQLite (`database.type: sqlite`) with WAL concurrency and **automatically run as Master**. Multi-server networks use shared MySQL (`database.type: mysql`) or MariaDB (`database.type: mariadb`), where `cluster.is-master` defaults fail-closed to `false`. |
+| **Network Proxies** | Velocity, BungeeCord, Waterfall | Supports multi-server networks with heartbeat cache synchronization and database-backed cluster file mirroring (`cluster.file-sync.enabled`). |
 
-### Optional Integrations
+### Optional Integrations (Soft-Dependencies)
 
-CraftingBlueprints works standalone and also integrates with:
+CraftingBlueprints runs standalone and integrates with the following optional plugins when installed:
 
-* **[Vault](https://www.spigotmc.org/resources/vault.34315/)** + Economy Provider (EssentialsX, etc.): Enables buying and selling physical blueprints via `/cb buy` and `/cb sell`.
-* **[LuckPerms](https://luckperms.net/)**: Recommended permissions manager for hierarchical recipe progression groups (`craftingblueprints.group.<id>`).
-* **[PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/)**: Exposes remaining blueprint uses, active unlock counts, rarities, and expiration timers for scoreboards, tablists, and custom chat formats.
-* **Custom Item Plugins**: Out-of-the-box support for custom gear and textures from **ItemsAdder**, **Nexo**, **Oraxen**, **MMOItems**, and **EcoItems**.
-* **Claim & Team Plugins**: Reflection-isolated support for **WorldGuard**, **GriefPrevention**, **Lands**, **SuperiorSkyblock2**, **BentoBox**, **Parties**, **BetterTeams**, and vanilla Scoreboard teams.
+* **Economy**: **[Vault](https://www.spigotmc.org/resources/vault.34315/)** (+ Economy Provider such as EssentialsX), **PlayerPoints**, and **CoinsEngine** for multi-currency blueprint buying and selling (`/cb buy`, `/cb sell`, `/cb shop`).
+* **Permissions**: **[LuckPerms](https://luckperms.net/)** (recommended) for hierarchical recipe progression groups (`craftingblueprints.group.<id>`).
+* **Placeholders**: **[PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/)** for remaining blueprint uses, active unlock counts, rarities, and expiration timers in scoreboards, tablists, and chat.
+* **Custom Items & Mobs**: **ItemsAdder**, **Nexo**, **Oraxen**, **MMOItems**, **EcoItems**, and **MythicMobs**.
+* **Claims & Teams**: **WorldGuard**, **GriefPrevention**, **Lands**, **Parties**, **BetterTeams**, **SuperiorSkyblock2**, **BentoBox**, and vanilla Scoreboard teams.
 
-!!! note "Dynamic Version Adapters"
-    You do not need to download version-specific JAR files. CraftingBlueprints automatically binds modern Paper capabilities (such as Minecraft 1.21 redstone Crafter block interception, 3-slot Smithing Tables, and Adventure component titles) on compatible versions, while maintaining clean backward compatibility on earlier Paper releases.
+!!! note "Single Multi-Version JAR"
+    You do not need to download version-specific JAR files. CraftingBlueprints automatically enables version-appropriate features (such as 2-slot vs. 3-slot Smithing Tables, 1.20.5+ Data Components, and 1.21 redstone Crafter interception) based on the running Paper/Purpur version.
 
 ---
 
@@ -53,11 +53,10 @@ Start your server executable. During initial boot, CraftingBlueprints automatica
 Review your server console log to verify that CraftingBlueprints initialized successfully. You should see a clean startup banner similar to:
 
 ```text
-[CraftingBlueprints] Enabling CraftingBlueprints v2.0.0...
-[CraftingBlueprints] Detected Server Engine: Paper 1.21.1 (Adapter: Adapter_v1_21_R1)
-[CraftingBlueprints] SQLite database connection established: plugins/CraftingBlueprints/crafting_blueprints.db
+[CraftingBlueprints] Enabling CraftingBlueprints v1.0.0...
+[CraftingBlueprints] Detected Server Engine: Paper 1.21.1
+[CraftingBlueprints] SQLite database connection established: plugins/CraftingBlueprints/craftingblueprints.db
 [CraftingBlueprints] Loaded 3 blueprint groups: default (142 recipes), vip (157 recipes), pro (210 recipes).
-[CraftingBlueprints] Successfully registered 42 blueprints from YAML files.
 [CraftingBlueprints] CraftingBlueprints enabled successfully.
 ```
 
@@ -73,13 +72,13 @@ plugins/CraftingBlueprints/
 ├── config.yml                  # Primary server configuration (database, restrictions, workstations)
 ├── blueprint.schema.json       # JSON Schema definition for real-time IDE autocompletion
 ├── lang/                       # Localized MiniMessage language files (+ AGENTS.md)
-│   ├── en_us.yml               # English locale (1:1 key parity)
-│   └── es_es.yml               # Spanish locale (canonical default)
+│   ├── en_us.yml               # English locale (canonical default)
+│   └── es_es.yml               # Spanish locale (1:1 key parity)
 ├── loot/                       # World chest loot tables and natural injection rules (+ AGENTS.md)
 │   └── loot.yml                # Default world loot configuration and reusable pools
 ├── blueprints/                 # Active declarative YAML blueprint definition files (+ AGENTS.md)
 │   ├── blueprint.schema.json   # Local copy for relative YAML schema referencing
-│   └── example_blueprints.yml  # Reference definitions with detailed syntax comments
+│   └── example_blueprints.yml  # Reference definitions (ignored at runtime until copied or renamed)
 ├── menus/                      # Declarative menu definitions & schema (+ AGENTS.md; overrides: Extended)
 │   ├── menu.schema.json        # JSON Schema for menu YAML IntelliSense
 │   ├── defaults/               # Always-regenerated bundled default menus (read-only reference)
@@ -103,10 +102,10 @@ plugins/CraftingBlueprints/
 ### Directory Roles & Functions
 
 * **`AGENTS.md` (Root & Subfolders)**: Automatically generated English instruction guides (`file-management.generate-ai-guides: true`) placed in the plugin root and in `blueprints/`, `menus/`, `loot/`, `configs/`, and `lang/` so AI coding assistants understand exact schemas, naming conventions, and best practices. Set `file-management.generate-ai-guides: false` in `config.yml` to disable or manage custom guides manually.
-* **`config.yml`**: The central configuration file (`config-version: 6`). Defines auto-update controls (`updates.*`), general settings (`general.locale`, `general.debug`), OP isolation (`permissions.op-bypass`), blueprint item protections (`items.*`), security guardrails (`security.*`), database credentials (`database.*`), cluster sync (`cluster.*`), recipe restrictions (`restrictions.*`), groups (`groups:`), rarities (`rarities:`), workstations (`stations.*`), and telemetry opt-out (`metrics.enabled`).
-* **`lang/`**: The localization directory. Stores all MiniMessage translation files (`en_us.yml`, `es_es.yml`, or custom community locales). The engine dynamically scans this directory and resolves messages per-player based on client locale with fallback to `general.locale` in `config.yml`.
-* **`loot/`**: The world loot generation directory. Houses default (`loot.yml`) and modular chest injection tables. Discovers and merges all `.yml` files in this directory to inject blueprints into dungeon chests, trial chambers, and archaeology sites.
-* **`blueprints/`**: The directory scanned by the declarative blueprint loader. Place all `.yml` files defining single blueprints (`singles:`), packages (`packages:`), and mystery scrolls (`mysteries:`) here. Files can be organized into arbitrary subfolders (e.g. `blueprints/weapons/`, `blueprints/armor/`).
+* **`config.yml`**: The central configuration file (`config-version: 1`). Defines auto-update and version-check controls (`updates.*`), general settings (`general.locale: "en_us"`, `general.debug`), OP isolation (`permissions.op-bypass`), blueprint item protections (`items.*`, where `items.ownership.enabled` defaults to `false` so per-blueprint `ownership: true` overrides control binding), security guardrails (`security.*`), database credentials (`database.*`), cluster sync (`cluster.*`), recipe restrictions (`restrictions.*`), groups (`groups:`), rarities (`rarities:`), workstations (`stations.*`), and telemetry opt-out (`metrics.enabled`).
+* **`lang/`**: The localization directory. Stores MiniMessage translation files (`lang/en_us.yml`, `lang/es_es.yml`, or custom community locales). Messages resolve per-player using the player's client locale with automatic language-prefix fallback (`en_*` -> `en_us`, `es_*` -> `es_es`), falling back to `general.locale` (`"en_us"`) in `config.yml`.
+* **`loot/`**: The world loot generation directory. Houses default (`loot.yml`) and modular chest injection tables. Discovers and merges all `.yml` files in this directory (skipping example filenames) to inject blueprints into dungeon chests, trial chambers, and archaeology sites.
+* **`blueprints/`**: The directory scanned by the declarative blueprint loader. Place all `.yml` files defining single blueprints (`singles:`), packages (`packages:`), and mystery scrolls (`mysteries:`) here. Files can be organized into arbitrary subfolders (e.g. `blueprints/weapons/`, `blueprints/armor/`). Reference files matching `example_*`, `example-*`, `*.example.yml`, or `*.example.yaml` (including the bundled `example_blueprints.yml`) are skipped at runtime until copied or renamed.
 * **`menus/`**: Houses the auto-regenerated default menu reference files (`menus/defaults/`) and `menu.schema.json`. In **CraftingBlueprints Extended**, administrators can place local overrides (`menus/*.yml`), custom shop category cards (`menus/shop_categories.yml`), and custom hubs (`menus/custom/*.yml`) here; on the free Base Edition, built-in menus run automatically from the bundled defaults.
 * **`configs/`**: Modular configuration directory. Any YAML file placed in this folder containing a `groups:`, `restrictions:`, or `rarities:` section is parsed and merged into server memory without modifying `config.yml`.
 * **`presets/`**: Inactive preset pack repository. Downloaded or custom `.zip` and folder preset archives reside here safely without affecting the live server until applied via `/cb preset apply`.
@@ -115,25 +114,31 @@ plugins/CraftingBlueprints/
 
 ---
 
-## Automatic Configuration & Language Updates
+## Automatic Configuration, Language & Version Updates
 
-When upgrading CraftingBlueprints to a newer release, the plugin automatically reconciles `config.yml` and `lang/*.yml` without overwriting your customized settings or permission groups:
+When upgrading CraftingBlueprints to a newer release, the plugin automatically reconciles `config.yml` and `lang/*.yml` without overwriting your customized settings or permission groups, and checks for new releases or security advisories:
 
 ```yaml
 # plugins/CraftingBlueprints/config.yml
-config-version: 6
+config-version: 1
 updates:
-  auto-update-config: true   # Add new config keys & comments automatically on upgrade
-  auto-update-lang: true     # Add missing translation keys to lang/*.yml automatically
-  max-backups: 10            # Retained safety snapshots per file under backups/
+  auto-update-config: true           # Add new config keys & comments automatically on upgrade
+  auto-update-lang: true             # Add missing translation keys to lang/*.yml automatically
+  max-backups: 10                    # Retained safety snapshots per file under backups/
+  version-check:
+    enabled: true                    # Check https://cb.xztotal.com/releases.json for new releases
+    notify-admins-on-join: true      # Notify admins with craftingblueprints.admin.notifications on join
+    min-join-notify-priority: "NORMAL"  # Minimum priority for join alerts: NORMAL, RECOMMENDED, or CRITICAL
+    check-interval-hours: 6          # Periodic background refresh interval (0 = startup only)
 general:
   debug: false
-  locale: "es_es"            # Default server/console fallback language
+  locale: "en_us"                    # Default server/console fallback language
 ```
 
 * **Comment-Preserving Merge**: Newly introduced options are inserted in canonical order together with their explanatory comments while preserving your existing values, custom `groups:`, custom `rarities:`, and intentionally empty lists.
 * **Safety Backups & Atomic Writes**: Before modifying `config.yml` or `lang/*.yml`, a timestamped snapshot is saved to `backups/config/` or `backups/lang/` (retaining the latest `updates.max-backups` per file) and updated atomically via temp-file swap.
 * **Opt-Out**: Set `updates.auto-update-config: false` or `updates.auto-update-lang: false` if you prefer to manage files strictly manually (for example, under external GitOps pipelines).
+* **Built-In Update Checker**: When `updates.version-check.enabled: true`, CraftingBlueprints checks `https://cb.xztotal.com/releases.json` on startup and periodically every `check-interval-hours` hours. Administrators with `craftingblueprints.admin.notifications` receive join alerts for releases at or above `min-join-notify-priority` (`NORMAL`, `RECOMMENDED`, or `CRITICAL`). Run `/cb update` to view cached release status or `/cb update check` to trigger a live check.
 
 ---
 
@@ -163,14 +168,14 @@ Execute the status command from your server console or as an operator:
 
 This diagnostic report provides real-time verification of all core subsystems:
 
-* **Engine & Version Adapter**: Confirms the active Paper version and corresponding capability adapter (`Adapter_v1_21_R1`, `Adapter_v1_20_R3`, or `Adapter_v1_18_R2`).
+* **Server Version & Update Status**: Confirms the detected Paper/Purpur version, active version feature tier (`1.18.2–1.19.x`, `1.20.0–1.20.4`, or `1.20.5+` / `1.21.x` / `26.x`), and current plugin release status.
 * **Storage Backend & Schema**: Confirms connection health (`SQLite`, `MySQL`, or `MariaDB`), active table prefix, schema version status (`Baseline` / `Up to date` / `Pending`), loaded `config-version`, connection pool statistics, and round-trip query latency.
 * **Blueprint Metrics**: Reports total loaded blueprints across `singles`, `packages`, and `mysteries`.
-* **Network Node Role**: Displays whether the server operates as a **Master Node** (`cluster.is-master: true`) or a **Worker Node** (`cluster.is-master: false`).
+* **Network Node Role**: Standalone SQLite always operates as **Master**. On MySQL/MariaDB, displays whether the server operates as a **Master Node** (`cluster.is-master: true`) or a **Worker Node** (`cluster.is-master: false`).
 * **Group & Restriction Counts**: Summarizes loaded permission groups and active recipe restriction patterns.
 
 ### 2. Test Configuration Reload (`/cb reload`)
-Test the plugin's hot-reload pipeline:
+Test the plugin's hot-reload pipeline (requires `craftingblueprints.admin.reload`):
 
 ```text
 /cb reload

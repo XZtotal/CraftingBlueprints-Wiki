@@ -2,8 +2,8 @@
 
 Generate self-contained static web catalogs of your server's blueprints—including 128×128 map PNG renders, rarity tiers, target progression ladders, economy analytics, mystery roll probabilities, world loot tables, permission groups, and integrity audits—in two independent targets:
 
-* **`/cb export web-export`** *(alias: `web`)* → Full admin & economy audit build in `exports/web-export/`.
-* **`/cb export web-export-public`** *(alias: `web-public`)* → Sanitized, player-facing build in `exports/web-export-public/`.
+* **`/cb export web-export`** → Full admin & economy audit build in `exports/web-export/`.
+* **`/cb export web-export-public`** → Sanitized, player-facing build in `exports/web-export-public/`.
 
 No backend server, database connection, Node.js runtime, or external CDN is required. Open `exports/web-export/index.html` directly from your computer (`file://`) for private administration, or upload `exports/web-export-public/` to GitHub Pages, Cloudflare Pages, Netlify, or Nginx as a public catalog for your players.
 
@@ -16,13 +16,9 @@ Choose which target to generate on demand in-game or from the server console—b
 ```bash
 # Full Admin & Audit Catalog (exports/web-export/):
 /cb export web-export
-# Alias:
-/cb export web
 
 # Sanitized Public Player Catalog (exports/web-export-public/):
 /cb export web-export-public
-# Alias:
-/cb export web-public
 ```
 
 * **Permission**: `craftingblueprints.admin.export.web` (child of `craftingblueprints.admin.export`, default: `op`).
@@ -136,7 +132,7 @@ Direct hash links to disabled views (for example `#/analytics` or `#/price-map`)
 
 ## Included Interactive Views
 
-The exported web application provides **8 specialized views**, localized in both **English** and **Spanish**, plus an instant `Ctrl+K` command/search palette:
+The exported web application provides **8 specialized views**, localized in **English** (`"en_us"`, default) and **Spanish** (`"es_es"`), plus an instant `Ctrl+K` command/search palette:
 
 | Route | View Name | Capabilities |
 | :--- | :--- | :--- |
@@ -162,7 +158,7 @@ When generated with `/cb export web-export` (full build), the exporter automatic
 5. **Unobtainable Blueprints**: Blueprints that are not effectively buyable (`!buyable`), with zero world loot table references, and zero mystery pool references.
 6. **Overpriced Packages**: Packages whose priced components share the package's primary currency and whose `price` exceeds the sum of their standalone contained blueprints (negative discount).
 7. **Mystery EV Outliers**: Mysteries with `price > 0` whose priced rewards share the mystery's primary currency and whose Expected Value to Price ratio is above `1.35` (arbitrage hazard) or below `0.40` (poor player value).
-8. **Uncovered Restrictions**: Restricted server targets matching `restrictions.restricted-items` that have zero `SingleItem` blueprints defined.
+8. **Uncovered Restrictions**: Restricted server targets matching `restrictions.restricted-items` that have zero single blueprints defined.
 9. **Prerequisite Cycles & Deadlocks**: Circular dependency loops in `requires.all_permanent_blueprints` and unsolvable AND/OR deadlocks involving `requires.any_permanent_blueprint`.
 
 ---
@@ -178,7 +174,7 @@ To publish your catalog on GitHub Pages, Cloudflare Pages, or your server websit
 Your private admin audit remains untouched in `plugins/CraftingBlueprints/exports/web-export/`.
 
 !!! note "Dataset Integration (`data/catalog.json`)"
-    External web stores, Discord bots, or community tools can also consume `data/catalog.json` directly. It follows a stable versioned schema (`schemaVersion: 1`) containing all blueprints, multi-currency aggregates (`meta.currencies`, `summary.economy.byCurrency`, `buyTotalFormatted`, and `extra_costs`), rarities, target families, loot sources, permission groups, and server targets.
+    External web stores, Discord bots, or community tools can also consume `data/catalog.json` directly. It follows a stable versioned schema (`schemaVersion: 1`, default locale `"en_us"`) containing all blueprints, multi-currency aggregates (`meta.currencies`, `summary.economy.byCurrency`, `buyTotalFormatted`, and `extra_costs`), rarities, target families, loot sources, permission groups, and server targets.
 
 ---
 

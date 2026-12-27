@@ -145,6 +145,9 @@ singles:
 
 To distribute these blueprints naturally in the world, configure the loot injection engine to populate Nether Bastion chests.
 
+!!! note "Loot Injection Defaults to Disabled"
+    The default `plugins/CraftingBlueprints/loot/loot.yml` ships with `enabled: false`. You must set `loot.enabled: true` to activate world chest injection.
+
 Open `plugins/CraftingBlueprints/loot/loot.yml` (or create a modular file like `plugins/CraftingBlueprints/loot/bastion.yml`) and add the pool and table mapping:
 
 ```yaml
@@ -152,18 +155,18 @@ loot:
   enabled: true
 
   settings:
-    max-blueprints-per-container: 2
-    replace-trash-if-full: true
-    trash-materials:
+    max_blueprints_per_container: 2
+    replace_trash_if_full: true
+    trash_materials:
       - ROTTEN_FLESH
       - BONE
       - STRING
       - GRAVEL
       - ARROW
-    luck-affects-chance: true
-    luck-modifier: 0.05
-    rare-find-sound: true
-    rare-find-sound-effect: "UI_TOAST_CHALLENGE_COMPLETE"
+    luck_affects_chance: true
+    luck_modifier: 0.05
+    rare_find_sound: true
+    rare_find_sound_effect: "UI_TOAST_CHALLENGE_COMPLETE"
 
   pools:
     nether_bastion_blueprints:
@@ -194,13 +197,13 @@ loot:
 - **`chance: 0.45`**: 45% of opened Bastion chests will roll for blueprints.
 - **`rolls: { min: 1, max: 2 }`**: When successful, the chest yields 1 or 2 blueprint items.
 - **Weighted Selection**: Higher weights (`25` for boots vs. `10` for chestplate) make the chestplate rarer than the boots.
-- **`replace-trash-if-full: true`**: If vanilla loot fills all 27 slots of a chest, the engine safely replaces low-value items (e.g. bones, arrows, gravel) with the blueprint so the reward is never lost.
+- **`replace_trash_if_full: true`**: If vanilla loot fills all 27 slots of a chest, the engine safely replaces low-value items (e.g. bones, arrows, gravel) with the blueprint so the reward is never lost.
 
 ---
 
 ## Step 4: Verification & In-Game Testing
 
-Reload the plugin and test the complete progression loop in-game.
+Reload the plugin and test the complete progression loop in-game (requires `craftingblueprints.admin.*`, or granular `craftingblueprints.admin.validate`, `craftingblueprints.admin.reload`, `craftingblueprints.admin.loot`, and `craftingblueprints.admin.give`).
 
 ### 1. Validate Configurations
 Execute the syntax validator from the console or in-game:
@@ -212,7 +215,7 @@ Ensure `smp_netherite.yml` passes with zero errors.
 ### 2. Reload Plugin & Loot Tables
 ```bash
 /cb reload
-/cb loot reload
+/cb reload loot
 ```
 
 ### 3. Simulate Loot Table Rolls
@@ -224,7 +227,7 @@ Review the console or chat output. You should observe roughly 45 chests containi
 
 ### 4. Test Locked Smithing Interception
 
-1. Switch to a non-OP survival player account (or ensure `op-bypass: false`).
+1. Switch to a non-OP survival player account (or set `permissions.op-bypass: false` in `config.yml`).
 2. Open a Smithing Table with a Diamond Chestplate, a Netherite Ingot, and an Upgrade Template.
 3. Observe that the result slot is blocked with a locked preview indicator.
 4. Execute `/cb cani netherite_chestplate`. The chat reports that you lack the required blueprint.

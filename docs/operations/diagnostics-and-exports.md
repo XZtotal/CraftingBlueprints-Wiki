@@ -1,6 +1,6 @@
 # Diagnostics & Recipe Exports
 
-Use `/cb status`, `/cb validate`, `/cb db`, and `/cb export` to inspect plugin health, validate YAML files, and generate text audit reports in `plugins/CraftingBlueprints/exports/`.
+Use `/cb status`, `/cb update`, `/cb validate`, `/cb debug`, `/cb db`, and `/cb export` to inspect plugin health, check version advisories, validate YAML files, and generate audit reports in `plugins/CraftingBlueprints/exports/`.
 
 ---
 
@@ -10,7 +10,7 @@ Administrators can evaluate server health, database performance, and blueprint v
 
 ### 1. System Health Dashboard (`/cb status`)
 
-The `/cb status` command generates a comprehensive diagnostic summary of the local node and network cluster.
+Permission: `craftingblueprints.admin.status` *(default: `op`)*. Displays a diagnostic summary of the local node, plugin version & update checker status, storage engine, and network cluster.
 
 ```bash
 /cb status
@@ -19,9 +19,10 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 | Component / Metric | Status / Value | Operational Notes |
 | :--- | :--- | :--- |
 | **Server ID** | `e89f2a1b-4cd3-49fa-9871-38290f84ac12` | Unique node cluster instance |
-| **Node Role** | `Master` (`is-master: true`) | Primary file watcher &amp; signal coordinator |
-| **DB Engine** | `MySQL` / `MariaDB` / `SQLite` (Ping: 3ms \| Pool: 2/10) | Low-latency storage pool & active table prefix (`cb_`) |
-| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 6` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
+| **Plugin Version** | `v1.0.0 (Up to date)` | Displays update checker state: `Up to date`, `v<current> -> v<latest> available (/cb update)`, `[RECOMMENDED]`, `[CRITICAL SECURITY UPDATE]`, `Development build`, or `Update check disabled` |
+| **Node Role** | `Master` (`cluster.is-master: true`) | Primary file watcher &amp; signal coordinator |
+| **DB Engine** | `MySQL` / `MariaDB` / `SQLite` (Ping: 3ms \| Pool: 2/10) | Active storage pool & `database.table-prefix` (`cb_`) |
+| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 1` | Database migration state (`Baseline` / `Up to date` / `Pending` / `Downgrade`) |
 | **File Watcher** | `Enabled` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `148 total` (142 file-managed, 6 manual) | In-memory blueprint catalog index |
 | **Loaded Menus** | `10 core, 2 custom` | Active declarative menus & shop categories |
@@ -30,22 +31,24 @@ The `/cb status` command generates a comprehensive diagnostic summary of the loc
 | **Network Nodes** | `3 active` (`Hub-01`, `Survival-01`, `Sky-01`)| Synchronized cluster workers |
 | **Cluster Health** | `OK` | Zero split-brain master conflicts |
 
+Run `/cb update [check]` (`craftingblueprints.admin.update`) to view full release highlights, security advisories/CVEs, and changelog/download links whenever `/cb status` reports an available update.
+
 #### Key Diagnostic Metrics:
 
 | Diagnostic Metric | Healthy Threshold | What It Indicates & Troubleshooting |
 | :--- | :---: | :--- |
 | **Node Role** | `Master` or `Worker` | Confirms whether this instance compiles local YAMLs (`Master`) or operates as a read-only node (`Worker`). |
-| **Database Ping** | `< 15ms` | Round-trip query latency to your MySQL or SQLite database. Latency $> 50\text{ms}$ indicates network bottlenecks. |
+| **Database Ping** | `< 15ms` | Round-trip query latency to your MySQL or SQLite database. Latency > 50ms indicates network bottlenecks. |
 | **Pool Connections**| `2/10` to `5/10` | Active HikariCP connections versus max pool ceiling. High values indicate saturated database worker threads. |
 | **Cached Items** | Matches YAML count | Total blueprints registered in memory. Differentiates file-managed items from manual in-game items. |
 | **Map Buffers** | `< Max Buffers` | Number of rendered map graphics buffers currently held in RAM cache. Keeps memory footprints negligible. |
-| **Cluster Health** | `OK` | Warns if more than one server reports `is-master: true`, protecting against database overwrites. |
+| **Cluster Health** | `OK` | Warns if more than one server reports `cluster.is-master: true`, protecting against database overwrites. |
 
 ---
 
-### 2. Dry-Run Schema Validator (`/cb validate [scope]`)
+### 2. Dry-Run Schema Validator (`/cb validate [all|blueprints|menus]`)
 
-Before deploying changes or following a configuration reload, `/cb validate` scans all `.yml` files in `blueprints/`, `configs/`, and `menus/` to detect syntax errors, unresolved items, broken menu layouts, and duplicate IDs.
+Permission: `craftingblueprints.admin.validate` *(default: `op`)*. Before deploying changes or following a configuration reload, `/cb validate` scans all `.yml` files in `blueprints/`, `configs/`, and `menus/` to detect syntax errors, unresolved items, broken menu layouts, and duplicate IDs.
 
 ```bash
 /cb validate
@@ -72,30 +75,38 @@ Before deploying changes or following a configuration reload, `/cb validate` sca
 
 ---
 
-### 3. Database Diagnostics & Schema Audits (`/cb db`)
+### 3. Runtime Memory & Task Diagnostics (`/cb debug`)
 
-Use the `/cb db` diagnostic commands (`craftingblueprints.admin.db`) to audit storage health independently of blueprint YAML validation:
+Permission: `craftingblueprints.admin.debug` *(default: `op`)*. Prints plugin RAM allocation, active item/player/map cache occupancy, and scheduled background task diagnostics.
 
-* **`/cb db status`**: Reports engine type (`SQLite`, `MySQL`, `MariaDB`), active table prefix, pool connections, ping latency, global & node-local schema versions, distributed lock state (`cb_schema_lock`), `config-version`, and table row counts (`player_data`, `items`, `cluster_files`).
+```bash
+/cb debug
+```
+
+---
+
+### 4. Database Diagnostics & Schema Audits (`/cb db`)
+
+Use the `/cb db` diagnostic commands (`craftingblueprints.admin.db` / `.db.<subcommand>`) to audit storage health independently of blueprint YAML validation:
+
+* **`/cb db status`**: Reports engine type (`SQLite`, `MySQL`, `MariaDB`), active `database.table-prefix`, pool connections, ping latency, global & node-local schema versions, distributed lock state (`cb_schema_lock`), `config-version`, and table row counts (`player_data`, `items`, `cluster_files`).
 * **`/cb db history [limit]`**: Lists applied schema versions from `cb_schema_version` ordered newest-first with plugin version, duration in ms, installer node ID, and UTC timestamp.
 * **`/cb db validate`**: Asynchronously audits downgrade protection, migration checksums, schema version gaps, failed audit rows, required tables, and SQLite `PRAGMA integrity_check` + `PRAGMA foreign_key_check`.
 * **`/cb db backup`**: Creates an on-demand `VACUUM INTO` snapshot on SQLite in `plugins/CraftingBlueprints/backups/` (on MySQL/MariaDB, advises using `mysqldump` or `mariadb-dump`).
 
 ---
 
-## Automated Diagnostic Exporters (`DiagnosticExporter`)
+## Automated Diagnostic Exporters
 
-Managing dozens of recipe tiers, permission groups, and custom items can make it difficult to visualize the entire server progression. CraftingBlueprints includes the automated **`DiagnosticExporter`** engine that compiles human-readable text dumps directly into `plugins/CraftingBlueprints/exports/`.
+Managing dozens of recipe tiers, permission groups, and custom items can make it difficult to audit the full server progression. CraftingBlueprints includes an automated diagnostic export subsystem that compiles human-readable text reports directly into `plugins/CraftingBlueprints/exports/`.
 
 ### Zero TPS Impact (Asynchronous Execution)
 
-Generating full text dumps of every server recipe, group hierarchy, and custom item inventory can involve thousands of string allocations. 
+Generating text dumps of every server recipe, group hierarchy, and custom item inventory can involve thousands of lines of output. To preserve server tick performance:
 
-To preserve 20.0 TPS:
-
-- All file operations are dispatched to asynchronous background threads (`runTaskAsynchronously`).
-- The exporter uses high-throughput buffered UTF-8 writers (`OutputStreamWriter`).
-- The Minecraft main thread and server tick loop are never blocked.
+- All file operations run on asynchronous background threads.
+- Exports write via buffered UTF-8 file streams.
+- The Minecraft main server thread is never blocked.
 
 ---
 
@@ -105,11 +116,12 @@ The exporter is configured in `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
 in-game-export:
-  # Enable the diagnostic export subsystem
+  # Enable the diagnostic and manual blueprint export subsystem
   enabled: true
   directory: "exports"
+  file-name: "manual_blueprints.yml"
 
-  # Automatically regenerate all 4 export files upon server boot and /cb reload
+  # Automatically regenerate all 4 diagnostic text reports upon server boot and /cb reload
   auto-export-on-reload: true
 
   # Rolling backups for manual in-game blueprints
@@ -120,7 +132,9 @@ in-game-export:
 ```
 
 #### Manual Export Commands:
-You can trigger an immediate asynchronous export at any time:
+
+- Diagnostic text reports require `craftingblueprints.admin.export.diagnostics` (parent: `craftingblueprints.admin.export`, default `op`).
+- Static web catalog builds require `craftingblueprints.admin.export.web` (parent: `craftingblueprints.admin.export`, default `op`).
 
 ```bash
 # Export all 4 diagnostic reports:
@@ -129,12 +143,14 @@ You can trigger an immediate asynchronous export at any time:
 /cb reload exports
 
 # Export individual reports:
-/cb export recipes      # Generates minecraft_recipes.txt
-/cb export groups       # Generates groups_recipes.txt
-/cb export blueprints   # Generates registered_blueprints.txt
-/cb export summary      # Generates system_summary.txt
-/cb export web-export         # Full admin web catalog in exports/web-export/ (alias: /cb export web)
-/cb export web-export-public  # Public player catalog in exports/web-export-public/ (alias: /cb export web-public)
+/cb export recipes            # Generates exports/minecraft_recipes.txt
+/cb export groups             # Generates exports/groups_recipes.txt
+/cb export blueprints         # Generates exports/registered_blueprints.txt
+/cb export summary            # Generates exports/system_summary.txt
+
+# Export static web catalogs:
+/cb export web-export         # Full admin web catalog in exports/web-export/
+/cb export web-export-public  # Public player catalog in exports/web-export-public/
 ```
 
 !!! tip "Interactive Static Web Catalog & Analytics"
@@ -142,16 +158,17 @@ You can trigger an immediate asynchronous export at any time:
 
 ---
 
-## The 4 Generated Export Files
+## Generated Export Files
 
-All reports are generated inside `plugins/CraftingBlueprints/exports/`:
+All reports and manual blueprint snapshots are written inside `plugins/CraftingBlueprints/exports/`:
 
 ```
 plugins/CraftingBlueprints/exports/
-├── minecraft_recipes.txt       # Complete catalogue of all Bukkit server recipes
-├── groups_recipes.txt          # Full audit of groups, regex patterns & inheritance
-├── registered_blueprints.txt   # Inventory of all custom blueprints and prices
-└── system_summary.txt          # High-level technical report and coverage audit
+├── minecraft_recipes.txt       # Categorized catalogue of all server recipes (up to 11 sections)
+├── groups_recipes.txt          # Audit of groups, regex patterns & inheritance
+├── registered_blueprints.txt   # Inventory of all registered blueprints and prices
+├── system_summary.txt          # Technical report, storage status & coverage audit
+└── manual_blueprints.yml       # Auto-synced YAML export of blueprints created in-game
 ```
 
 ### 1. `minecraft_recipes.txt`
@@ -244,7 +261,7 @@ When opening a support request or reporting a bug on the official issue tracker:
 
 ## Related References
 
-- [Static Web Catalog (`/cb export web`)](web-catalog-export.md) — Generating a self-contained offline/static web catalog & economy audit site.
+- [Static Web Catalog (`/cb export web-export`)](web-catalog-export.md) — Generating a self-contained offline/static web catalog & economy audit site.
 - [Admin Operations & Scaffolding](admin-commands.md) — Administrative CLI commands and `/cb validate`.
 - [LuckPerms Guide & OP Isolation](luckperms-permissions.md) — Permission nodes and group assignment.
 - [Hierarchical Permission Groups](../progression/permission-groups.md) — Defining group inheritance.

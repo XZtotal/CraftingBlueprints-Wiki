@@ -1,77 +1,72 @@
 # Stonecutter Recipe Gating
 
-The **Stonecutter** (`InventoryType.STONECUTTER`) provides a direct, single-step crafting interface for stone variants, copper blocks, slabs, stairs, walls, and decorative masonry. In vanilla Minecraft, the stonecutter allows players to bypass multi-step 3×3 crafting recipes (such as crafting 6 stone blocks into 4 stairs) to produce variants at a more efficient 1:1 ratio.
+The **Stonecutter** (`InventoryType.STONECUTTER`) converts stone, copper, prismarine, and decorative blocks directly into slabs, stairs, walls, and cut variants in a single click. Without Stonecutter interception, players can bypass 3×3 crafting restrictions on architectural blocks by slicing them in a Stonecutter instead.
 
-Without dedicated stonecutter interception, players can bypass crafting restrictions on architectural blocks (such as polished stones, prismarine, copper grates, or custom decorative blocks) by slicing them in a stonecutter rather than assembling them on a crafting table.
-
-CraftingBlueprints intercepts the stonecutter through the `StonecutterRulePipeline`, applying identical blueprint unlocks, durability limits, and shift-click capacity mathematics to masonry.
+CraftingBlueprints intercepts Stonecutter selections and result clicks with locked output previews, atomic shift-click accounting, and click-type safeguards.
 
 ---
 
 ## Interception Architecture
 
-When a player opens a Stonecutter and places an input block into slot 0:
+When `stations.stonecutter.enabled: true` and a player places an input block in slot 0 of a Stonecutter:
 
 ```mermaid
 flowchart TD
-    Step1["<b>1. Input Slot</b><br/>Player places stone block in slot 0"]
-    Step2["<b>2. Select Recipe</b><br/>Selects slab, stairs, or cut variant"]
-    Pipeline["<b>3. Pipeline Intercepts</b><br/>StonecutterRulePipeline"]
+    Step1["<b>1. Input Slot</b><br/>Player places block in slot 0"]
+    Step2["<b>2. Select Recipe</b><br/>Preview evaluated for output slot 1"]
     Check{"Requires<br/>Blueprint?"}
-    Allow["<b>Allow Slicing Instantly</b><br/>Unrestricted vanilla recipe"]
-    BPCheck{"Player Has<br/>Blueprint &amp; Uses?"}
-    Produce["<b>Produce Item</b><br/>Deduct 1 craft use"]
-    Deny["<b>Cancel Click</b><br/>Display locked notification"]
+    Allow["<b>Allow Slicing</b><br/>Unrestricted vanilla recipe"]
+    BPCheck{"Has Blueprint &amp;<br/>Full Click Uses?"}
+    Produce["<b>Produce Output</b><br/>Deduct exact uses atomically"]
+    Deny["<b>Cancel Click</b><br/>0 uses deducted; input untouched"]
 
     Step1 --> Step2
-    Step2 --> Pipeline
-    Pipeline --> Check
+    Step2 --> Check
     Check -->|No| Allow
     Check -->|Yes| BPCheck
     BPCheck -->|Yes| Produce
     BPCheck -->|No| Deny
 ```
 
-1. **Station Type**: Classified internally as `STONECUT_TYPE` (Type ID `4`).
-2. **Result Slot Interception**: Listens to clicks on slot 1 (the stonecutter output slot).
-3. **Live Result Preview**: If `stations.stonecutter.prepare-preview` is enabled, selecting a locked recipe displays a locked preview overlay or barrier item directly in the output slot before the player clicks.
+* **Locked Output Preview**: When `stations.stonecutter.prepare-preview: true` and `ux.prepare-preview.enabled: true`, selecting a locked Stonecutter recipe displays the configured preview mode (`ux.prepare-preview.mode`: `LOCKED_OVERLAY`, `CUSTOM_ITEM`, or `HIDE_RESULT`) directly in the result slot before the player clicks.
+* **Bypass Permission**: Players with `craftingblueprints.stonecut.bypass` (or `craftingblueprints.bypass`, or OP when `permissions.op-bypass: true`) bypass Stonecutter restrictions.
 
 ---
 
 ## Restriction Syntax (`config.yml`)
 
-Stonecutting recipes are restricted using the `stonecut:` (or `stonecutter:`) category prefix in `config.yml`:
+Restrict Stonecutter outputs using the canonical **`stonecutter:`** prefix in `restrictions.restricted-items`:
 
 ```yaml
 restrictions:
   restricted-items:
-    # 1. Exact Material Slicing
-    - "stonecut:stone_bricks"
-    - "stonecut:chiseled_stone_bricks"
-    - "stonecut:deepslate_bricks"
+    # 1. Exact material slicing
+    - "stonecutter:stone_bricks"
+    - "stonecutter:chiseled_stone_bricks"
+    - "stonecutter:deepslate_bricks"
 
-    # 2. Wildcards & Regular Expressions
-    - "stonecut:.*_slab"
-    - "stonecut:.*_stairs"
-    - "stonecut:cut_copper.*"
-    - "stonecut:purpur_.*"
+    # 2. Wildcards & regular expressions
+    - "stonecutter:.*_slab"
+    - "stonecutter:.*_stairs"
+    - "stonecutter:cut_copper.*"
+    - "stonecutter:purpur_.*"
 ```
 
 !!! note "Station Specificity"
-    If you configure `craft:stone_bricks`, players cannot craft stone bricks in a 3×3 crafting table, but they could still cut them in a stonecutter unless `stonecut:stone_bricks` (or the unqualified pattern `stone_bricks`) is also specified.
+    Configuring `craft:stone_bricks` restricts Crafting Tables only. To also restrict slicing stone bricks in a Stonecutter, add `stonecutter:stone_bricks` or use an unqualified pattern (`stone_bricks`).
 
 ---
 
 ## Blueprint Declaration (`blueprints/`)
 
-Blueprints that grant stonecutting access can be authored as dedicated masonry scrolls:
+Author dedicated Stonecutter blueprints with `station: STONECUTTER`:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
 singles:
   master_masonry:
-    blueprint: "stonecut:deepslate_bricks"
-    station: STONECUTTER      # Restricts use exclusively to stonecutters
+    blueprint: "stonecutter:deepslate_bricks"
+    station: STONECUTTER
     name: "<gradient:#8A95A5:#434343><bold>Master Masonry Blueprint</bold></gradient>"
     permanent: true
     item:
@@ -79,28 +74,37 @@ singles:
       glowing: true
     lore:
       - "<gray>Station:</gray> <yellow>Stonecutter</yellow>"
-      - "<gray>Grants architectural knowledge for carving deepslate bricks.</gray>"
+      - "<gray>Unlocks carving deepslate bricks in a Stonecutter.</gray>"
 ```
 
 ---
 
-## Shift-Click Multi-Slicing Limits
+## Shift-Click Multi-Slicing & Click-Type Safeguards
 
-When a player shift-clicks the Stonecutter result slot, the number of blocks sliced is capped at the smallest of three limits: **blocks in the input slot**, **free inventory space**, and **remaining blueprint uses** (`min(input_blocks, inventory_space, remaining_uses)`).
+When a player shift-clicks the Stonecutter result slot, CraftingBlueprints computes the exact slice count as:
 
-### Bounded Slicing Example
+```text
+required_slices = min(input_amount, inventory_fit_capacity)
+```
 
-* A player places **64 Stone Blocks** into the Stonecutter and selects **Stone Slabs** (2 slabs per block).
-* The player has **3 uses remaining** on the blueprint.
-* On shift-click:
-    * Exactly **3 stone blocks** are consumed, **6 stone slabs** are delivered, and **3 uses** are deducted.
-    * The remaining **61 stone blocks** stay safely in the input slot.
+### Atomic Deduction & No Partial Shift-Crafts
+
+* **Sufficient Uses (or Unlimited Access)**: Uses are deducted atomically for `required_slices` and all outputs are delivered.
+* **Insufficient Uses (No Partial Shift-Crafts)**: If the player's remaining finite uses are fewer than `required_slices`, the **entire shift-click is cancelled cleanly with 0 uses deducted** and the input stack stays untouched.
+  * *Example*: A player places **64 Stone** into the Stonecutter to cut Stone Slabs, has room in their inventory for all 64 iterations, and holds **3 remaining uses**. Because `3 < 64`, the shift-click is cancelled with **0 uses deducted**. The player can normal-click 3 times to consume their remaining 3 uses cleanly.
+
+### Click-Type Safeguards
+
+The following clicks are blocked cleanly with **0 uses deducted** to prevent phantom charge loss:
+
+* **`NUMBER_KEY`** targeting an occupied hotbar slot.
+* **`SWAP_OFFHAND`** when the offhand slot is occupied.
+* **`DROP` / `CONTROL_DROP`** while the cursor holds an item.
+* **Occupied or incompatible cursor** clicks where the cursor is full or cannot stack with the output.
 
 ---
 
 ## Configuration Reference (`config.yml`)
-
-Stonecutter interception options are configured under `stations.stonecutter:` in `config.yml`:
 
 ```yaml
 # ==============================================================================
@@ -109,53 +113,46 @@ Stonecutter interception options are configured under `stations.stonecutter:` in
 
 stations:
   stonecutter:
-    # Enable stonecutter recipe interception and blueprint verification
+    # Enable Stonecutter recipe interception and blueprint verification
     enabled: true
 
-    # Display real-time locked preview icons in the stonecutter result slot
+    # Display locked output previews in the Stonecutter result slot
+    # (uses ux.prepare-preview.mode: LOCKED_OVERLAY | CUSTOM_ITEM | HIDE_RESULT)
     prepare-preview: true
+
+ux:
+  prepare-preview:
+    enabled: true
+    mode: "LOCKED_OVERLAY"
 ```
 
 ---
 
 ## Diagnostics & Edge Cases
 
-### 1. In-Game Permission Inspection (`/cb cani`)
+### Diagnostic Commands & Reports
 
-To test whether a player or rank can slice a specific block:
-
-```text
-/cb cani stonecut:deepslate_bricks
-```
-
-* **Unlocked Player**:
+* **`/cb cani stonecutter:<item>`**: Check Stonecutter restriction and unlock status:
   ```text
-  Item: Deepslate Bricks (Stonecutter)
-  Status: Restricted
-  Required Blueprint: master_masonry
-  Unlocked: YES (Remaining Uses: Unlimited)
+  /cb cani stonecutter:deepslate_bricks
   ```
+* **`/cb status`**: Confirm `stations.stonecutter.enabled`, `prepare-preview`, and world filter settings.
+* **`/cb validate`**: Validate Stonecutter blueprint YAML files before reloading.
+* **`exports/`**: Inspect `plugins/CraftingBlueprints/exports/minecraft_recipes.txt` and `registered_blueprints.txt` for exact output identifiers.
 
-* **Locked Player**:
-  ```text
-  Item: Deepslate Bricks (Stonecutter)
-  Status: Restricted
-  Required Blueprint: master_masonry
-  Unlocked: NO
-  ```
-
-### 2. Common Edge Cases & Troubleshooting
+### Common Edge Cases & Troubleshooting
 
 | Symptom | Cause | Solution |
 | :--- | :--- | :--- |
-| **Player cuts blocked block** | The restriction pattern omitted the `stonecut:` prefix or used an exact craft pattern (`craft:stone_bricks`). | Add `stonecut:<item>` or an unqualified wildcard `.*bricks` to `restrictions.restricted-items`. |
-| **Shift-click cuts fewer items than expected** | The player's blueprint has finite uses, or inventory space was limited. | Check remaining uses via `/cb info` or empty inventory slots to accommodate outputs. |
-| **Locked preview stuck in cursor** | A player attempted to grab a locked preview icon from the result slot. | Anti-extraction guard cancels the click and immediately purges stray preview items. |
+| **Player can still cut a restricted block** | Restriction used `craft:<item>` instead of `stonecutter:<item>` (or an unqualified pattern). | Add `stonecutter:<item>` to `restrictions.restricted-items` and run `/cb reload config`. |
+| **Shift-click cancelled with 0 blocks cut** | Player's remaining finite uses are fewer than `min(input_amount, inventory_fit_capacity)`. | Expected behavior (no partial shift-crafts). Normal-click to slice one block at a time within remaining uses. |
+| **Number key or offhand swap did nothing** | Target hotbar or offhand slot was already occupied. | Click-type safeguard prevented phantom use loss. Empty the target slot or use a normal click. |
+| **Locked preview disappears on click** | Anti-extraction guard prevents taking locked preview items from the result slot. | Expected security behavior. |
 
 ---
 
 ## Next Steps
 
-* [Enchanting Tables & Anvil Rules](enchanting-and-anvils.md) — Restricting enchantments, differential level checking, and anvil repairs.
-* [Workstations Interception Matrix](workstations-matrix.md) — Complete overview of all 7 production stations.
-* [Recipe Restriction Engine](../progression/recipe-restrictions.md) — Comprehensive guide to pattern matching and prefixes.
+* [Enchanting Tables & Anvil Rules](enchanting-and-anvils.md) — Tiered enchantment caps, threshold clamping, and anvil transaction guards.
+* [Locked Previews & Recipe Book Sync](previews-and-recipe-book.md) — Configuring preview modes across Crafting, Smithing, Stonecutter, and Anvil stations.
+* [Workstations Interception Matrix](workstations-matrix.md) — Complete overview of all intercepted workstations.

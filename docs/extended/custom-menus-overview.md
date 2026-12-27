@@ -131,6 +131,7 @@ templates:
       page_turn: { sound: "ITEM_BOOK_PAGE_TURN", volume: 0.8, pitch: 1.0 }
       error: { sound: "ENTITY_VILLAGER_NO", volume: 0.8, pitch: 0.9 }
       success: { sound: "ENTITY_EXPERIENCE_ORB_PICKUP", volume: 0.8, pitch: 1.3 }
+      back: { sound: "UI_BUTTON_CLICK", volume: 0.5, pitch: 0.9 }
     items:
       "#":
         material: BLACK_STAINED_GLASS_PANE
@@ -157,16 +158,18 @@ If a saved YAML file contains a syntax error (such as broken indentation or a st
 * The console reports the exact filename, line number, and column of the syntax error.
 
 ### 3. Multi-Server Cluster Distribution
-On Velocity/BungeeCord networks running the [Cluster File Distribution Bus](../storage/cluster-file-bus.md), `menus/` is automatically tracked alongside `blueprints/`, `images/`, `configs/`, and `loot/`. Editing a menu on the **Master Node** mirrors it to every **Worker Node** via MySQL and refreshes open player menus cluster-wide.
+On Velocity/BungeeCord networks running the [Cluster File Distribution Bus](../storage/cluster-file-bus.md) with `cluster.file-sync.enabled: true`, `menus/` is automatically mirrored alongside `blueprints/`, `images/`, `configs/`, and `loot/`. Editing a menu on the **Master Node** mirrors it to every **Worker Node** via MySQL and refreshes open player menus cluster-wide.
 
 ### 4. Administrative Commands & Permissions
 
 | Command | Permission | Description |
 | :--- | :--- | :--- |
 | `/cb validate menus` | `craftingblueprints.admin.validate` | Dry-run linter verifying row widths, undefined layout symbols, unknown materials, broken `[open_menu]` targets, and typos with closest-match suggestions. |
-| `/cb reload menus` | `craftingblueprints.reload.menus` | Reloads all files in `menus/`, refreshes open player menus, and pushes changes to Workers if running as Master. |
-| `/cb menu open <menu_id> [player]` | `craftingblueprints.menu.open.<menu_id>` *(or `.*`)* | Opens any registered built-in or custom menu ID directly (add `craftingblueprints.menu.others` when targeting another player). |
-| `/cb status` | `craftingblueprints.status` | Reports total loaded menus (core active, preset-themed, and custom menus). |
+| `/cb reload menus` | `craftingblueprints.admin.reload.menus` | Reloads all files in `menus/`, refreshes open player menus, and pushes changes to Workers if running as Master. |
+| `/cb menu open <menu_id> [player]` | `craftingblueprints.admin.menu.open.<menu_id>` *(or `.*`)* | Opens any registered built-in or custom menu ID directly (add `craftingblueprints.admin.menu.others` when targeting another player). |
+| `/cb shop [category] <player>` | `craftingblueprints.admin.shop.others` | Opens the blueprint shop home or a specific category for another player. |
+| `/cb item list` | `craftingblueprints.admin.item.list` | Opens the administrative blueprint catalog manager (also controls visibility of the Admin Catalog button in `main_menu`). |
+| `/cb status` | `craftingblueprints.admin.status` | Reports total loaded menus (core active, preset-themed, and custom menus). |
 
 ---
 

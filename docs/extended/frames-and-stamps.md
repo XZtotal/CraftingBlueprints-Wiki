@@ -9,7 +9,7 @@ The architectural frame, workstation badge, enchantment/potion level badge, and 
 
 ## 1. Corner Architectural Frames (`frame:`)
 
-Frames establish the structural geometry of the blueprint. `map.frame` accepts either a shorthand string (`frame: "rosette"`, `frame: "none"`) or a full configuration block with custom colors, corner highlights, or a 128×128 PNG frame overlay.
+Frames establish the structural geometry of the blueprint. `map.frame` accepts `false` to hide the frame, a shorthand style string (`frame: "rosette"`), or a full configuration block with custom colors, corner highlights, or a 128×128 PNG frame overlay.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -20,7 +20,7 @@ singles:
     map:
       theme: "royal"
       frame:
-        style: "rosette"          # bracket | chamfer | diamond | runic | rosette | star | clean | double | none
+        style: "rosette"          # bracket | chamfer | diamond | runic | rosette | star | clean | double
         color: "gold"             # Hex, named color, "rainbow", or "gradient:#c1:#c2"
         corner_color: "#FFFFFF"   # Optional corner stud/accent override (used by clean & double frames)
         # image: "frames/royal_custom_frame.png"  # Optional 128x128 custom PNG frame overlay
@@ -88,8 +88,8 @@ singles:
 
   <div class="theme-card">
     <img src="../assets/images/extended/frame_none.png" alt="Borderless Frame" />
-    <h4>Borderless (None)</h4>
-    <code>frame: "none"</code>
+    <h4>Borderless (Disabled)</h4>
+    <code>frame: false</code>
     <p>Removes all border elements for unobstructed edge-to-edge custom pixel art.</p>
   </div>
 
@@ -99,8 +99,9 @@ singles:
 
 | Property | Type *(Default)* | Description |
 | :--- | :--- | :--- |
-| `frame.style` | String *(Theme)* | Geometry: `bracket`, `chamfer`, `diamond`, `runic`, `rosette`, `star`, `clean`, `double`, or `none`. |
-| `frame.color` | String *(Theme)* | Solid hex (`#facc15`), named color (`gold`), gradient (`gradient:#00AAFF:#00FFAA`), or `rainbow`. |
+| `frame.show` | Boolean *(`true`)* | Set `false` (or `frame: false`) to hide the frame layer. |
+| `frame.style` | String *(Theme)* | Geometry: `bracket`, `chamfer`, `diamond`, `runic`, `rosette`, `star`, `clean`, or `double`. |
+| `frame.color` | String *(Theme)* | Solid color (`#RGB`, `#RRGGBB`, `#AARRGGBB`, calibrated US-spelling named color, or live rarity ID from `rarities:`), gradient (`gradient:#00AAFF:#00FFAA`), `rainbow`, or `rainbow_linear`. |
 | `frame.corner_color` | String *(Auto)* | Contrasting corner stud/accent color for `clean` and `double` frames. |
 | `frame.image` | String *(`null`)* | Optional 128×128 transparent PNG overlay (relative to `images/`) rendered on the frame layer. |
 
@@ -108,7 +109,7 @@ singles:
 
 ## 2. Frame Colors, Gradients & Drafting Borders (`frame.color` & `border:`)
 
-Override frame linework with hex colors, named colors, continuous perimeter gradients, or chromatic rainbows—and optionally pair them with independent `border:` inner/outer hairline rules (which work on both themed canvases and custom PNG backgrounds):
+Override frame linework with canonical solid colors (`#RGB`, `#RRGGBB`, `#AARRGGBB`, calibrated US-spelling named colors such as `gold`, `cyan`, `gray`, or live rarity IDs from `rarities:`), continuous perimeter gradients (`gradient:<c1>:<c2>...`), or rainbow sweeps (`rainbow` / `rainbow_linear`). You can also pair frames with independent `border:` inner and outer hairline rules on both themed canvases and custom PNG backgrounds:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -166,10 +167,10 @@ singles:
 
 ## 3. Workstation Plaque Badges (`badge:`)
 
-Workstation badges are anchored in the top-left corner (or any custom `x`, `y` coordinate), communicating which crafting station is required for the schematic. `map.badge` accepts a shorthand station name (`"crafting"`, `"enchanting_table"`, `"stonecutter"`), a `.png` image path, `false`/`"none"`, or a full block.
+Workstation badges are anchored in the top-left corner (or any custom `x`, `y` coordinate), communicating which crafting station is required for the schematic. `map.badge` accepts a shorthand station name (`"crafting"`, `"enchant_table"`, `"stonecutter"`), a `.png` image path, `false`/`"none"`, or a full block.
 
 !!! note "Automatic Workstation Badge Preservation"
-    When a single blueprint declares a specific `station:` (such as `BLAST_FURNACE`, `STONECUTTER`, or `ENCHANTING_TABLE`) or targets a potion/enchantment domain, the theme preset **never overrides** the domain's workstation badge—only an explicit `map.badge:` block in your YAML replaces it.
+    When a single blueprint declares a specific `station:` (such as `BLAST_FURNACE`, `STONECUTTER`, or `ENCHANT_TABLE`) or targets a potion/enchantment domain, the theme preset **never overrides** the domain's workstation badge—only an explicit `map.badge:` block in your YAML replaces it.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -180,7 +181,7 @@ singles:
       theme: "forge"
       badge:
         show: true
-        type: "smithing"             # crafting | anvil | enchanting_table | brewing | smithing | furnace | blast_furnace | smoker | campfire | stonecutter | vanilla item
+        type: "smithing"             # crafting | anvil | enchant_table | brewing_stand | smithing | furnace | blast_furnace | smoker | campfire | stonecutter | none | vanilla item
         # image: "badges/guild.png"  # Optional custom PNG icon relative to images/
         size: 16                     # Icon pixel size (8..48, default: 16)
         style: "beveled"             # beveled (metallic plaque) | flat (solid box + border) | icon_only
@@ -218,7 +219,7 @@ singles:
   <div class="theme-card">
     <img src="../assets/images/extended/badge_brewing.png" alt="Brewing Stand Badge" />
     <h4>Brewing Stand</h4>
-    <code>badge: "brewing"</code>
+    <code>badge: "brewing_stand"</code>
     <p>Marks brewing stand alchemy and potion recipes.</p>
   </div>
 
@@ -232,7 +233,7 @@ singles:
   <div class="theme-card">
     <img src="../assets/images/extended/badge_enchanting.png" alt="Enchanting Table Badge" />
     <h4>Enchanting Table</h4>
-    <code>badge: "enchanting_table"</code>
+    <code>badge: "enchant_table"</code>
     <p>Marks direct Enchanting Table blueprints.</p>
   </div>
 
@@ -258,9 +259,9 @@ singles:
   </div>
 
   <div class="theme-card">
-    <img src="../assets/images/extended/badge_none.png" alt="Badge None" />
-    <h4>Disabled (None)</h4>
-    <code>badge: "none"</code>
+    <img src="../assets/images/extended/badge_none.png" alt="Badge Disabled" />
+    <h4>Disabled</h4>
+    <code>badge: false</code>
     <p>Leaves the top-left corner completely clear.</p>
   </div>
 
@@ -271,6 +272,9 @@ singles:
 ## 4. Authentication Status Stamps (`stamp:`)
 
 Status stamps are anchored in the top-right corner by default, communicating the blueprint's durability mode, lifetime, remaining craft uses, or a custom PNG seal.
+
+- **Built-In Theme Auto-Stamps**: Built-in themes default to `stamp.text: null`, automatically rendering `∞` (`wax_seal`) for permanent blueprints, the formatted duration (`clock`) for timed blueprints, or `+{uses}` (`signet`) for limited-use blueprints.
+- **Hiding Stamps**: String shorthands (such as `"none"` or `"wax_seal~PERM~gold"`) are not supported on `map.stamp`. Hide a stamp with `stamp: false` or `stamp: { show: false }`.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -283,7 +287,7 @@ singles:
       theme: "royal"
       stamp:
         show: true
-        style: "wax_seal"       # clock | box | plaque | wax_seal | signet | uses_seal | medal | image | none
+        style: "wax_seal"       # clock | box | plaque | wax_seal | signet | medal | image | none
         text: "ROYAL"           # Literals, "inf2", {uses}, {time}
         # image: "stamps/guild_seal.png"  # Custom PNG when style: "image"
         # size: 22                        # Target pixel size (8..64) for style: "image"
@@ -295,7 +299,7 @@ singles:
         outline:
           show: true            # Glowing procedural contour around the stamp
           width: 2              # Thickness in pixels (1..8)
-          color: "gold"         # Hex, named, gradient, or "rainbow"
+          color: "gold"         # Solid color, gradient, "rainbow", or "rainbow_linear"
           opacity: 0.9
           attenuation: 0.5      # Radial soft falloff
 ```
@@ -341,9 +345,9 @@ singles:
 
   <div class="theme-card">
     <img src="../assets/images/extended/stamp_uses_seal.png" alt="Signet Ribbon Wax Seal" />
-    <h4>Faceted Signet / Uses Seal</h4>
+    <h4>Faceted Signet Seal</h4>
     <code>style: "signet"</code>
-    <p>Octagonal faceted seal with notched ribbon tails (automatically selected for limited-use themed blueprints; alias <code>uses_seal</code>).</p>
+    <p>Octagonal faceted seal with notched ribbon tails (automatically selected for limited-use themed blueprints).</p>
   </div>
 
   <div class="theme-card">
@@ -373,9 +377,9 @@ singles:
 
 | Property | Type *(Default)* | Description |
 | :--- | :--- | :--- |
-| `show` | Boolean *(`true`)* | Whether the status stamp is drawn. Accepts shorthand `stamp: false`. |
-| `style` | String *(Auto)* | `wax_seal`, `clock`, `box`, `plaque`, `signet` (`uses_seal`), `medal`, `image`, or `none`. Auto-sets to `image` when `stamp.image` is defined. |
-| `text` | String *(Auto)* | Stamp text or duration string (e.g. `24h`, `PERM`, `inf2`, `+10`, `{uses}`, `{time}`). |
+| `show` | Boolean *(`true`)* | Whether the status stamp is drawn. Hide with `stamp: false` or `stamp: { show: false }` (string shorthands are not supported). |
+| `style` | String *(Auto)* | `clock`, `box`, `plaque`, `wax_seal`, `signet`, `medal`, `image`, or `none`. Auto-sets to `image` when `stamp.image` is defined. |
+| `text` | String *(Auto)* | Stamp text or duration string (e.g. `24h`, `PERM`, `inf2`, `+10`, `{uses}`, `{time}`). Built-in themes default to `null` (auto-rendering `∞`, duration, or `+{uses}`). |
 | `image` | String *(`null`)* | Custom PNG stamp path relative to `images/` (automatically selects `style: "image"`). |
 | `size` | Int `8..64` *(`22`)* | Target pixel size for custom PNG stamps (`style: "image"`). |
 | `show_text` | Boolean *(`false`)* | Whether to overlay `text` on top of a custom `style: "image"` stamp. |

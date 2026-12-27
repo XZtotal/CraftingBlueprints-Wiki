@@ -17,15 +17,23 @@ Every entry under `menus:` supports the following core properties:
 # yaml-language-server: $schema=./menu.schema.json
 menus:
   my_custom_hub:
-    type: CUSTOM                     # MenuType (see Built-In Views guide)
+    type: CUSTOM                     # MAIN_HUB | PLAYER_BLUEPRINTS | SHOP_HOME | SHOP_CATEGORY | SINGLE_INFO | RECIPE_VIEWER | RECIPE_SOURCES | PACKAGE_INFO | MYSTERY_INFO | CONFIRM_ACTION | CUSTOM
     priority: 100                    # Optional explicit precedence override
-    templates: [base_theme]          # Single string (template:) or list (templates:)
+    templates: [base_theme]          # Ordered list of template names (strictly a list)
     title: "<dark_gray><bold>Blacksmith Guild</bold></dark_gray>"
     inventory_type: CHEST            # CHEST (default, 1-6 rows) | HOPPER (5 slots) | DROPPER (9 slots)
     rows: 4                          # Optional explicit row count for CHEST (inferred from layout if omitted)
     permission: "guild.blacksmith"   # Optional permission gate required to open (for CUSTOM menus)
     update_interval_ticks: 20        # Live periodic refresh in ticks (0 = off; minimum active = 10)
     click_cooldown_ms: 120           # Per-player anti-spam click throttle in ms (0 = disabled)
+
+    sounds:                          # Each slot is strictly { sound, volume, pitch } or false
+      open: { sound: "BLOCK_CHEST_OPEN", volume: 0.4, pitch: 1.4 }
+      click: { sound: "UI_BUTTON_CLICK", volume: 0.7, pitch: 1.2 }
+      page_turn: { sound: "ITEM_BOOK_PAGE_TURN", volume: 0.8, pitch: 1.0 }
+      error: { sound: "ENTITY_VILLAGER_NO", volume: 0.8, pitch: 0.9 }
+      success: { sound: "ENTITY_EXPERIENCE_ORB_PICKUP", volume: 0.8, pitch: 1.3 }
+      back: { sound: "UI_BUTTON_CLICK", volume: 0.5, pitch: 0.9 }
 
     progress_bar:                    # Optional custom styling for {progress_bar}
       length: 10
@@ -45,6 +53,14 @@ menus:
         material: ANVIL
         name: "<gold><bold>Forge Overview</bold></gold>"
 ```
+
+### Strict YAML Schema Rules
+- **`templates:`**: Strictly a YAML list of template names.
+- **Inheritance reset**: Use `inherit: false` in `default:` or `file_default:` to sever parent folder defaults.
+- **`sounds.<slot>`**: Strictly an object `{ sound, volume, pitch }` or `false` (`open`, `click`, `page_turn`, `error`, `success`, `back`).
+- **`actions:`**: Strictly `Map<Trigger, List<String>>` (each trigger maps to a YAML list of action strings).
+- **`when:`**: Strictly a single `String` expression using `!`, `&&`, and `||` (YAML lists of conditions are not supported).
+- **`states`, `layout`, `item_flags`**: Strictly YAML lists.
 
 ### ASCII `layout:` Rules
 Each character in `layout:` maps directly to a symbol defined under `items:` (or `content.symbol` for paginated grids):
@@ -79,8 +95,8 @@ Every static button, conditional state variant, paginated entry template, and `e
 | `lore` | List\<String\> *(`[]`)* | MiniMessage lines or `lang:<key>`. Wraps automatically using `ux.menu.max-lore-line-length` (default `60`). |
 | `inherit_item` | String *(`null`)* | Copies visual/action properties from another symbol in the same menu (e.g. `inherit_item: "#"`). |
 | `widget` | String *(`null`)* | Binds a built-in stateful widget (see [Built-In Views & Widgets](custom-menus-views-and-shop.md)). |
-| `states` | List \| Map *(`[]`)* | Conditional variants evaluated top-to-bottom (`when:` / `fallback: true`) or keyed by widget state. |
-| `actions` | Map *(`{}`)* | Click actions per trigger (`left`, `right`, `shift_left`, `shift_right`, `middle`, `any`). |
+| `states` | List\<Object\> *(`[]`)* | Ordered conditional variants evaluated top-to-bottom (`when:` string expression / `fallback: true`). |
+| `actions` | Map\<Trigger, List\<String\>\> *(`{}`)* | Click actions per trigger (`left`, `right`, `shift_left`, `shift_right`, `middle`, `any`). |
 
 ### Resource-Pack UI Example (`hide_tooltip`, `item_model` & `custom_model_data`)
 
@@ -122,8 +138,9 @@ templates:
 Prefix any lore line with `{?flag}` to display it **only** when `flag` is true/non-empty, or `{?!flag}` to display it only when false/empty. Omitted lines leave **zero blank gaps**:
 
 ```yaml
+# yaml-language-server: $schema=./menu.schema.json
 lore:
-  - "{?rarity}<gray>Rarity:</gray> {rarity}"
+  - "{?has_rarity}<gray>Rarity:</gray> {rarity}"
   - "{?is_buyable}<green>Shop Price:</green> <gold>{buy_price_formatted}</gold>"
   - "{?!is_buyable}<dark_gray>Loot &amp; Quest Exclusive</dark_gray>"
   - "{?has_recipe}<yellow>Right-Click:</yellow> <gray>View Recipe</gray>"
@@ -139,6 +156,7 @@ When PlaceholderAPI is installed, any `%placeholder%` inside menu titles, item n
 Items can dynamically change icon, glow, lore, and click actions based on live player or menu conditions. Conditions evaluate top-to-bottom and render the first matching entry (falling back to `fallback: true`):
 
 ```yaml
+# yaml-language-server: $schema=./menu.schema.json
 items:
   "S":
     states:
@@ -163,14 +181,14 @@ items:
 ```
 
 ### Supported Condition Predicates
-Combine predicates with `!` (negation), `&&` (AND), and `||` (OR):
+`when:` is strictly a single `String` expression combining predicates with `!` (negation), `&&` (AND), and `||` (OR):
 
 | Category | Supported Predicates |
 | :--- | :--- |
 | **Navigation & Pagination** | `has_previous_page`, `has_next_page`, `has_previous_menu`, `is_empty` |
-| **Main Hub & Shop** | `shop_enabled`, `can_open_shop`, `team_sharing_enabled`, `is_sharing_enabled` |
-| **Player Catalog State** | `showing_missing`, `can_toggle_missing`, `has_search`, `has_station_filter`, `has_rarity_filter`, `category == <CAT>`, `state == <STATE>`, `source == <SRC>`, `rarity == <ID>` |
-| **Blueprint Context** | `is_permanent`, `has_uses`, `has_time`, `has_owner`, `is_owner`, `has_rarity`, `has_max_level`, `is_enchantment`, `has_station`, `has_recipe`, `has_sources`, `has_requirements`, `meets_requirements`, `is_buyable`, `can_buy`, `gui_purchase_enabled`, `is_owned`, `is_file_managed`, `has_badge`, `has_discount`, `has_extra_costs`, `has_partial_owned`, `has_remaining_limit`, `can_buy_as_item`, `already_owned` |
+| **Main Hub & Shop** | `shop_enabled`, `can_open_shop`, `team_sharing_enabled`, `is_sharing_enabled`, `has_benefit`, `has_partial_owned`, `has_discount`, `has_extra_costs`, `has_badge`, `has_remaining_limit`, `has_category_permission`, `is_all_owned`, `is_featured`, `can_buy_as_item`, `can_confirm_unlock`, `can_confirm_item`, `is_search_mode` |
+| **Player Catalog State** | `showing_missing`, `can_toggle_missing`, `has_search`, `has_station_filter`, `has_rarity_filter`, `is_locked_only_view`, `category == <CAT>`, `state == <STATE>`, `source == <SRC>`, `rarity == <ID>` |
+| **Blueprint Context** | `is_permanent`, `has_uses`, `has_time`, `has_owner`, `is_owner`, `is_enchantment`, `has_max_level`, `has_station`, `has_recipe`, `has_sources`, `has_locked_level_threshold`, `has_rarity`, `has_requirements`, `is_buyable`, `can_buy`, `gui_purchase_enabled`, `is_file_managed`, `has_catalog_info` |
 | **Permissions & PAPI** | `permission:<node>`, `papi:<placeholder> <op> <value>` (operators: `==`, `!=`, `>=`, `<=`, `>`, `<`) |
 
 ---
@@ -182,6 +200,7 @@ Configure click handlers per mouse/keyboard trigger under `actions:`:
 * **Triggers**: `left`, `right`, `shift_left`, `shift_right`, `middle`, `any`.
 
 ```yaml
+# yaml-language-server: $schema=./menu.schema.json
 actions:
   left:
     - "[sound] UI_BUTTON_CLICK 0.8 1.2"
@@ -197,15 +216,15 @@ actions:
 | **Navigation** | `[open_menu] <menu_id> [key=value ...]` | Opens any registered core or custom menu, optionally passing filter parameters (e.g. `category=POTIONS`, `station=ANVIL`, `locked=LOCKED_ONLY`, `source=PERSONAL`, `rarity=legendary`). |
 | | `[open_shop] [category]` | Opens `shop_home` or jumps directly to a flat shop category (`shop_category`). |
 | | `[open_info] [blueprint_id]` | Opens `single_info`, `package_info`, or `mystery_info` for the clicked entry or explicit ID. |
-| | `[open_sources]` | Opens `recipe_sources` listing all blueprints that grant the clicked recipe. |
+| | `[open_sources] [recipe_key]` | Opens `recipe_sources` listing all blueprints that grant the clicked recipe (or explicit `recipe_key`). |
 | | `[open_recipe] [blueprint_id]` | Opens the visual `recipe_viewer` for the clicked recipe or explicit ID. |
-| | `[open_admin_catalog]` | Opens `/cb item list` (verifies `craftingblueprints.item.list`). |
+| | `[open_admin_catalog]` | Opens `/cb item list` (verifies `craftingblueprints.admin.item.list`). |
 | | `[toggle_team_sharing]` | Toggles the player's team sharing preference (`/cb share toggle`) and refreshes the menu. |
-| | `[back]` / `[close]` / `[refresh]` | Navigates to the previous menu in the stack, closes the GUI, or re-renders live state. |
+| | `[back]` / `[close]` / `[refresh]` | Navigates to the previous menu in the stack, closes the GUI (**`[close]` permanently clears the navigation stack and `/cb return` history**), or re-renders live state. |
 | **Pagination** | `[next_page]`, `[previous_page]`, `[first_page]`, `[last_page]`, `[set_page] <n>` | Controls pagination across paginated menus and multi-recipe viewers. |
-| **Filters & Search** | `[cycle_category]`, `[set_category] <cat>`, `[cycle_station]`, `[set_station] <st>`, `[cycle_state]`, `[set_state] <st>`, `[cycle_source]`, `[set_source] <src>`, `[cycle_rarity]`, `[set_rarity] <id>`, `[cycle_sort]`, `[set_sort] <sort>`, `[toggle_missing]`, `[set_missing] <mode>`, `[cycle_shop_filter]`, `[set_shop_filter] <mode>`, `[search]`, `[clear_search]`, `[reset_filters]` | Controls interactive catalog/shop filters and triggers the Anvil (or Chat) search prompt. |
-| **Economy** | `[buy] [blueprint_id] [--item] [--confirm]`<br>`[buy_item] [blueprint_id] [--confirm]` | Initiates an atomic purchase through the official economy engine (routing through `confirm_action` by default). In non-shop menus, requires `ux.menu.allow-gui-purchase-actions: true` in `config.yml`. |
-| | `[confirm]` / `[cancel]` | Used inside `confirm_action` to commit or abort a pending confirmation. |
+| **Filters & Search** | `[cycle_category]`, `[set_category] <cat>`, `[cycle_station]`, `[set_station] <st>`, `[cycle_state]`, `[set_state] <st>`, `[cycle_source]`, `[set_source] <src>`, `[cycle_rarity]`, `[set_rarity] <id>`, `[cycle_sort]`, `[set_sort] <sort>`, `[cycle_missing]`, `[set_missing] <UNLOCKED_ONLY\|ALL\|LOCKED_ONLY>`, `[cycle_shop_filter]`, `[set_shop_filter] <filter>`, `[search]`, `[clear_search]`, `[reset_filters]` | Controls interactive catalog/shop filters and triggers the Anvil (or Chat) search prompt. |
+| **Economy** | `[buy] [blueprint_id] [--item] [--confirm\|--no-confirm]` | Initiates an atomic purchase through the economy engine (routing through `confirm_action` by default unless `--no-confirm` is set). In non-shop menus, requires `ux.menu.allow-gui-purchase-actions: true` in `config.yml`. |
+| | `[confirm] [--unlock\|--item]` / `[cancel]` | Used inside `confirm_action` to commit a direct unlock (`--unlock`), physical item delivery (`--item`), or abort the confirmation. |
 | **Feedback** | `[message] <minimessage\|lang:key>`<br>`[actionbar] <minimessage\|lang:key>`<br>`[sound] <sound> [volume] [pitch]` | Sends localized chat/actionbar feedback or plays a sound effect to the clicking player. |
 | **Commands** | `[player_command] <cmd>` | Dispatches a command as the clicking player (strictly respecting their permissions). |
 | | `[console_command] <cmd>` | Dispatches a command from the server console. |

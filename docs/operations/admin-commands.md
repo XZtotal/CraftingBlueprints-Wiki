@@ -1,27 +1,33 @@
 # Admin Operations & Scaffolding
 
-CraftingBlueprints provides a comprehensive administrative command suite designed for production server networks. Built with operational safety as a core principle, administrative commands feature strict argument bounds sanitization, zero-downtime subsystem reloads, non-destructive offline dry-run validation, and automated recipe scaffolding.
+Administrative `/cb` commands (aliases: `/cb`, `/craftingblueprints`, `/blueprints`) for blueprint distribution, hot-reloading, dry-run validation, database management, cluster synchronization, loot testing, update checks, and recipe scaffolding.
 
 ---
 
 ## Administrative Subcommands Reference Table
 
-All administrative commands require elevated operator status or explicit permission nodes configured through your permission manager (such as [LuckPerms](luckperms-permissions.md)).
+All administrative commands use the unified `craftingblueprints.admin.*` permission tree (default: `op`; see [LuckPerms Guide & OP Isolation](luckperms-permissions.md)).
 
-| Command | Permission *(Default)* | Description |
+| Command | Permission *(Default: `op`)* | Description |
 | :--- | :--- | :--- |
-| **`/cb give <player> <id> [amount]`** | `craftingblueprints.give` *(op)* | Spawns physical blueprint items with bounds validation and overflow drop protection. |
-| **`/cb reload [scope]`** | `craftingblueprints.reload` *(op)* | Hot-reloads `all`, `blueprints`, `config`, `lang`, `images`, `exports`, `loot`, or `menus`. |
-| **`/cb validate [scope]`** | `craftingblueprints.admin.validate` *(op)* | Dry-run linting across `all`, `blueprints`, or `menus`. |
-| **`/cb status`** | `craftingblueprints.admin.status` *(op)* | Shows node role, plugin version & update status, database ping, schema/`config-version`, loaded blueprints/menus, and cluster status. |
-| **`/cb update [check]`** | `craftingblueprints.admin.update` *(op)* | Shows missed releases, priority/security advisories, and changelog link (`check` forces a live lookup). |
-| **`/cb db <subcommand>`** | `craftingblueprints.admin.db` *(op)* | Runs `status`, `history`, `validate`, `backup`, or console-only `migrate-storage`. |
-| **`/cb economy reset-limits <player> [target]`** | `craftingblueprints.admin.economy.reset-limits` *(op)* | Resets per-player purchase caps and cooldowns for one blueprint, `group:<id>`, or `all`. |
-| **`/cb generate <source> [flags]`** | `craftingblueprints.admin.generate` *(op)* | Scans Bukkit recipes or ItemsAdder/Nexo/Oraxen items and scaffolds YAML blueprints. |
-| **`/cb preset <subcommand> [flags]`** | `craftingblueprints.admin.preset` *(op)* | Runs `list`, `apply`, `remove`, `export`, or `download` for 1-click progression packs. |
-| **`/cb item list`** | `craftingblueprints.item.list` *(op)* | Opens the paginated admin blueprint catalog with filters and search. |
-| **`/cb item duplicate <source> <target>`** | `craftingblueprints.item.duplicate` *(op)* | Clones an existing blueprint into an editable manual copy (`is_file_managed: false`). |
-| **`/cb export [target]`** | `craftingblueprints.admin.export` *(op)* | Generates text audits (`all`, `recipes`, `groups`, `blueprints`, `summary`), full `web-export`, or public `web-export-public`. |
+| **`/cb reload [all\|blueprints\|config\|lang\|images\|exports\|loot\|menus]`** | `craftingblueprints.admin.reload`<br>*(+ `.admin.reload.<scope>`)* | Hot-reloads one or all plugin subsystems without restarting. |
+| **`/cb give <player> <id> [amount]`** | `craftingblueprints.admin.give` | Spawns physical blueprint items with bounds validation and overflow drop protection. |
+| **`/cb add` / `set` / `remove`** | `craftingblueprints.admin.add`<br>`craftingblueprints.admin.set`<br>`craftingblueprints.admin.remove` | Directly grants, replaces, or revokes unlocked blueprints on a player's profile. |
+| **`/cb status`** | `craftingblueprints.admin.status` | Shows node role, plugin version & update status, database ping, table prefix, schema/`config-version`, loaded blueprints/menus, and cluster status. |
+| **`/cb validate [all\|blueprints\|menus]`** | `craftingblueprints.admin.validate` | Dry-run linting across `all`, `blueprints`, or `menus`. |
+| **`/cb debug`** | `craftingblueprints.admin.debug` | Displays plugin RAM usage, cache occupancy, and scheduled task diagnostics. |
+| **`/cb update [check]`** | `craftingblueprints.admin.update` | Shows cached version report, priority/CVE advisories, missed releases, and changelog/download links (`check` forces a live lookup). |
+| **`/cb item <subcommand>`** | `craftingblueprints.admin.item.<subcommand>`<br>*(bundle: `craftingblueprints.admin.item.*`)* | Runs `create`, `edit`, `edit-name`, `edit-lore`, `delete`, `delete-undo`, `list`, `remove-owner`, `get`, or `duplicate`. |
+| **`/cb menu <player>`** | `craftingblueprints.admin.menu.others` | Opens another player's progression catalog. |
+| **`/cb menu open <menu_id> [player]`** | `craftingblueprints.admin.menu.open.<menu_id>`<br>*(wildcard: `craftingblueprints.admin.menu.open.*`)* | Opens a specific registered or custom declarative menu. |
+| **`/cb shop [category] <player>`** | `craftingblueprints.admin.shop.others` | Opens the Blueprint Shop (or a specific category) for another player. |
+| **`/cb preset <list\|apply\|remove\|export\|download>`** | `craftingblueprints.admin.preset.<subcommand>` | Manages progression presets (supports `--price-scale <factor>`). |
+| **`/cb generate <source> [flags]`** | `craftingblueprints.admin.generate` | Scans registered recipes or ItemsAdder/Nexo/Oraxen items and scaffolds YAML blueprints. |
+| **`/cb cluster <status\|diff\|push\|pull>`** | `craftingblueprints.admin.cluster.<subcommand>` | Inspects cluster status and synchronizes mirrored configuration files across MySQL/MariaDB nodes. |
+| **`/cb loot <roll\|test>`** | `craftingblueprints.admin.loot.roll`<br>`craftingblueprints.admin.loot.test` | Rolls a loot pool for a player or runs a virtual simulation (`/cb loot test <table_key> [iterations] [luck]`). Reload loot files via `/cb reload loot`. |
+| **`/cb export [target]`** | `craftingblueprints.admin.export.diagnostics`<br>`craftingblueprints.admin.export.web` | Generates text audits (`all`, `recipes`, `groups`, `blueprints`, `summary`), full `web-export`, or public `web-export-public`. |
+| **`/cb db <status\|history\|validate\|backup\|migrate-storage>`** | `craftingblueprints.admin.db.<subcommand>` | Inspects database state/history, validates checksums/integrity, triggers SQLite backups, or runs console-only storage migrations. |
+| **`/cb economy reset-limits <player> [blueprint_id\|group:<id>\|all]`** | `craftingblueprints.admin.economy.reset-limits` | Resets per-player purchase caps and cooldowns for one blueprint, `group:<id>`, or `all`. |
 
 !!! note "RCON & Remote Console Output Guarantee"
     All CraftingBlueprints commands invoked over RCON or control-panel remote consoles mirror their formatted responses directly to the server console—including asynchronous callbacks—so command output is never silently lost after an RCON packet closes.
@@ -47,7 +53,7 @@ Awards physical blueprint items to online players. Ideal for quest rewards, dona
 - **Quantity Bounds**: `amount` must be between `1` and `2304` (a full 36-slot inventory of 64-item stacks). Zero, negative, non-numeric, or larger values are rejected immediately.
 
 - **Physical Leftover Preservation (Anti-Loss Protection)**:
-  When invoking `inventory.addItem(...)`, any items that cannot fit into the target player's inventory are captured in the leftovers map. The engine **never deletes overflowing items silently**; instead, all unplaced `ItemStack` instances are spawned directly at `player.location` in the world via `world.dropItem(...)` and an inventory full notice is returned.
+  Any items that cannot fit into the target player's inventory are never deleted silently; all overflowing items are dropped directly at the player's location and an inventory-full notice is returned.
 
 ---
 
@@ -82,7 +88,7 @@ Reloads specific subsystems of the plugin in real time without requiring a serve
 ```
 
 !!! warning "Never Use Bukkit `/reload`"
-    Running Minecraft's global `/reload` command causes memory leaks, breaks database connection pools (HikariCP), and corrupts player sessions. Always use `/cb reload [target]` for seamless in-game configuration updates.
+    Running Minecraft's global `/reload` command causes memory leaks, breaks database connection pools (HikariCP), and corrupts player sessions. Always use `/cb reload [scope]` for live configuration updates.
 
 ---
 
@@ -135,9 +141,10 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 | Component / Metric | Status / Value | Operational Notes |
 | :--- | :--- | :--- |
 | **Server ID** | `9e7f4c21-b32a-49e0-811d-25a80f83ec10` | Unique node cluster instance |
+| **Plugin Version** | `v1.0.0 (Up to date)` | Installed version & update checker state (`NORMAL`, `RECOMMENDED`, or `CRITICAL`) |
 | **Role** | `Master` (`cluster.is-master: true`) | Primary file watcher &amp; signal coordinator |
-| **Database** | `MySQL` / `MariaDB` / `SQLite` (Ping: 4ms \| Pool: 2/10) | Active persistent storage pool & table prefix (`cb_`) |
-| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 6` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
+| **Database** | `MySQL` / `MariaDB` / `SQLite` (Ping: 4ms \| Pool: 2/10) | Active persistent storage pool & `database.table-prefix` (`cb_`) |
+| **Schema & Config** | `Schema V1 (Up to date)` \| `config-version: 1` | Database migration state (`Baseline`/`Up to date`/`Pending`/`Downgrade`) |
 | **File Watcher** | `Active` (`blueprints/` \| 1500ms debounce) | Automatic hot-reload pipeline |
 | **Cached Items** | `142 total` (138 file-managed, 4 manual) | In-memory blueprint catalog index |
 | **Loaded Menus** | `10 core, 2 custom` | Active declarative menus & shop categories |
@@ -152,9 +159,19 @@ Displays comprehensive runtime telemetry, database health, memory utilization, a
 
 ---
 
+### 4b. Runtime Diagnostics (`/cb debug`)
+
+Governed by `craftingblueprints.admin.debug` (default `op`), `/cb debug` prints live plugin memory usage (RAM), active cache occupancy (items, players, and map buffers), and scheduled background task diagnostics.
+
+```bash
+/cb debug
+```
+
+---
+
 ### 5. Database Diagnostics, Backups & Storage Migration (`/cb db`)
 
-Governed by permission `craftingblueprints.admin.db` (child of `craftingblueprints.admin`, default `op`), the `/cb db` suite provides operational observability and cross-engine migration tooling:
+Governed by `craftingblueprints.admin.db` (and granular child permissions `.status`, `.history`, `.validate`, `.backup`, `.migrate-storage`, default `op`), the `/cb db` suite provides operational observability and cross-engine migration tooling:
 
 ```bash
 # Inspect engine, table prefix, schema version, distributed lock, and row counts:
@@ -203,7 +220,7 @@ Governed by permission `craftingblueprints.admin.economy.reset-limits` (child of
 
 ### 7. In-Game Catalog & Immutability (`/cb item`)
 
-The `/cb item` command suite provides administrative inspection and duplication tools.
+The `/cb item` command suite (`craftingblueprints.admin.item.*`, with granular permissions per subcommand: `create`, `edit`, `edit-name`, `edit-lore`, `delete`, `delete-undo`, `list`, `remove-owner`, `get`, `duplicate`) provides administrative inspection and management tools.
 
 ```bash
 # Opens the paginated administrative catalog:
@@ -236,7 +253,7 @@ Use `/cb generate` to scan registered Bukkit recipes or external custom item plu
 
 | Source Identifier | Source Description | Content Scanned |
 | :--- | :--- | :--- |
-| `minecraft` | Vanilla Minecraft recipes | All craftable recipes registered in `Bukkit.recipeIterator()`. |
+| `minecraft` | Vanilla Minecraft recipes | All craftable recipes registered on the server. |
 | `weapons` | Built-in category | Swords, axes, bows, crossbows, tridents, maces, shields, arrows. |
 | `armor` | Built-in category | Helmets, chestplates, leggings, boots, horse armor, turtle shells. |
 | `tools` | Built-in category | Pickaxes, shovels, hoes, fishing rods, flint and steel, shears, brushes. |
@@ -289,10 +306,10 @@ Generates a package blueprint containing up to 24 tool blueprints bundled into a
 ```bash
 /cb generate itemsadder:weapons --price-scale 2.0 --out custom/ia_weapons.yml
 ```
-Scans ItemsAdder's internal item registry via zero-dependency reflection, preserves custom item model data (`custom_model_data`), registers the `ia:` item namespace, and writes schema-valid YAML blueprints.
+Scans ItemsAdder's item registry, preserves custom item model data (`custom_model_data`), registers the `ia:` item namespace, and writes schema-valid YAML blueprints.
 
 ```yaml
-# yaml-language-server: $schema=../blueprint.schema.json
+# yaml-language-server: $schema=./blueprint.schema.json
 # Generated by CraftingBlueprints Auto-Scaffolder
 singles:
   ia_ruby_sword:
@@ -314,17 +331,19 @@ singles:
 
 ## Update Checker & Security Advisories (`/cb update`)
 
-CraftingBlueprints periodically checks [`releases.json`](../releases.json) to detect newer versions and highlight release priorities (`NORMAL`, `RECOMMENDED`, or `CRITICAL` for security/CVE fixes). If your server is multiple versions behind and any skipped version was marked `CRITICAL`, the alert escalates to `CRITICAL` automatically.
+Governed by `craftingblueprints.admin.update` (default `op`), `/cb update` inspects plugin version status against `https://cb.xztotal.com/releases.json` and surfaces release priorities (`NORMAL`, `RECOMMENDED`, or `CRITICAL` for security/CVE fixes). If your server is multiple versions behind and any skipped release is marked `CRITICAL`, the effective priority escalates to `CRITICAL` automatically.
 
 ```bash
-# View cached update status, missed release highlights, and changelog link:
+# Display cached version report, priority badge, security advisories/CVEs,
+# up to 5 missed releases with highlights, and changelog/download links:
 /cb update
 
-# Force a live check (rate-limited to once every 10 seconds):
+# Force an async live check against https://cb.xztotal.com/releases.json
+# (works even when updates.version-check.enabled: false; rate-limited to once every 10s):
 /cb update check
 ```
 
-Configure update checks and admin join notifications in `config.yml`:
+Configure update checks and admin join notifications (`craftingblueprints.admin.notifications`) in `config.yml`:
 
 ```yaml
 updates:
@@ -337,19 +356,18 @@ updates:
 
 | Key | Default | Description |
 | :--- | :---: | :--- |
-| `enabled` | `true` | Enables automatic startup and periodic checks (`/cb update check` still works on demand when `false`). |
-| `notify-admins-on-join` | `true` | Sends a priority-styled banner in chat when a player with `craftingblueprints.admin.notifications` joins. |
-| `min-join-notify-priority` | `"NORMAL"` | Minimum priority required for join banners (`"NORMAL"`, `"RECOMMENDED"`, or `"CRITICAL"`). |
-| `check-interval-hours` | `6` | Background refresh interval in hours (`0` disables periodic checks). |
+| `updates.version-check.enabled` | `true` | Enables automatic startup and periodic checks (`/cb update check` remains available on demand when `false`). |
+| `updates.version-check.notify-admins-on-join` | `true` | Sends a priority-styled banner in chat when a player with `craftingblueprints.admin.notifications` joins. |
+| `updates.version-check.min-join-notify-priority` | `"NORMAL"` | Minimum priority required for join banners (`"NORMAL"`, `"RECOMMENDED"`, or `"CRITICAL"`). |
+| `updates.version-check.check-interval-hours` | `6` | Background refresh interval in hours (`0` disables periodic checks). |
 
 ---
 
 ## Related References
 
 - [Changelog](../changelog.md) — Release notes and security advisories.
-
-- [Player Command Guide](player-commands.md) — Comprehensive guide to player-facing commands.
+- [Player Command Guide](player-commands.md) — Player-facing `/cb` commands.
 - [LuckPerms Guide & OP Isolation](luckperms-permissions.md) — Production permission tiers and administrator nodes.
 - [World Loot & Chest Injection](world-loot-tables.md) — Intercepting chest loot and trial chambers.
 - [Diagnostics & Recipe Exports](diagnostics-and-exports.md) — Automated audit files and system reports in `exports/`.
-- [Static Web Catalog (`/cb export web`)](web-catalog-export.md) — Self-contained interactive web catalog, 2D price map, and economy auditor.
+- [Static Web Catalog (`/cb export web-export`)](web-catalog-export.md) — Self-contained interactive web catalog, 2D price map, and economy auditor.

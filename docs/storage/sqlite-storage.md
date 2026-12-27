@@ -1,14 +1,14 @@
 # Standalone Setup (SQLite & Concurrency)
 
-CraftingBlueprints provides a fully autonomous, embedded **SQLite** relational storage engine enabled by default. This architecture is purpose-built for standalone Minecraft servers—such as Survival (SMP), Skyblock, RPG realms, Minigames, and creative building worlds—operating on a single Paper, Purpur, or Spigot instance.
+CraftingBlueprints includes an embedded **SQLite** storage backend enabled by default for single-server Paper, Purpur, and Spigot deployments (Survival, Skyblock, RPG, Minigames, or staging servers).
 
-Unlike traditional plugins that require external database software or suffer from file-lock exceptions, CraftingBlueprints combines embedded SQLite with **Write-Ahead Logging (WAL)**, asynchronous non-blocking connection pooling, and **Positional Array JSON Serialization** to deliver high-concurrency throughput with zero external dependencies.
+SQLite runs with **Write-Ahead Logging (WAL)**, a serialized HikariCP connection pool, and **Positional Array JSON Serialization** so reads do not block writes and no external database server is required.
 
 ---
 
 ## Zero-Configuration Standalone Deployment
 
-When you install CraftingBlueprints on a standalone server, no database configuration or credential setup is required. Upon boot, the plugin initializes an embedded SQLite instance backed by HikariCP and creates the database file directly inside your plugin directory:
+On a fresh standalone server, no external database credentials or setup are needed. At startup, CraftingBlueprints creates the SQLite database inside `plugins/CraftingBlueprints/`:
 
 ```text
 your-server/
@@ -19,21 +19,25 @@ your-server/
         └── craftingblueprints.db-shm     # Shared-memory index for concurrent readers
 ```
 
+### Automatic Master Mode for SQLite
+
+Because an SQLite database file is local to a single server instance, standalone SQLite servers (`database.type: sqlite`) **automatically run as Master** regardless of `cluster.is-master`. Declarative YAML loading, hot-reload file watchers, `/cb preset`, and `/cb generate` work out of the box without editing `cluster.is-master`.
+
 ### Default Database Configuration
 
-The storage configuration is defined in `plugins/CraftingBlueprints/config.yml`:
+Storage settings live in `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
 # ------------------------------------------------------------ #
 # DATABASE STORAGE CONFIGURATION
 # ------------------------------------------------------------ #
 database:
-  # Storage engine backend: sqlite, mysql, or mariadb (default: sqlite)
+  # Storage backend: sqlite, mysql, or mariadb (default: sqlite)
   type: sqlite
   # Table name prefix (default: "cb_", allowed: [a-zA-Z0-9_], max 32 chars)
   table-prefix: "cb_"
   sqlite:
-    # SQLite database file path relative to plugins/CraftingBlueprints/
+    # SQLite file path (relative paths resolve strictly against plugins/CraftingBlueprints/)
     path: "craftingblueprints.db"
   # Schema migration safety and backup policy
   migrations:
@@ -46,42 +50,46 @@ database:
 # CLUSTER & NETWORK ROLES
 # ------------------------------------------------------------ #
 cluster:
-  # Standalone servers leave is-master: false (no multi-server sync signals broadcast).
+  # Ignored in SQLite mode (standalone SQLite automatically operates as Master).
+  # In MySQL/MariaDB mode, this defaults fail-closed to false (Worker).
   is-master: false
 ```
 
-!!! note "Automatic Direct Baseline & Fail-Closed Schema Guard"
-    On a fresh installation, CraftingBlueprints installs the complete canonical `V1` baseline schema automatically—creating player profiles (`cb_player_data`), blueprint catalog (`cb_items`), and schema ledgers (`cb_schema_version`). Future upgrades execute sequentially and create a preventive `VACUUM INTO` snapshot in `backups/` first. If a server ever attempts to boot an older plugin JAR against a newer database schema, the fail-closed downgrade guard halts initialization without mutating the database (and cleanly shuts down the server when `database.migrations.shutdown-on-schema-incompatible: true`).
+!!! warning "Restart Required for Engine or Prefix Changes"
+    Changing `database.type` or `database.table-prefix` requires a full server restart. Running `/cb reload` logs a warning and keeps the active connection pool running.
+
+!!! note "Single `V1` Baseline Schema & Fail-Closed Downgrade Guard"
+    On a fresh installation, CraftingBlueprints `v1.0.0` installs the canonical schema in a single `V1` baseline migration covering all application tables (`cb_player_data`, `cb_items`, `cb_servers`, `cb_reservations`, `cb_requests`, `cb_sync_signals`, `cb_cluster_files`) and migration control tables (`cb_schema_version`, `cb_node_schema_version`, `cb_migration_checkpoints`). Node-local migration tracking in `.local_schema_version` strictly requires the `versions:` prefix. Future upgrades run sequentially and create a `VACUUM INTO` snapshot in `backups/` first. If an older plugin JAR boots against a newer schema, the fail-closed downgrade guard halts initialization without mutating the database (and shuts down the server when `database.migrations.shutdown-on-schema-incompatible: true`).
 
 ---
 
-## WAL Mode & High-Concurrency Pragma Tuning
+## WAL Mode & Concurrency Pragma Tuning
 
-The primary limitation of traditional SQLite implementations in Minecraft plugins is the `database is locked` error (`SQLiteBusyException`). In standard rollback-journal mode, any write transaction locks the entire database file, causing read operations from player inventory clicks or join checks to fail or stall the server tick loop.
+In SQLite's default rollback-journal mode, write transactions lock the database file and can cause concurrent reads to fail with `SQLiteBusyException` (`database is locked`).
 
 ### Traditional Rollback Journal (Blocking)
 ```mermaid
 flowchart LR
     W1["<b>Write Worker</b>"] -->|"Exclusive File Lock"| DB1[("<b>craftingblueprints.db</b><br/>Exclusive Lock Held")]
-    R1["<b>100+ Concurrent Readers</b><br/><i>(Player Joins / GUI Clicks)</i>"] -.->|"READ BLOCKED!<br/>SQLiteBusyException"| DB1
+    R1["<b>Concurrent Readers</b><br/><i>(Player Joins / GUI Clicks)</i>"] -.->|"READ BLOCKED<br/>SQLiteBusyException"| DB1
 ```
 
-### CraftingBlueprints WAL Architecture (Non-Blocking Concurrency)
-CraftingBlueprints completely eliminates this limitation by configuring SQLite in **Write-Ahead Logging (WAL)** mode backed by high-performance PRAGMAs:
+### CraftingBlueprints WAL Mode (Non-Blocking Reads)
+CraftingBlueprints enables **Write-Ahead Logging (WAL)** along with four SQLite connection pragmas:
 
 ```mermaid
 flowchart TD
-    subgraph WAL["CraftingBlueprints High-Concurrency WAL Architecture"]
+    subgraph WAL["CraftingBlueprints WAL Concurrency"]
         direction LR
         W2["<b>Write Worker</b>"] -->|Appends Writes| WALFile["<b>.db-wal Journal</b>"]
-        WALFile -->|Background Checkpoint| DB2[("<b>craftingblueprints.db</b><br/><i>(Never Locked)</i>")]
-        Readers["<b>100+ Concurrent Readers</b><br/><i>(Player Joins / GUI Clicks)</i>"] -->|Point-in-Time Snapshot via .db-shm| DB2
+        WALFile -->|Background Checkpoint| DB2[("<b>craftingblueprints.db</b><br/><i>(Not Read-Locked)</i>")]
+        Readers["<b>Concurrent Readers</b><br/><i>(Player Joins / GUI Clicks)</i>"] -->|Point-in-Time Snapshot via .db-shm| DB2
     end
 ```
 
 ### Automated PRAGMA Settings
 
-During pool initialization, CraftingBlueprints applies four critical SQLite connection pragmas:
+During pool initialization, CraftingBlueprints applies four SQLite pragmas:
 
 ```sql
 PRAGMA journal_mode = WAL;
@@ -90,46 +98,30 @@ PRAGMA busy_timeout = 5000;
 PRAGMA foreign_keys = ON;
 ```
 
-### 1. `PRAGMA journal_mode = WAL;` (Write-Ahead Logging)
-
-* **Mechanics**: Instead of modifying the database file directly or writing to a rollback journal, writes are sequentially appended to a companion file (`craftingblueprints.db-wal`).
-* **Concurrency Guarantee**: **Readers never block writers, and writers never block readers.** While a background thread writes player profile saves, concurrent threads can read blueprint recipes, menu catalogs, and permissions without waiting.
-
-### 2. `PRAGMA synchronous = NORMAL;` (I/O Optimization)
-
-* **Mechanics**: In `NORMAL` mode, the database engine syncs to disk at critical WAL checkpoint intervals rather than on every single commit.
-* **Performance Gain**: Reduces filesystem `fsync()` system calls by over 70%, drastically decreasing disk write latency on solid-state drives (SSDs) and NVMe storage during high player activity bursts.
-* **Durability Guarantee**: Fully crash-resistant against application crashes and server process terminations.
-
-### 3. `PRAGMA busy_timeout = 5000;` (Contention Buffer)
-
-* **Mechanics**: If a transaction encounters a transient lock contention during a WAL checkpoint, SQLite will not immediately throw a `database is locked` exception.
-* **Resolution**: The connection handler pauses and retries automatically for up to **5,000 milliseconds (5 seconds)**. In practice, internal write tasks complete within 1–3 milliseconds, ensuring zero interrupted user transactions.
-
-### 4. `PRAGMA foreign_keys = ON;` (Referential Integrity)
-
-* **Mechanics**: Enforces SQLite foreign key constraints (`ON DELETE CASCADE`) on every connection, guaranteeing strict relational parity with MySQL and MariaDB.
+1. **`PRAGMA journal_mode = WAL;`**: Appends writes sequentially to `craftingblueprints.db-wal` instead of locking the main database file. Readers do not block writers, and writers do not block readers.
+2. **`PRAGMA synchronous = NORMAL;`**: Syncs to disk at WAL checkpoint intervals rather than on every commit, reducing disk `fsync()` latency while staying crash-safe against server process termination.
+3. **`PRAGMA busy_timeout = 5000;`**: Retries transient lock contention (such as during a WAL checkpoint) for up to 5,000 ms instead of immediately throwing `database is locked`.
+4. **`PRAGMA foreign_keys = ON;`**: Enforces foreign-key constraints (`ON DELETE CASCADE`) on every connection for relational parity with MySQL and MariaDB.
 
 !!! tip "Single-Connection HikariCP Pool for SQLite"
-    In SQLite mode, CraftingBlueprints automatically configures HikariCP with `maximum-pool-size: 1` and `minimum-idle: 1`. Serializing SQLite connections through a single pooled handle paired with WAL mode and `busy_timeout = 5000` completely eliminates `SQLITE_BUSY` write contention while keeping reads non-blocking.
+    In SQLite mode, CraftingBlueprints configures HikariCP with `maximum-pool-size: 1` and `minimum-idle: 1`. Serializing connections through a single pooled handle with WAL mode and `busy_timeout = 5000` prevents `SQLITE_BUSY` write contention while keeping reads non-blocking.
 
 ---
 
 ## Compact Positional Array JSON Format (~69% Smaller)
 
-To keep database storage small on servers with many players and recipes, CraftingBlueprints stores each unlocked blueprint in `cb_player_data` as a 3-element positional array `[isPermanent, finishDate, uses]` instead of repeating field names on every entry:
+All player unlocks are consolidated into the single `cb_player_data.blueprints` JSON column (organized under `"v": 1`, `"craft"`, `"enchant"`, `"potion"`, plus optional `"settings"` and `"purchases"`). Each unlocked blueprint is stored as a 3-element positional array `[isPermanent, finishDate, uses]` instead of repeating field keys on every entry:
 
-| Index | Field Name | Java / SQL Type | Description & Semantics |
+| Index | Field Name | Type | Description |
 | :---: | :--- | :--- | :--- |
-| **0** | `isPermanent` | `Boolean` | `true`: Infinite lifetime. `false`: Gated by time or remaining uses. |
-| **1** | `finishDate` | `Long` (Epoch ms) | Expiration timestamp in epoch milliseconds (`0` if unlimited). |
-| **2** | `uses` | `Integer` | Remaining crafting iterations allowed (`0` if unlimited or exhausted). |
+| **0** | `isPermanent` | `Boolean` | `true` for permanent unlock; `false` if gated by time or remaining uses. |
+| **1** | `finishDate` | `Long` (Epoch ms) | Expiration timestamp in UTC epoch milliseconds (`0` if permanent or unlimited). |
+| **2** | `uses` | `Integer` | Remaining crafting uses allowed (`0` if unlimited or exhausted). |
 
-### Verbose Anti-Pattern vs. Positional Array
+### Verbose Object vs. Positional Array
 
-#### Verbose Format (Legacy / Naive JSON)
+#### Verbose Format (Legacy Key-Value JSON)
 ```json
-// ❌ Redundant ASCII keys repeated for EVERY unlocked recipe
 {
   "blueprints": {
     "diamond_sword": {
@@ -148,33 +140,40 @@ To keep database storage small on servers with many players and recipes, Craftin
 
 #### CraftingBlueprints Positional Array Format
 ```json
-//  Positional array with dual-tier namespaced dictionary keys
 {
-  "blueprints": {
+  "v": 1,
+  "craft": {
     "diamond_sword": [true, 0, 0],
     "furnace:cooked_beef": [false, 1731510000000, 25],
     "blast_furnace:nexo:mythril_ingot": [false, 0, 32],
     "ia:rpgweapons:excalibur": [true, 0, 0]
+  },
+  "enchant": {
+    "enchant_table:sharpness": [true, 0, 0]
+  },
+  "potion": {
+    "speed": [true, 0, 0]
   }
 }
 ```
 
-### Storage Footprint Benchmark
+### Storage Footprint Comparison
 
 | Format | 1 Blueprint | 100 Blueprints | 250 Blueprints | Space Reduction |
 | :--- | :---: | :---: | :---: | :---: |
 | **Verbose Object** | ~90 bytes | ~9.2 KB | ~23.0 KB | Baseline |
-| **Positional Array** | ~28 bytes | ~2.9 KB | ~7.2 KB | **~69% Reduction** |
+| **Positional Array** | ~28 bytes | ~2.9 KB | ~7.2 KB | **~69% reduction** |
 
 ### Dual-Tier Namespaces in Dictionary Keys
 
-Rather than adding numeric flags or nested station objects to the array, all workstation and custom item provider specificity is encoded directly into the map key:
+Workstation and custom item provider specificity is encoded directly into the dictionary key:
 
 1. **Origin Namespace**: Identifies vanilla or third-party items (`diamond_sword`, `ia:weapons:excalibur`, `nexo:ruby_blade`, `mmoitems:SWORD:TITAN`).
-2. **Station Constraint Prefix**: Enforces specific workstation routing (`furnace:cooked_beef`, `smoker:cooked_beef`, `blast_furnace:iron_ingot`, `stonecutter:stone_bricks`, `enchant_table:sharpness`). Universal blueprints omit the station prefix.
+2. **Station Constraint Prefix**: Restricts an unlock to a dedicated workstation (`furnace:cooked_beef`, `smoker:cooked_beef`, `blast_furnace:iron_ingot`, `stonecutter:stone_bricks`, `enchant_table:sharpness`). Universal blueprints omit the station prefix.
 
-!!! note "Fast In-Memory Lookups"
-    During crafting or smelting, player unlocks are checked directly against the in-memory cache by exact key—no database queries or JSON parsing run on the main server thread.
+!!! note "In-Memory Lookup & Corrupted JSON Safeguard"
+    * During crafting or smelting, unlocks are checked directly against the in-memory cache by exact key without querying SQLite on the main server thread.
+    * **Corrupted JSON Protection**: If a `cb_player_data.blueprints` row fails JSON parsing on load, CraftingBlueprints logs a `SEVERE` error, loads an empty in-memory profile for the session, and marks the profile **read-only for database persistence** so corrupted data is never overwritten with blank progress.
 
 ---
 
@@ -182,54 +181,52 @@ Rather than adding numeric flags or nested station objects to the array, all wor
 
 All database writes execute asynchronously off the main thread:
 
-1. **Per-Player Ordered Queue**: Pending database tasks for the same player UUID execute strictly in order so rapid clicks or shift-crafts never overwrite each other.
-2. **Thread-Safe Snapshots**: In-memory updates and database snapshots are synchronized per player to prevent partial writes.
-3. **Busy-Player Guard**: If an async task is actively running for a player, crafting briefly shows `warning.wait_for_craft` until the write completes instead of risking a race condition or blocking server ticks.
+1. **Per-Player Ordered Queue**: Pending database tasks for the same player UUID execute strictly in FIFO order so rapid clicks or shift-crafts do not overwrite each other.
+2. **Thread-Safe Snapshots**: In-memory updates and persistence snapshots are synchronized per player to prevent partial writes.
+3. **Busy-Player Guard**: If an async task is actively running for a player, crafting briefly shows `warning.wait_for_craft` until the task completes instead of blocking server ticks.
+4. **Non-Blocking Offline Lookups**: Read-only admin inspection (`/cb menu <other_player>`), automated stations, and placeholders query cached or asynchronous read-only profiles without blocking the main thread.
 
 ---
 
 ## Custom Database Path (`database.sqlite.path`)
 
-By default, the SQLite database resides in `plugins/CraftingBlueprints/craftingblueprints.db`. If you operate local staging instances or wish to place the database file on a high-speed NVMe or RAM disk, you can configure a custom location using `database.sqlite.path`.
-
-In `plugins/CraftingBlueprints/config.yml`:
+By default, SQLite writes to `plugins/CraftingBlueprints/craftingblueprints.db`. To store the file in a subdirectory or on a dedicated volume, set `database.sqlite.path` in `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
 database:
   type: sqlite
   sqlite:
-    # Absolute paths ("D:/minecraft_data/craftingblueprints.db") or relative paths
-    path: "run/shared/craftingblueprints.db"
+    # Relative path (resolves to plugins/CraftingBlueprints/data/craftingblueprints.db)
+    # or an absolute path (e.g., "/mnt/nvme/craftingblueprints.db" or "D:/mc_data/craftingblueprints.db")
+    path: "data/craftingblueprints.db"
 ```
 
-### Resolution Rules:
+### Resolution Rules
 
-* **Absolute Path**: If the path begins with a drive letter (Windows: `C:\...`) or root slash (Linux: `/mnt/storage/...`), CraftingBlueprints uses that exact path.
-* **Relative Path**: Paths are resolved relative to `plugins/CraftingBlueprints/` by default (while paths starting with `run/` resolve relative to the server root).
+* **Relative Path**: Always resolves strictly against `plugins/CraftingBlueprints/`.
+* **Absolute Path**: Paths starting with a root slash (Linux/macOS: `/mnt/storage/...`) or drive letter (Windows: `D:\...`) are used as-is.
 
 ---
 
 ## Live Backup, Restore & Migrating to MySQL / MariaDB
 
-Because SQLite operates in WAL mode with asynchronous transactions, you can safely back up your database while the server is live and players are crafting.
-
 ### Option 1: Built-in On-Demand Backup (`/cb db backup`) — Recommended
 
-CraftingBlueprints includes a native, transaction-consistent `VACUUM INTO` snapshot command that runs safely while the server is online:
+Create a transaction-consistent `VACUUM INTO` snapshot while the server is online (requires `craftingblueprints.admin.db.backup`):
 
 ```text
 /cb db backup
 ```
 
-* Writes a clean, self-contained snapshot to `plugins/CraftingBlueprints/backups/<db>-manual_<yyyyMMdd_HHmmss>.db`.
-* Automatically prunes old snapshots according to `database.migrations.max-backups` (default: `10`, set `0` for unlimited).
-* **Automatic Pre-Migration Safety**: Before any schema upgrade on an existing SQLite database, the plugin also creates an automatic snapshot (`backups/<db>-pre-v<target>.db`). With `database.migrations.abort-on-backup-failure: true` (default), upgrades safely abort if the disk is full or unwritable.
+* Writes a self-contained snapshot to `plugins/CraftingBlueprints/backups/<db>-manual_<yyyyMMdd_HHmmss>.db`.
+* Prunes older snapshots according to `database.migrations.max-backups` (default: `10`; set `0` for unlimited).
+* **Automatic Pre-Migration Backups**: Before upgrading an existing SQLite schema, CraftingBlueprints creates `backups/<db>-pre-v<target>.db`. With `database.migrations.abort-on-backup-failure: true` (default), upgrades abort if backup creation fails.
 
 ### Option 2: External Hot Backup (Server Running)
 
-If you use external backup scripts, either use SQLite's `.backup` command or copy all three database files simultaneously:
+If you use external backup scripts, either use SQLite's `.backup` command or copy all three files together:
 
-1. **SQLite CLI Backup Tool**:
+1. **SQLite CLI Backup**:
    ```bash
    sqlite3 plugins/CraftingBlueprints/craftingblueprints.db ".backup 'backups/backup_$(date +%Y%m%d_%H%M%S).db'"
    ```
@@ -241,54 +238,46 @@ If you use external backup scripts, either use SQLite's `.backup` command or cop
    cp craftingblueprints.db-shm /backup/location/ 2>/dev/null || true
    ```
 
-!!! warning "Never Copy Only the `.db` File When `.db-wal` Exists!"
-    If `.db-wal` is present on disk, active uncommitted transactions reside in the WAL log. Copying only `craftingblueprints.db` without `craftingblueprints.db-wal` will result in an incomplete or outdated database backup. Prefer `/cb db backup` whenever possible.
+!!! warning "Do Not Copy Only `.db` While `.db-wal` Exists"
+    Active uncommitted transactions reside in `craftingblueprints.db-wal`. Copying only `craftingblueprints.db` without its `.db-wal` and `.db-shm` companions produces an incomplete backup. Use `/cb db backup` whenever possible.
 
 ### Restoring from Backup
 
-1. Safely stop the Minecraft server:
-   ```text
-   /stop
-   ```
-
-2. Navigate to `plugins/CraftingBlueprints/` and remove any lingering journal files:
+1. Stop the Minecraft server (`/stop`).
+2. Inside `plugins/CraftingBlueprints/`, remove lingering journal files:
    ```bash
    rm -f craftingblueprints.db-wal craftingblueprints.db-shm
    ```
-
-3. Replace `craftingblueprints.db` with your verified backup `.db` file (e.g., from `plugins/CraftingBlueprints/backups/`).
-4. Start the server. CraftingBlueprints will verify schema integrity on boot and resume operations immediately.
+3. Replace `craftingblueprints.db` with your backup `.db` file from `plugins/CraftingBlueprints/backups/`.
+4. Start the server. CraftingBlueprints verifies schema integrity on boot and resumes normal operation.
 
 ### Scaling Up: Migrating SQLite to MySQL or MariaDB
 
-When your server grows into a multi-server network, you can transfer all player profiles, blueprints, timestamps, and cluster files directly into MySQL or MariaDB from the server console using `/cb db migrate-storage`:
+Transfer all player profiles, items, timestamps, and cluster files into MySQL or MariaDB from the server console using `/cb db migrate-storage` (requires `craftingblueprints.admin.db.migrate`):
 
-1. Configure your target `database.mysql.*` (`host`, `port`, `name`, `user`, `password`) in `config.yml` (keeping `database.type: sqlite` active while migrating).
-2. Preview the migration safely (dry-run):
+1. Configure `database.mysql.*` (`host`, `port`, `name`, `user`, `password`, `use-ssl`, `properties`) in `config.yml` while keeping `database.type: sqlite` active.
+2. Run a dry-run preview:
    ```text
    cb db migrate-storage mysql
    ```
-   *(Or `cb db migrate-storage mariadb` for native MariaDB.)*
-3. Execute the live migration with verification:
+   *(Use `mariadb` for native MariaDB Connector/J.)*
+3. Execute the migration with verification:
    ```text
    cb db migrate-storage mysql --confirm
    ```
-4. Once verification succeeds, change `database.type: mysql` (or `mariadb`) in `config.yml` and restart your server.
+4. Change `database.type: mysql` (or `mariadb`) in `config.yml` and perform a full server restart.
 
 ---
 
-## Diagnostic Verification (`/cb status` & `/cb db`)
+## Diagnostic Verification
 
-To inspect your SQLite storage engine, schema version, and integrity health:
+Run these administrative commands to verify SQLite health, schema status, and storage integrity:
 
-```text
-/cb status
-/cb db status
-/cb db validate
-/cb db history 10
-```
-
-* **`/cb status`**: Displays active database engine, schema version (`V1` Baseline / Up to date), table prefix, `config-version`, pool status, and cached blueprint/player counts.
-* **`/cb db status`**: Shows detailed row counts (`cb_player_data`, `cb_items`, `cb_cluster_files`), global/node-local schema versions, and connection latency.
-* **`/cb db validate`**: Verifies migration checksums, required tables, and runs SQLite `PRAGMA integrity_check` and `PRAGMA foreign_key_check` asynchronously.
-* **`/cb db history [limit]`**: Lists applied schema versions with execution times and timestamps.
+| Command | Permission | Purpose |
+| :--- | :--- | :--- |
+| `/cb status` | `craftingblueprints.admin.status` | Active database engine, node role (auto-Master on SQLite), schema version (`V1` baseline), table prefix, `config-version`, pool status, and cache counts. |
+| `/cb db status` | `craftingblueprints.admin.db.status` | Row counts (`cb_player_data`, `cb_items`, `cb_cluster_files`), global/node-local schema versions, and connection latency. |
+| `/cb db validate` | `craftingblueprints.admin.db.validate` | Checks migration checksums, required tables, and runs `PRAGMA integrity_check` and `PRAGMA foreign_key_check` asynchronously. |
+| `/cb db history [limit]` | `craftingblueprints.admin.db.history` | Lists applied schema migrations with execution durations and timestamps. |
+| `/cb cluster status` | `craftingblueprints.admin.cluster.status` | Reports cluster role and file-sync state (used when migrating to a multi-server cluster). |
+| `/cb cluster diff` | `craftingblueprints.admin.cluster.diff` | Compares local tracked directories against `cb_cluster_files` (used when `cluster.file-sync.enabled: true`). |

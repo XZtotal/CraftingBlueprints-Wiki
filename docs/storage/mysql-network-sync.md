@@ -6,52 +6,53 @@ Connect multiple Paper/Purpur servers behind **Velocity**, **BungeeCord**, or **
 
 ## Multi-Server Network Architecture
 
-In a distributed network topology, backend server instances are categorized into two distinct operational roles: **Master Node** and **Worker Nodes**.
+Servers sharing a remote database are assigned one of two roles: **Master Node** or **Worker Node**.
 
 ```mermaid
 flowchart TD
     Proxy["<b>Velocity / BungeeCord Network Proxy</b>"]
 
-    subgraph Nodes["High-Traffic Server Network Cluster"]
+    subgraph Nodes["Multi-Server Network Cluster"]
         direction LR
-        Hub["<b>Master Node (Hub-01)</b><br/><code>is-master: true</code><br/>File Watcher Active"]
-        Surv["<b>Worker 1 (Survival-01)</b><br/><code>is-master: false</code>"]
-        Sky["<b>Worker 2 (Skyblock-01)</b><br/><code>is-master: false</code>"]
+        Hub["<b>Master Node (Hub-01)</b><br/><code>cluster.is-master: true</code><br/>File Watcher Active"]
+        Surv["<b>Worker 1 (Survival-01)</b><br/><code>cluster.is-master: false</code>"]
+        Sky["<b>Worker 2 (Skyblock-01)</b><br/><code>cluster.is-master: false</code>"]
     end
 
-    DB[("<b>Shared MySQL Database Cluster</b><br/><code>craftingblueprints</code>")]
+    DB[("<b>Shared MySQL / MariaDB Database</b><br/><code>craftingblueprints</code>")]
 
     Proxy --> Hub & Surv & Sky
     Hub -->|Writes Blueprints & Signals| DB
-    Surv -->|Polls Real-Time Sync| DB
-    Sky -->|Polls Real-Time Sync| DB
+    Surv -->|Polls Sync Signals| DB
+    Sky -->|Polls Sync Signals| DB
 ```
 
 ---
 
 ## Master vs. Worker Node Roles
 
-To prevent split-brain database divergence, race conditions, and corrupted recipe states, CraftingBlueprints enforces strict role separation across the cluster.
+To prevent split-brain database divergence and conflicting YAML writes, MySQL and MariaDB deployments enforce strict role separation and **default fail-closed to `cluster.is-master: false` (Worker)**.
 
-!!! important "The Golden Rule of Network Clusters"
-    **Exactly ONE server** in your entire network must be designated as the Master node (`cluster.is-master: true`). Every other backend server (Hubs, Survival, Skyblock, Factions, Prison) must be configured with `cluster.is-master: false`.
+*(By contrast, standalone SQLite servers automatically run as Master regardless of `cluster.is-master` because an SQLite file is local to a single instance.)*
+
+!!! important "Single-Master Rule for MySQL / MariaDB Clusters"
+    **Exactly ONE server** in your network must set `cluster.is-master: true`. Every other backend server (Hubs, Survival, Skyblock, Factions, Prison) must keep `cluster.is-master: false`.
 
 ### Role Comparison Matrix
 
 | Capability / Responsibility | Master Node (`cluster.is-master: true`) | Worker Nodes (`cluster.is-master: false`) |
 | :--- | :---: | :---: |
-| **Blueprint YAML Compilation** |  Compiles local YAML files into database | ❌ Blocked (loads directly from MySQL) |
-| **Database Schema Migrations** |  Installs direct `V1` baseline or upgrades under distributed lock |  Zero-lock fast path when up to date; runtime schema fence protects rolling upgrades |
-| **Mutating Commands (`/cb preset`)** |  Full execution authority | ❌ Blocked (safeguards against divergence) |
-| **Scaffolding (`/cb generate`)** |  Compiles & writes rows to MySQL | ❌ Blocked |
-| **Signal Broadcasting (`cb_sync_signals`)** |  Emits `BLUEPRINT_RELOAD` / `CLUSTER_FILES_SYNC` | ❌ Read-only signal listener |
-| **Cluster Asset Publishing** |  Uploads tracked files to `cb_cluster_files` | ❌ Blocked (pulls from database) |
-| **Player Progression Persistence** |  Saves local player data on quit/interval |  Saves local player data on quit/interval |
-| **Workstation Interception** |  Enforces recipe restrictions |  Enforces recipe restrictions |
+| **Blueprint YAML Compilation** | Allowed — compiles local YAML into database | Blocked — loads directly from database |
+| **Database Schema Migrations** | Installs `V1` baseline or upgrades under distributed lock | Zero-lock fast path when up to date; runtime schema fence protects rolling upgrades |
+| **Mutating Commands (`/cb preset`, `/cb generate`)** | Allowed | Blocked |
+| **Signal Broadcasting (`cb_sync_signals`)** | Emits `BLUEPRINT_RELOAD` (`RELOAD`) & `CLUSTER_FILES_SYNC` (`FILES_UPDATED`) | Read-only signal listener |
+| **Cluster Asset Publishing** | Pushes tracked files to `cb_cluster_files` (`/cb cluster push`) | Pulls from `cb_cluster_files` (`/cb cluster pull`) |
+| **Player Progression Persistence** | Saves local player data on quit/interval | Saves local player data on quit/interval |
+| **Workstation Interception** | Enforces recipe restrictions | Enforces recipe restrictions |
 
 ### Configuration Example
 
-#### Master Node (`plugins/CraftingBlueprints/config.yml`):
+#### Master Node (`plugins/CraftingBlueprints/config.yml`)
 ```yaml
 database:
   # Supported engines: sqlite, mysql, mariadb
@@ -75,17 +76,19 @@ database:
     max-lifetime-ms: 1800000
   # Schema migration safety and cluster upgrade protection
   migrations:
-    # Max wait (seconds) for distributed schema migration lock on cluster startup (default: 120, min: 5)
+    # Max wait (seconds) for distributed schema migration lock on startup (default: 120, min: 5)
     lock-timeout-seconds: 120
-    # Shut down the server (fail-closed) if the database schema is newer than this JAR supports
+    max-backups: 10
+    abort-on-backup-failure: true
+    # Fail-closed guard: shut down if the database schema is newer than this JAR supports
     shutdown-on-schema-incompatible: true
 
 cluster:
-  # Authoritative Master node
+  # Authoritative Master node (exactly one node per cluster)
   is-master: true
 ```
 
-#### Worker Node (`plugins/CraftingBlueprints/config.yml`):
+#### Worker Node (`plugins/CraftingBlueprints/config.yml`)
 ```yaml
 database:
   type: mysql                  # Must match the engine (mysql or mariadb) used on Master
@@ -97,17 +100,21 @@ database:
     user: "cb_worker"
     password: "SecureWorkerPasswordHere"
     use-ssl: false
+    properties: {}
 
 cluster:
-  # Read-only Worker node
+  # Fail-closed Worker default
   is-master: false
 ```
 
-!!! note "MariaDB Native Driver & TLS/SSL Hardening"
+!!! warning "Restart Required for Engine or Prefix Changes"
+    Changing `database.type` or `database.table-prefix` requires a full server restart. Running `/cb reload` logs a warning and keeps the active connection pool running.
+
+!!! note "MariaDB Native Driver & JDBC Security Hardening"
     When `database.type: mariadb` is configured, CraftingBlueprints connects via the native **MariaDB Connector/J** driver (`jdbc:mariadb://`) with bulk statement batching (`useBulkStmts=true`).
-    
-    * When `database.mysql.use-ssl: true` on MariaDB, the plugin defaults to `sslMode=trust` so encrypted connections work out-of-the-box with self-signed game-host certificates.
-    * To enforce strict CA and hostname certificate verification in production, override `sslMode` in `database.mysql.properties`:
+
+    * When `database.mysql.use-ssl: true` on MariaDB, the plugin defaults to `sslMode=trust` so encrypted connections work with self-signed game-host certificates.
+    * To enforce strict CA and hostname verification in production, override `sslMode` under `database.mysql.properties`:
       ```yaml
       database:
         mysql:
@@ -115,18 +122,23 @@ cluster:
           properties:
             sslMode: "verify-full"
       ```
-    * Dangerous JDBC properties (such as `allowLoadLocalInfile`, `autoDeserialize`, or custom `socketFactory`) and URL injection characters in `host`/`name` are blocked automatically.
+    * Dangerous JDBC properties—including `allowLoadLocalInfile`, `allowLocalInfile`, `allowUrlInLocalInfile`, `allowLoadLocalInfileInPath`, `autoDeserialize`, `queryInterceptors`, `statementInterceptors`, `detectCustomCollations`, `socketFactory`, and `serverRSAPublicKeyFile`—as well as JDBC URL injection characters in `host` or `name` are blocked automatically.
 
 !!! tip "Shared Database Table Prefix (`database.table-prefix`)"
-    If you share a single MySQL/MariaDB schema with other plugins, customize `database.table-prefix` (default: `"cb_"`, up to 32 alphanumeric/underscore characters). All application and migration tables automatically resolve under `<prefix>player_data`, `<prefix>items`, `<prefix>cluster_files`, `<prefix>schema_version`, etc. All nodes in a cluster **must** use the exact same prefix.
+    If you share a single MySQL/MariaDB database with other plugins, set `database.table-prefix` (default: `"cb_"`, matching `[a-zA-Z0-9_]`, up to 32 characters). All application tables (`<prefix>player_data`, `<prefix>items`, `<prefix>servers`, `<prefix>reservations`, `<prefix>requests`, `<prefix>sync_signals`, `<prefix>cluster_files`) and migration control tables (`<prefix>schema_version`, `<prefix>node_schema_version`, `<prefix>migration_checkpoints`, `<prefix>schema_lock`) resolve under this prefix. Every node in a cluster must use the exact same prefix.
 
 ---
 
-## Heartbeat & Signal Propagation (`cb_sync_signals`)
+## Schema Baseline & Heartbeat Signal Propagation
 
-Whenever an administrator executes `/cb reload` or edits blueprint definitions on the Master node, the changes must immediately propagate to all Worker nodes without requiring a manual `/reload` or server reboot across the network.
+On a fresh database, CraftingBlueprints `v1.0.0` installs the canonical schema in a single `V1` baseline migration creating `cb_player_data`, `cb_items`, `cb_servers`, `cb_reservations`, `cb_requests`, `cb_sync_signals`, `cb_cluster_files`, and the migration control tables. Node-local migration tracking in `.local_schema_version` strictly requires the `versions:` prefix.
 
-CraftingBlueprints accomplishes this via the `cb_sync_signals` database table:
+### Heartbeat Table (`cb_servers`) and Signal Table (`cb_sync_signals`)
+
+* Each active node periodically updates its row in `<prefix>servers`, recording server status in `<prefix>servers.flags` (including `"is_master"`).
+* When an administrator runs `/cb reload` or pushes cluster files on the Master node, the Master writes a signal to `cb_sync_signals` with a monotonic `revision` counter so rapid sub-second updates are never missed:
+  * Blueprint catalog reload: `signal_id = 'BLUEPRINT_RELOAD'`, `signal_type = 'RELOAD'`.
+  * Cluster asset sync: `signal_id = 'CLUSTER_FILES_SYNC'`, `signal_type = 'FILES_UPDATED'`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS cb_sync_signals (
@@ -147,151 +159,128 @@ sequenceDiagram
     autonumber
     actor Admin as Administrator
     participant Master as Master Node (Hub-01)
-    participant DB as MySQL Database
+    participant DB as MySQL / MariaDB
     participant Worker as Worker Node (Survival-01)
 
     Admin->>Master: /cb reload
     Master->>Master: Recompile YAML blueprints in memory
     Master->>DB: UPSERT blueprint records in cb_items
-    Master->>DB: Write sync heartbeat to cb_sync_signals
-    Worker->>DB: Polling Task checks cb_sync_signals
-    DB-->>Worker: New revision / timestamp detected!
-    Worker->>Worker: Refresh in-memory blueprint catalog
+    Master->>DB: Emit signal + increment revision in cb_sync_signals
+    Worker->>DB: Heartbeat poll checks cb_sync_signals
+    DB-->>Worker: New revision detected
     Worker->>DB: Fetch updated blueprint definitions
-    Worker->>Worker: Rebind active workstation filters
-    Note over Worker: Console: Synced N items from Master
+    Worker->>Worker: Refresh in-memory blueprint catalog & workstation rules
 ```
 
-!!! note "Zero External Broker Dependency"
-    This heartbeat bus functions entirely through standard SQL queries. You do not need to install, configure, or maintain external message brokers such as Redis, RabbitMQ, or Kafka.
+No external message broker (Redis, RabbitMQ, or Kafka) is required; cluster signaling runs over the shared SQL database.
 
 ---
 
-## HikariCP Connection Pool Tuning (Production Reference)
+## HikariCP Connection Pool Tuning
 
-CraftingBlueprints integrates **HikariCP 5.1.0**, the industry standard for high-performance, low-latency JDBC connection pooling.
-
-### Recommended Production Connection Pool Settings (`database.pool`)
-
-Tune HikariCP directly in `config.yml` under `database.pool:`:
+Configure HikariCP under `database.pool` in `config.yml`:
 
 | Parameter (`database.pool.*`) | Default / Recommended | Description |
 | :--- | :---: | :--- |
-| `maximum-pool-size` | `10` (up to `15`–`20`) | Maximum number of active and idle connections in the pool. For nodes with 150+ concurrent players, increase to `15`–`20`. |
-| `minimum-idle` | `2` (up to `5`) | Minimum number of idle connections maintained. Prevents cold-start connection latency during sudden player join spikes. |
-| `connection-timeout-ms` | `30000` (30s) | Maximum milliseconds a worker thread will wait for a connection from the pool before throwing a timeout exception. |
-| `idle-timeout-ms` | `600000` (10m) | Maximum milliseconds an idle connection is permitted to remain in the pool before being retired. |
-| `max-lifetime-ms` | `1800000` (30m) | Maximum lifetime of a connection in the pool. Set strictly below MySQL/MariaDB's `wait_timeout` (typically 8 hours) to prevent broken socket exceptions. |
+| `maximum-pool-size` | `10` (up to `15`–`20`) | Maximum active and idle connections in the pool. Increase to `15`–`20` on nodes with 150+ concurrent players. |
+| `minimum-idle` | `2` (up to `5`) | Minimum idle connections kept warm to absorb join spikes. |
+| `connection-timeout-ms` | `30000` (30s) | Maximum wait time for a connection before failing. |
+| `idle-timeout-ms` | `600000` (10m) | Maximum idle lifetime before a connection is retired. |
+| `max-lifetime-ms` | `1800000` (30m) | Maximum connection lifetime. Keep below MySQL/MariaDB's `wait_timeout` to avoid broken sockets. |
 
-### Built-in Engine Optimizations & UTC Guarantees
+### Engine Defaults & Upgrade Safety
 
-Both MySQL and MariaDB pools automatically configure:
+Both MySQL and MariaDB pools enforce:
 
-* **UTC Standardization**: Every connection runs `SET time_zone = '+00:00'` and stores timestamps as millisecond-precision `DATETIME(3)` (avoiding the 2038 32-bit `TIMESTAMP` limit and preventing JVM timezone/DST shifts across multi-region nodes).
-* **InnoDB & `utf8mb4`**: All tables explicitly use `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC` so foreign-key cascades and 4-byte UTF-8 characters (custom resource-pack glyphs and emojis) work reliably on any host.
-* **Batched Prepared Statements**: Enables `cachePrepStmts=true`, `useServerPrepStmts=true`, `tcpKeepAlive=true`, plus `rewriteBatchedStatements=true` on MySQL and `useBulkStmts=true` on MariaDB.
-* **Zero-Lock Fast-Path Startups**: When booting Worker nodes against an already up-to-date schema, CraftingBlueprints completes a read-only schema pre-check without acquiring `GET_LOCK`, eliminating boot-storm contention across large clusters.
-* **Fail-Closed Startup Guard & Live Runtime Schema Fence**: Before acquiring locks or issuing DDL, booting nodes run a read-only downgrade check so an older JAR never mutates a newer schema. During live rolling upgrades across a multi-server cluster, a three-state runtime fence (`READY` → `MIGRATION_IN_PROGRESS` → `SCHEMA_INCOMPATIBLE`) pauses database reads/writes on older running nodes while another node holds a migration lock, and permanently fences (and safely shuts down when `database.migrations.shutdown-on-schema-incompatible: true`) any outdated node if the schema version advances—including a final pre-flush check during `onDisable()` so rapid rolling restarts can never overwrite newer rows with legacy payloads.
-* **Custom Properties (`database.mysql.properties`)**: Pass any additional safe JDBC parameters (such as `allowPublicKeyRetrieval: true`, `connectTimeout: 10000`, or `sslMode: verify-full`) directly in `config.yml`.
+* **UTC Standardization**: Every connection sets `SET time_zone = '+00:00'` and stores timestamps in millisecond-precision `DATETIME(3)` to prevent JVM timezone/DST drift across regions and avoid the 2038 `TIMESTAMP` limit.
+* **InnoDB & `utf8mb4`**: All tables declare `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC` so foreign-key cascades and 4-byte UTF-8 characters (custom resource-pack glyphs and emojis) work across hosts.
+* **Batched Prepared Statements**: Enables `cachePrepStmts=true`, `useServerPrepStmts=true`, `tcpKeepAlive=true`, plus `rewriteBatchedStatements=true` (MySQL) or `useBulkStmts=true` (MariaDB).
+* **Zero-Lock Fast-Path Startups**: Booting Workers run a read-only schema check before requesting `GET_LOCK`; when the schema is already up to date, startup completes with zero migration lock contention.
+* **Fail-Closed Startup Guard & Runtime Schema Fence**: Booting nodes run a read-only downgrade check before issuing any DDL. During live rolling upgrades, a three-state runtime fence (`READY` → `MIGRATION_IN_PROGRESS` → `SCHEMA_INCOMPATIBLE`) pauses database I/O while another node holds a migration lock and permanently fences outdated nodes if the schema version advances—including a final check during shutdown before flushing caches. Online staff with `craftingblueprints.admin.notifications` (or OP) receive alerts, and outdated nodes shut down cleanly when `database.migrations.shutdown-on-schema-incompatible: true`.
+* **Corrupted JSON Safeguard**: If a `cb_player_data.blueprints` row fails JSON parsing on load, CraftingBlueprints logs a `SEVERE` error, loads an empty in-memory profile, and marks the profile **read-only for database persistence** so corrupted data is never overwritten with blank records.
+* **Custom Properties (`database.mysql.properties`)**: Pass additional safe JDBC parameters (such as `allowPublicKeyRetrieval: true`, `connectTimeout: 10000`, or `sslMode: "verify-full"`) in `config.yml`.
 
 ---
 
-## Quick-Relog Race Condition Safety
+## Cross-Server Concurrency & Quick-Relog Safety
 
-In a proxy network (BungeeCord/Velocity), players frequently switch between servers using `/server`, `/hub`, or portal commands. During a server switch:
+When a player switches servers behind a proxy (`/server`, `/hub`, or portal), the disconnect on the source server and join on the target server happen within milliseconds. Without lock coordination, the target server can load stale data or allow double-spending limited blueprint uses.
 
-1. The player disconnects from the source server (`PlayerQuitEvent`).
-2. Concurrently (often within 50 milliseconds), the player connects to the target server (`PlayerJoinEvent`).
-
-Without strict concurrency controls, this creates two catastrophic race conditions:
-
-* **Torn Read**: The target server queries the database before the source server has finished persisting remaining craft counts, causing lost item durability.
-* **Double Spend**: A player exploits the 50ms window to craft expensive recipes on both servers simultaneously.
-
-### The 6-State Player Lifecycle State Machine
-
-CraftingBlueprints eliminates cross-server desynchronization using an atomic player lifecycle state machine coordinated between `WaitingManager` and `PlayerDB`:
+### Player Lifecycle State Machine
 
 ```mermaid
 stateDiagram-v2
     [*] --> UNREGISTERED
     UNREGISTERED --> LOADING: Player Join
-    LOADING --> LOADED: Load Worker
+    LOADING --> LOADED: Load Complete
     LOADED --> QUEUED_FOR_REMOVE: Player Quit
-    QUEUED_FOR_REMOVE --> REJOINING: Push Worker
-    REJOINING --> LOADED: Re-Join Event (Cancel Evict)
-    QUEUED_FOR_REMOVE --> REMOVED: Evicted
+    QUEUED_FOR_REMOVE --> REJOINING: Flush Pending
+    REJOINING --> LOADED: Same-Server Rejoin (Cancel Evict)
+    QUEUED_FOR_REMOVE --> REMOVED: Evicted & Lock Released
     REMOVED --> UNREGISTERED
 ```
 
 ### 1. `SOFT` Eviction vs. `IMMINENT` Eviction
 
-* **`SOFT` Eviction (Grace Period: 5s)**: When a player disconnects normally from a server, their profile is retained in RAM for 5 seconds (`cache.players.disconnect-grace-period-seconds`). If the player quickly reconnects to the *same* server (e.g. after a client crash or timeout), eviction is cancelled instantly, avoiding unnecessary database round-trips.
-* **`IMMINENT` Eviction (Zero-Grace Override: 0s)**: When the player switches to a *different* network server, the target server records a claim in `cb_requests`. The source server detects this claim, **instantly cancels the 5-second grace period (0ms delay)**, pushes modified data to MySQL immediately, and evicts the player profile.
+* **`SOFT` Eviction (Grace Period: 5s)**: On a normal disconnect, the profile stays in memory for 5 seconds (`cache.players.disconnect-grace-period-seconds`). Quick reconnects to the *same* server cancel eviction without extra database round-trips.
+* **`IMMINENT` Eviction (Zero-Grace Override: 0s)**: When the player joins a *different* server, the target server inserts a claim in `cb_requests`. The source server cancels the grace period immediately, flushes changes to the database, evicts the profile, and releases the reservation.
 
 ### 2. Distributed Reservation Locks (`cb_reservations`)
 
-* When a server loads a player, it inserts an active lease into `cb_reservations`.
-* **Lock Retention Invariant**: The source server retains its reservation lock *until* all in-memory changes are fully written to `cb_player_data`. Only after the write is confirmed does it delete the reservation.
-* **Lock-Gated Loading**: If a target server attempts to load a player whose reservation is still held by another server, the player is kept in `LOADING` state, and workstation rules (`CheckCraftUserLoadedRule`) momentarily intercept crafting until the handover completes cleanly.
+* Loading a player profile acquires a lease in `cb_reservations`.
+* **Lock Retention**: The source server retains its reservation until modified data is confirmed written to `cb_player_data`, then deletes the reservation.
+* **Lock-Gated Loading**: While another server still holds the reservation, the target server keeps the player in `LOADING` state and blocks crafting until handover completes cleanly.
 
-### 3. Cross-Server Administrative Commands (Safe Profile Borrow)
-When an administrator runs `/cb add`, `/cb remove`, or `/cb set` on one server (e.g., Hub) targeting a player who is currently playing on a different backend server (e.g., Survival) or offline:
+### 3. Cross-Server Online Profile Lending & Non-Blocking Reads
 
-1. The executing node verifies the player exists in the cluster and requests a temporary lease via `cb_requests`.
-2. If the player is online on another node, that node flushes any pending changes, momentarily lends the reservation, and immediately re-acquires the updated profile once the command completes.
-3. The executing node persists the change and releases the reservation immediately—ensuring zero race conditions or stale overwrites across nodes.
+* **Admin Commands (`/cb add`, `/cb remove`, `/cb set`)**: When an admin modifies a player who is currently online on another cluster node, the executing node requests the profile via `cb_requests`. If the player is online locally on the owning node and has no pending tasks, that node safely saves any modified state, evicts the cached profile, releases its reservation, and reloads cleanly once the remote node commits and releases the lock.
+* **Non-Blocking Read-Only Inspection (`/cb menu <other_player>`)**: Viewing another player's menu performs an asynchronous read-only query without acquiring a `cb_reservations` lock or evicting a remote online player.
 
 ---
 
 ## Migrating Data Between Engines (`/cb db migrate-storage`)
 
-To migrate an existing standalone SQLite server to MySQL or MariaDB (or migrate between MySQL and MariaDB), run the built-in console migrator:
+Migrate an existing SQLite database to MySQL or MariaDB (or copy between MySQL and MariaDB) from the server console (requires `craftingblueprints.admin.db.migrate`):
 
 ```text
-# 1. Preview source, target, and safety checks (dry-run):
+# 1. Dry-run preview of source, target, and safety checks:
 cb db migrate-storage mysql
 
-# 2. Execute paginated migration with post-copy verification:
+# 2. Execute paginated copy with post-migration verification:
 cb db migrate-storage mysql --confirm
 ```
 
 Optional flags:
 
-* `--overwrite`: Explicitly allows overwriting a non-empty target database (otherwise refused for safety).
+* `--overwrite`: Permits overwriting a non-empty target database (refused by default).
 * `--no-cluster-files`: Copies only `player_data` and `items`, skipping `cluster_files`.
 
 ---
 
 ## Split-Brain Conflict Detection
 
-If an administrator accidentally configures multiple servers with `is-master: true`, both nodes would attempt to compile YAML files, run schema migrations, and overwrite database records simultaneously.
-
-CraftingBlueprints continuously monitors the `cb_servers` heartbeat table:
+CraftingBlueprints monitors `<prefix>servers` heartbeats and checks `"is_master"` in `<prefix>servers.flags`. If multiple servers report `cluster.is-master: true`, console warnings and alerts to online admins with `craftingblueprints.admin.notifications` (or OP) are emitted:
 
 ```text
 [CraftingBlueprints] CONFLICT: Multiple Master nodes detected!
 Local Node: [Hub-01] (Master)
 Conflicting Remote Node: [Survival-01] (Master)
-To prevent data corruption, set 'is-master: false' on secondary nodes immediately!
+To prevent data corruption, set 'cluster.is-master: false' on secondary nodes immediately!
 ```
 
-If this alert appears in your server console, follow the remediation procedure in the [Cluster Recovery Runbook](cluster-recovery-runbook.md).
+Follow Incident Scenario 1 in the [Cluster Recovery Runbook](cluster-recovery-runbook.md) to resolve a dual-master conflict.
 
 ---
 
-## Diagnostic Verification (`/cb status` & `/cb db`)
+## Diagnostic Verification
 
-To verify network synchronization, schema integrity, and database pool metrics on any Master or Worker server, run:
+Verify database connectivity, schema state, and cluster parity on any Master or Worker node:
 
-```text
-/cb status
-/cb db status
-/cb db validate
-/cb db history 10
-```
-
-* **`/cb status`**: Displays node role, database engine, active table prefix, schema version (`V1` Baseline / Up to date), `config-version`, pool connections, ping latency, and cluster health.
-* **`/cb db status`**: Reports detailed row counts (`player_data`, `items`, `cluster_files`), global and node-local schema versions, and active distributed migration lock state (`cb_schema_lock`).
-* **`/cb db validate`**: Asynchronously verifies migration checksums, checks for schema version gaps or failed rows, and confirms all required tables exist.
-* **`/cb db history [limit]`**: Displays recent schema migrations with execution time, installer node ID, and UTC timestamp.
+| Command | Permission | Purpose |
+| :--- | :--- | :--- |
+| `/cb status` | `craftingblueprints.admin.status` | Node role, database engine, active table prefix, schema version (`V1` baseline), `config-version`, pool status, latency, and cluster health. |
+| `/cb db status` | `craftingblueprints.admin.db.status` | Row counts (`cb_player_data`, `cb_items`, `cb_cluster_files`), global and node-local schema versions, and active distributed lock state (`cb_schema_lock`). |
+| `/cb db validate` | `craftingblueprints.admin.db.validate` | Asynchronously verifies migration checksums, checks for schema gaps or failed rows, and confirms required tables exist. |
+| `/cb db history [limit]` | `craftingblueprints.admin.db.history` | Lists recent schema migrations with execution time, installer node ID, and UTC timestamp. |
+| `/cb cluster status` | `craftingblueprints.admin.cluster.status` | Displays cluster role, file-sync engine state, tracked file counts, and local mirror parity. |
+| `/cb cluster diff` | `craftingblueprints.admin.cluster.diff` | Compares local tracked directories against `cb_cluster_files` without modifying files. |

@@ -83,25 +83,36 @@ Weights do not need to add up to 100—any positive integers work and are normal
 
 ## Referenced vs. Inline Pool Rewards
 
-Just like packages, mystery scroll reward pools support both referenced IDs and inline blueprint definitions:
+Just like packages, mystery scroll reward pools support both referenced IDs and inline blueprint definitions (with optional `templates: [...]` lists):
 
 ```yaml
-pool:
-  # 1. Reference an existing single blueprint ID
-  - id: diamond_pickaxe_permit
-    weight: 60
+# yaml-language-server: $schema=./blueprint.schema.json
+mysteries:
+  example_mixed_mystery:
+    name: "<yellow><bold>Mixed Reward Mystery</bold></yellow>"
+    economy:
+      buy:
+        enabled: true
+      sell:
+        enabled: false
+    shop:
+      category: "mysteries"
+    pool:
+      # 1. Reference an existing single blueprint ID
+      - id: diamond_pickaxe_permit
+        weight: 60
 
-  # 2. Reference an existing package bundle ID
-  - id: blacksmith_master_pack
-    weight: 5
+      # 2. Reference an existing package bundle ID
+      - id: blacksmith_master_pack
+        weight: 5
 
-  # 3. Define an inline single blueprint directly inside the pool
-  - weight: 25
-    blueprint: NETHERITE_SWORD
-    name: "<red><bold>Flame-Forged Netherite Blade</bold></red>"
-    permanent: false
-    uses: 5
-    station: CRAFTING_TABLE
+      # 3. Define an inline single blueprint directly inside the pool
+      - weight: 25
+        blueprint: NETHERITE_SWORD
+        name: "<red><bold>Flame-Forged Netherite Blade</bold></red>"
+        permanent: false
+        uses: 5
+        station: crafting
 ```
 
 !!! note "Packages & Nested Scrolls Inside Mystery Rolls"
@@ -142,6 +153,8 @@ An entry in a mystery pool is treated as a duplicate **if and only if** the rede
 * **Top-Level Prerequisite Scope**: Any `requires:` block is evaluated strictly on the Mystery Scroll itself when redeemed or purchased—rolled child rewards' own `requires:` are not enforced during unwrapping.
 * **Permission Groups Are Excluded**: Temporary or rank-based group permissions do not block players from earning permanent personal unlocks from mystery scrolls.
 * **Packages & Nested Mysteries**: A package entry counts as permanently owned only when **every** blueprint inside it is permanently owned. A nested mystery counts as owned only when no unowned terminal reward remains reachable within max depth.
+* **Physical Purchase Ownership Exemption**: Unlike single blueprints and packages, Mystery Scrolls are exempt from the non-Mystery ownership physical-purchase block—players can still purchase physical Mystery Scrolls even when `ownership: true` or `economy.buy.bind_owner: true` is configured (with `bind_owner: true` stamping the buyer as the item's owner upon delivery).
+* **Developer Event Hook**: Rolling a Mystery Scroll fires `BlueprintMysteryRollEvent` on the Bukkit event bus, allowing third-party plugins to inspect or react to rolled rewards. See the [Developer API Guide](../operations/developer-api.md).
 
 !!! tip "Customizing Mystery Map Emblems (Extended)"
     On CraftingBlueprints Extended, mystery maps support custom pixel-art arcane emblems (`arcane`, `hex`, `starburst`, `clean`), custom center PNGs, glowing outlines, header tabs, and free text layers via `map.mystery:` and `map.header:`. See [Extended Typography & Custom Layers](../extended/typography-and-contours.md).
@@ -174,18 +187,19 @@ Mystery scrolls support special dynamic placeholders in their `lore:` block:
 
 | Placeholder | Description | Example Output |
 | :--- | :--- | :--- |
-| `{pool_size}` | Total count of reward options in the pool. | `4 Schematics` |
+| `{pool_size}` | Total count of reward options in the pool. | `4` |
 | `{rarity}` | Formatted MiniMessage rarity display from `rarities:`. | `<gradient:#00F5FF:#FF4DFF>Mythic</gradient>` |
 | `{rarity_id}` | Canonical uppercase rarity identifier. | `MYTHIC` |
-| `{price}` | Vault purchase price. | `15000.00` |
-| `{sell_price}` | Vault sell value. | `3750.00` |
+| `{price}` | Purchase price. | `15000.00` |
+| `{sell_price}` | Sell value. | `3750.00` |
+| `{owner}` / `{ownership}` | Bound owner username (or unassigned label) and ownership status; supports `{?has_owner}` / `{?!has_owner}` line prefixes. | `Steve` |
 
 ---
 
 ## Administrative Commands
 
 ### Giving Mystery Scrolls
-To give a mystery scroll to a player via console, quest reward script, or crate engine:
+To give a mystery scroll to a player via console, quest reward script, or crate engine (requires `craftingblueprints.admin.give`):
 
 ```text
 /cb give <player> <mystery_id> [amount]

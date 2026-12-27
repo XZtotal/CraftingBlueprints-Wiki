@@ -6,9 +6,9 @@ CraftingBlueprints provides a stable, pure-Java 17 public API artifact—**`craf
 
 ## Dependency Installation
 
-Declare CraftingBlueprints in your `plugin.yml` (`depend: [CraftingBlueprints]` or `softdepend: [CraftingBlueprints]`), and add `crafting-blueprints-api` as a `compileOnly` / `provided` dependency:
+Declare CraftingBlueprints in your `plugin.yml` (`depend: [CraftingBlueprints]` or `softdepend: [CraftingBlueprints]`), and add `crafting-blueprints-api` as a `compileOnly` / `provided` dependency via **JitPack** (`com.github.xzTotal.CraftingBlueprints:crafting-blueprints-api:<tag>`) or a **local/custom Maven repository** (`me.xztotal.plugins:crafting-blueprints-api:<version>`):
 
-=== "Gradle Kotlin DSL (`build.gradle.kts`)"
+=== "Gradle Kotlin DSL (JitPack)"
 
     ```kotlin
     repositories {
@@ -17,11 +17,11 @@ Declare CraftingBlueprints in your `plugin.yml` (`depend: [CraftingBlueprints]` 
     }
 
     dependencies {
-        compileOnly("me.xztotal.plugins:crafting-blueprints-api:<apiVersion>")
+        compileOnly("com.github.xzTotal.CraftingBlueprints:crafting-blueprints-api:<tag>")
     }
     ```
 
-=== "Gradle Groovy (`build.gradle`)"
+=== "Gradle Groovy (JitPack)"
 
     ```groovy
     repositories {
@@ -30,11 +30,11 @@ Declare CraftingBlueprints in your `plugin.yml` (`depend: [CraftingBlueprints]` 
     }
 
     dependencies {
-        compileOnly 'me.xztotal.plugins:crafting-blueprints-api:<apiVersion>'
+        compileOnly 'com.github.xzTotal.CraftingBlueprints:crafting-blueprints-api:<tag>'
     }
     ```
 
-=== "Maven (`pom.xml`)"
+=== "Maven (JitPack)"
 
     ```xml
     <repositories>
@@ -46,16 +46,35 @@ Declare CraftingBlueprints in your `plugin.yml` (`depend: [CraftingBlueprints]` 
 
     <dependencies>
         <dependency>
-            <groupId>me.xztotal.plugins</groupId>
+            <groupId>com.github.xzTotal.CraftingBlueprints</groupId>
             <artifactId>crafting-blueprints-api</artifactId>
-            <version>${cb.api.version}</version>
+            <version>${cb.api.tag}</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
     ```
 
-!!! note "Zero Transitive Pollution & Reload Stability"
-    `crafting-blueprints-api` is compiled with a Java 17 bytecode target and declares `paper-api` as `compileOnly`, so it never forces a specific Paper version onto your plugin. The registered `CraftingBlueprintsApi` service instance stays valid across `/cb reload` without needing re-lookup.
+=== "Local / Custom Maven"
+
+    ```kotlin
+    // Gradle Kotlin DSL
+    dependencies {
+        compileOnly("me.xztotal.plugins:crafting-blueprints-api:<version>")
+    }
+    ```
+
+    ```xml
+    <!-- Maven pom.xml -->
+    <dependency>
+        <groupId>me.xztotal.plugins</groupId>
+        <artifactId>crafting-blueprints-api</artifactId>
+        <version>${cb.api.version}</version>
+        <scope>provided</scope>
+    </dependency>
+    ```
+
+!!! note "Java 17 Target, SemVer 1.x & Reload Stability"
+    `crafting-blueprints-api` targets **Java 17**, carries `@since 1.0.0` across all public API types, follows strict **SemVer 1.x**, and declares `paper-api` as `compileOnly` so it never forces a specific Paper version onto your plugin. All 9 service interfaces (`CraftingBlueprintsApi` and its 8 sub-services) are annotated with `@ApiStatus.NonExtendable`, and the registered `CraftingBlueprintsApi` instance stays valid across `/cb reload` without needing re-lookup.
 
 ---
 
@@ -76,9 +95,9 @@ if (CraftingBlueprintsProvider.isAvailable()) {
 }
 ```
 
-### Public Sub-Services Overview
+### Public Services Overview (`@ApiStatus.NonExtendable`)
 
-`CraftingBlueprintsApi` exposes **eight** decoupled domain services:
+`CraftingBlueprintsApi` and its **eight** decoupled sub-services form **9 `@ApiStatus.NonExtendable` service interfaces**:
 
 | Accessor | Interface | Responsibility |
 | :--- | :--- | :--- |
@@ -97,13 +116,18 @@ if (CraftingBlueprintsProvider.isAvailable()) {
 
 The API exposes pure-Java enums so your plugin never depends on magic integers:
 
-- **`BlueprintType`**: `CRAFT`, `ENCHANT`, `POTION`, `SMELT`, `STONECUT`, `ENCHANT_TABLE` (with `getId()` and `fromId(int)`).
-- **`CraftingStation`**: `ANY`, `CRAFTING`, `SMITHING`, `FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE`, `STONECUTTER`, `ANVIL`, `ENCHANT_TABLE`, `BREWING_STAND` (with `getBlueprintType()`, `getAliases()`, `fromString(String)`).
-- **`BlueprintDefinitionKind`**: `SINGLE`, `PACKAGE`, `MYSTERY`.
-- **`PhysicalItemKind`**: `SINGLE`, `PACKAGE`, `MYSTERY`, `MENU_PROTECTED`, `LOCKED_PREVIEW` (with `isRedeemable()`, `isProtectedUiItem()`, `fromName(String)`).
+- **`BlueprintType`**: `CRAFT`, `ENCHANT`, `POTION`, `SMELT`, `STONECUT`, `ENCHANT_TABLE` (with `fromName(String)`).
+- **`CraftingStation`**: `ANY`, `CRAFTING`, `SMITHING`, `FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE`, `STONECUTTER`, `ANVIL`, `ENCHANT_TABLE`, `BREWING_STAND` (with `getBlueprintType()`, `getAliases()`, `getKeyPrefixes()`, `fromName(String)`, `fromString(String)`, `fromBlueprintKeyPrefix(String)`).
+- **`BlueprintDefinitionKind`**: `SINGLE`, `PACKAGE`, `MYSTERY` (with `fromName(String)`).
+- **`PhysicalItemKind`**: `SINGLE`, `PACKAGE`, `MYSTERY`, `MENU_PROTECTED`, `LOCKED_PREVIEW` (with `isRedeemable()`, `isProtectedUiItem()`, `toDefinitionKind()`, `fromName(String)`).
+- **`BuyDeliveryMode`**: `DIRECT_UNLOCK`, `PHYSICAL_ITEM` (with `fromName(String)`).
+- **`GrantMode`**, **`GrantSource`**, and **`ProfileLoadStatus`**: Grant lifecycle and profile cache-state enums.
+
+!!! warning "SemVer 1.x Enum Switch Rule"
+    Minor `1.x` releases may add new constants to public enums (`BlueprintType`, `CraftingStation`, `*.Status`, `ReloadScope`, `DenialReason`, `UnlockSource`, `RevokeSource`, `GrantSource`, `BuyDeliveryMode`, etc.). Always include a `default` / `else` branch when switching on public API enums.
 
 !!! tip "Value Semantics & Deterministic Time Checks"
-    All immutable API DTOs in `me.xztotal.plugins.craftingblueprints.api.model` implement value-based `equals()`, `hashCode()`, and diagnostic `toString()`. `BlueprintGrant` also provides deterministic `isTimedActive(Instant)`, `isExpired(Instant)`, and `isUnlimited(Instant)` overloads for unit testing and snapshot comparisons.
+    All immutable API DTOs in `me.xztotal.plugins.craftingblueprints.api.model` use fluent `Builder`s and implement value-based `equals()`, `hashCode()`, and diagnostic `toString()`. `BlueprintGrant` also provides deterministic `isTimedActive(Instant)`, `isExpired(Instant)`, and `isUnlimited(Instant)` overloads for unit testing and snapshot comparisons.
 
 ---
 
@@ -118,7 +142,7 @@ Strictly separates **main-thread-safe cache reads** from **asynchronous `Complet
   - `getCachedProfile(UUID)` / `getCachedProfile(UUID, boolean preloadAsync)`
   - `hasBlueprintCached(UUID, BlueprintType, String blueprintKey, boolean includeSharedAndGroups)` — honors universal `CRAFT` coverage for `SMELT`/`STONECUT` and, when `includeSharedAndGroups` is `true`, evaluates both exact default unlocks and compiled `restrictions.exempt-items` rules.
   - `hasEnchantmentBlueprintCached(UUID, CraftingStation, String enchantmentKey, int requiredLevel, boolean includeSharedAndGroups)` — evaluates tiered `enchant@level` access across personal, default, group, and team-shared grants.
-  - `getHighestUnlockedEnchantmentLevelCached(UUID, CraftingStation, String enchantmentKey)` — returns highest unlocked cap (`0` if none, `Integer.MAX_VALUE` if uncapped).
+  - `getHighestUnlockedEnchantmentLevelCached(UUID, CraftingStation, String enchantmentKey)` / `getHighestUnlockedEnchantmentLevelCached(UUID, CraftingStation, String enchantmentKey, boolean includeSharedAndGroups)` — returns highest unlocked cap (`0` if none, `PlayerBlueprintService.UNLIMITED_ENCHANTMENT_LEVEL` / `Integer.MAX_VALUE` if uncapped).
   - `getBlueprintGrantCached(UUID, BlueprintType, String blueprintKey)`
   - `getUnlockedBlueprintsCached(UUID)` / `getUnlockedBlueprintsCached(UUID, BlueprintType)`
   - `getUnlockedCountCached(UUID)` — cached personal blueprint count without list allocation.
@@ -145,16 +169,16 @@ Strictly separates **main-thread-safe cache reads** from **asynchronous `Complet
 
 ### 2. Catalog, Items, Stations, Loot, UI & Economy
 
-- **`BlueprintCatalogService` (`api.catalog()`)**: `getDefinition(id)`, `getDefinitions()`, `getDefinitions(BlueprintDefinitionKind)`, `findDefinitionsByTarget(targetKey)` (reverse lookup across Singles, Packages, and Mysteries; off-thread calls automatically merge any evicted dynamic items from storage without ever blocking the main thread), `isTargetRegistered(targetKey)`, `getDefaultUnlockedTargets()`, `getRarities()`, `getRarity(idOrDisplay)`, `getGroups()`, `getGroup(groupId)`, `rollMystery(mysteryDefinitionId)` (read-only weighted roll without granting or firing events). `BlueprintDefinition` exposes typed metadata including `getRarityId()`, `getRarityDisplay()`, `getObtainHint()`, `getRequireSneakOverride()`, `getOwnershipOverride()`, `getMaxEnchantmentLevel()`, `getItemVisuals()`, `getRequirements()`, `getEconomyConfig()` (`BlueprintEconomyConfigInfo`), and `hasUnlockEffects()`.
+- **`BlueprintCatalogService` (`api.catalog()`)**: `getDefinition(id)`, `getDefinitions()`, `getDefinitions(BlueprintDefinitionKind)`, `findDefinitionsByTarget(targetKey)` (reverse lookup across Singles, Packages, and Mysteries; off-thread calls automatically merge any evicted dynamic items from storage without ever blocking the main thread), `isTargetRegistered(targetKey)`, `getDefaultUnlockedTargets()`, `getRarities()`, `getRarity(idOrDisplay)`, `getGroups()`, `getGroup(groupId)`, `rollMystery(mysteryDefinitionId)` (read-only weighted roll without granting or firing events). `BlueprintDefinition` exposes typed metadata including `getRarityId()`, `getRarityDisplay()`, `getObtainHint()`, `getRequireSneakOverride()`, `getOwnershipOverride()`, `getMaxEnchantmentLevel()`, `getItemVisuals()`, `getRequirements()`, `getEconomyConfig()` (`BlueprintEconomyConfigInfo`), `getShopConfig()` (`BlueprintShopConfigInfo`), and `hasUnlockEffects()`. `getExtra()` returns custom user-defined attributes only, excluding internal persistence, typed `shop` config, and synthetic PDC keys.
 - **`BlueprintItemService` (`api.items()`)**: `createBlueprintItem(definitionId [, ownerUuid [, amount]])`, `isGlobalOwnershipEnabled()`, `isOwnershipEffective(definitionId)`, `getOwner(item)`, `setOwner(item, ownerUuid)`, `clearOwner(item)`, `redeemBlueprintItem(player, item)` → `CompletableFuture<BlueprintMutationResult>` (validates ownership, `requires:`, mystery rolls, and unlock effects, decrementing stack amount by 1 only on `APPLIED`), `isBlueprintItem(item)` (checks PDC-tagged redeemable blueprint items only), `inspectItem(item)` → `Optional<PhysicalBlueprintInfo>`, `resolveItemIdentifier(item)`, `resolveIdentifierCandidates(item, recipe)`.
-- **`StationRestrictionService` (`api.stations()`)**: `isWorldEnabled(World|String)`, `isLootWorldEnabled(World|String)`, `isStationEnabled(CraftingStation)`, `isBlueprintRequired(targetKey, BlueprintType|CraftingStation)`, `isEnchantmentBlueprintRequired(enchantmentKey, level, BlueprintType)`, `findBindingRequirement(resultItem, recipe, CraftingStation)`, `evaluate(resultItem, recipe, CraftingStation)` (all honoring `stations.<station>.enabled`), `getTrackedBlockOwner(block)`, `getEffectiveClaimOwners(location)`, `isClaimStationAutomationAllowed(location)`.
+- **`StationRestrictionService` (`api.stations()`)**: `isWorldEnabled(World|String)`, `isLootWorldEnabled(World|String)`, `isStationEnabled(CraftingStation)`, `isBlueprintRequired(targetKey, BlueprintType|CraftingStation)`, `isEnchantmentBlueprintRequired(enchantmentKey, level, BlueprintType|CraftingStation)`, `findBindingRequirement(resultItem, recipe, CraftingStation)`, `evaluate(resultItem, recipe, CraftingStation)` (all honoring `stations.<station>.enabled`), `getTrackedBlockOwner(block)`, `getEffectiveClaimOwners(location)`, `isClaimStationAutomationAllowed(location)`.
 - **`BlueprintLootService` (`api.loot()`)**: `isLootEnabled()`, `getPoolIds()`, `getPool(poolId)` → `Optional<LootPoolInfo>`, `rollPool(poolId [, luck], ignoreChance)` → `List<ItemStack>`, `getLootTableKeys()`, `rollTable(lootTableKey [, luck, worldName])` → `List<ItemStack>`.
 - **`BlueprintUiService` (`api.ui()`)**: `openMainMenu(viewer)`, `openPlayerMenu(viewer)`, `openPlayerMenu(viewer, targetUuid)` → `CompletableFuture<Boolean>`, `openShop(viewer)`, `openShopCategory(viewer, categoryId)`, `getShopCategoryIds()`, `openBlueprintInfo(viewer, definitionId)`, `openRecipeViewer(viewer, definitionId)`, `openMenu(viewer, menuId [, params])`, `getRegisteredMenuIds()`, `openCatalogMenu(viewer)`, `hasOpenMenu(player)`, `closeMenu(player)`.
-- **`BlueprintEconomyService` (`api.economy()`)**: `isEconomyEnabled()`, `isBuyEnabled()`, `isSellEnabled()`, `isCurrencyAvailable(currencySpec)`, `formatCurrency(currencySpec, amount)`, `isDefinitionBuyable(definitionId)`, `isDefinitionSellable(definitionId)`, `getEffectiveBuyCurrency(definitionId)`, `getEffectiveSellCurrency(definitionId)`, `getEffectiveBuyPrice([player,] definitionId)`, `getEffectiveSellPrice([player,] definitionId)`, `canPlayerBuy(player, definitionId)`, `getPurchaseCount(playerUuid, definitionId)`, `getRemainingPurchases(player, definitionId)`, `getRemainingBuyCooldownMillis(player, definitionId)`, `resetPurchaseLimits(playerUuid, idOrGroup)` → `CompletableFuture<Integer>`, `buyBlueprint(player, definitionId [, asPhysicalItem])` → `BlueprintEconomyResult` (exposing `currencyId` and charged `extraCosts`; statuses include `LIMIT_REACHED`, `ON_COOLDOWN`, `REQUIREMENTS_NOT_MET`, `INSUFFICIENT_FUNDS`, `ALREADY_OWNED`, `NOT_FOR_SALE`, `ECONOMY_DISABLED`), `sellBlueprintItem(player, item)` → `BlueprintEconomyResult`.
+- **`BlueprintEconomyService` (`api.economy()`)**: `isEconomyEnabled()`, `isBuyEnabled()`, `isSellEnabled()`, `isCurrencyAvailable(currencySpec)`, `formatCurrency(currencySpec, amount)`, `isDefinitionBuyable(definitionId)`, `isDefinitionSellable(definitionId)`, `getEffectiveBuyCurrency(definitionId)`, `getEffectiveSellCurrency(definitionId)`, `getEffectiveBuyPrice([player,] definitionId)`, `getEffectiveSellPrice([player,] definitionId)`, `canPlayerBuy(player, definitionId)`, `getPurchaseCount(playerUuid, definitionId)`, `getRemainingPurchases(player, definitionId)` (returns `BlueprintEconomyService.UNLIMITED_PURCHASES` / `-1` when unlimited or bypassed), `getRemainingBuyCooldownMillis(player, definitionId)`, `resetPurchaseLimits(playerUuid, definitionIdOrGroup)` → `CompletableFuture<Integer>`, `buyBlueprint(player, definitionId [, asPhysicalItem])` → `BlueprintEconomyResult` (exposing `currencyId` and charged `extraCosts`; statuses include `LIMIT_REACHED`, `ON_COOLDOWN`, `REQUIREMENTS_NOT_MET`, `INSUFFICIENT_FUNDS`, `ALREADY_OWNED`, `NOT_FOR_SALE`, `ECONOMY_DISABLED`), `sellBlueprintItem(player, item)` → `BlueprintEconomyResult`.
 
 ### 3. Custom External SPI Providers (`ProviderRegistry`)
 
-Third-party plugins can plug into CraftingBlueprints' custom item matcher, team sharing engine, claim station automation engine, unlock requirement evaluator, or multi-currency economy engine. External providers survive `/cb reload` automatically, support owner-scoped unregistration (`unregister*(Plugin owner, String id)`), and are cleaned up on `PluginDisableEvent`:
+Third-party plugins can plug into CraftingBlueprints' custom item matcher, team sharing engine, claim station automation engine, unlock requirement evaluator, or multi-currency economy engine. All five SPI interfaces are unified on `String getId()`. External providers survive `/cb reload` automatically, require owner-scoped unregistration (`unregister*(Plugin owner, String id)` or `unregister*s(Plugin owner)` — there are no single-argument `unregister*(String)` overloads), and are cleaned up on `PluginDisableEvent`:
 
 ```java
 CraftingBlueprintsApi api = CraftingBlueprintsProvider.get();
@@ -182,8 +206,8 @@ api.providers().registerCurrencyProvider(myPlugin, customTokenCurrencyProvider);
 package me.xztotal.plugins.craftingblueprints.api.item;
 
 public interface ItemIdentifierProvider {
-    String getKey();
-    int getPriority();
+    String getId();
+    default int getPriority() { return 50; }
     boolean isAvailable();
     @Nullable String identify(@NotNull ItemStack item);
     default @NotNull List<String> identifyAll(@NotNull ItemStack item) { ... }
@@ -196,7 +220,7 @@ public interface ItemIdentifierProvider {
 package me.xztotal.plugins.craftingblueprints.api.team;
 
 public interface TeamHookProvider {
-    String getIdentifier();
+    String getId();
     default int getPriority() { return 50; }
     boolean isAvailable();
     Set<UUID> getTeammates(UUID playerUuid);
@@ -210,7 +234,7 @@ public interface TeamHookProvider {
 package me.xztotal.plugins.craftingblueprints.api.claim;
 
 public interface ClaimHookProvider {
-    String getIdentifier();
+    String getId();
     default int getPriority() { return 50; }
     boolean isAvailable();
     Set<UUID> getClaimOwnersAt(Location location);
@@ -223,7 +247,7 @@ public interface ClaimHookProvider {
 package me.xztotal.plugins.craftingblueprints.api.requirement;
 
 public interface RequirementConditionProvider {
-    String getKey();
+    String getId();
     boolean evaluate(
         @Nullable Player player,
         @Nullable BlueprintDefinition definition,
@@ -260,7 +284,11 @@ public interface CurrencyProvider {
 
 ## Bukkit Lifecycle Events
 
-All events reside in package `me.xztotal.plugins.craftingblueprints.api.event` and extend `org.bukkit.event.Event`:
+All **12 public events** reside in `me.xztotal.plugins.craftingblueprints.api.event`, extend `org.bukkit.event.Event`, and are `final` classes built through fluent `Builder`s:
+
+- **Progression & Access**: `BlueprintUnlockEvent` *(Cancellable)*, `BlueprintUseEvent` *(Cancellable)*, `BlueprintExpireEvent`, `BlueprintRevokeEvent` *(Cancellable)*, `BlueprintSharedAccessEvent` *(Cancellable)*
+- **Economy & Loot**: `BlueprintBuyEvent` *(Cancellable)*, `BlueprintSellEvent` *(Cancellable)*, `BlueprintLootGenerateEvent` *(Cancellable)*, `BlueprintMysteryRollEvent` *(Cancellable)*
+- **System & Audit**: `BlueprintProfileLoadEvent`, `CraftingBlueprintsReloadEvent`, `BlueprintCraftDeniedEvent`
 
 ```mermaid
 flowchart TD
@@ -299,15 +327,15 @@ Fired immediately before a player learns a blueprint (for both online and offlin
 | :--- | :---: | :--- |
 | `getPlayerUuid()` | `UUID` | UUID of the player receiving the blueprint (always non-null, even for offline unlocks). |
 | `getPlayer()` | `@Nullable Player` | Live Bukkit player instance, or `null` when unlocked offline via API/console. |
-| `getBlueprintId()` | `String` | Target blueprint identifier being unlocked. |
+| `getBlueprintKey()` | `String` | Canonical blueprint target key being unlocked. |
 | `getType()` | `BlueprintType` | Strongly-typed blueprint category. |
 | `getStation()` | `CraftingStation` | Bound workstation constraint (`ANY` if universal). |
 | `isPermanent()` | `boolean` | `true` if unlocked permanently; `false` if finite/timed. |
 | `getUses()` | `int` | Configured craft usages granted (`0` if unlimited). |
-| `getDurationMs()` | `long` | Temporal duration granted in milliseconds (`-1L` when permanent or non-temporal). |
-| `getSource()` | `UnlockSource` | Acquisition channel (`COMMAND`, `PHYSICAL_ITEM`, `VAULT_PURCHASE`, `SYNC`, `API`). |
+| `getDurationMillis()` | `long` | Temporal duration granted in milliseconds (`0L` when permanent or non-temporal). |
+| `getSource()` | `UnlockSource` | Acquisition channel (`COMMAND`, `PHYSICAL_ITEM`, `PURCHASE`, `API`). |
 | `getSourceItem()` | `@Nullable ItemStack` | Defensive copy of the redeemed physical item when `PHYSICAL_ITEM`. |
-| `getPhysicalItemId()` | `@Nullable String` | Catalog blueprint item ID when unlocked from an item, purchase, or defined grant. |
+| `getDefinitionId()` | `@Nullable String` | Catalog blueprint definition ID when unlocked from an item, purchase, or defined grant. |
 
 ### 2. `BlueprintUseEvent` *(Cancellable)*
 Fired right before deducting uses during crafting, smithing, smelting, stonecutting, enchanting, or brewing. If cancelled, the action aborts and uses are preserved. Listeners may modify `usesDeducted` via `setUsesDeducted(int)` (for example, setting `0` for RPG charge-preservation skills).
@@ -315,12 +343,13 @@ Fired right before deducting uses during crafting, smithing, smelting, stonecutt
 | Method | Return Type | Description |
 | :--- | :---: | :--- |
 | `getPlayer()` | `Player` | The player operating the workstation. |
-| `getBlueprintId()` | `String` | Blueprint identifier authorizing the craft. |
+| `getBlueprintKey()` | `String` | Canonical blueprint target key authorizing the craft. |
 | `getType()` | `BlueprintType` | Blueprint category. |
 | `getStation()` | `CraftingStation` | Active workstation where the craft occurred. |
 | `getUsesDeducted()` / `setUsesDeducted(int)` | `int` | Number of uses to subtract (`>= 0`; setting `0` allows the craft without deducting charges). |
-| `getRemainingUses()` | `int` | Remaining uses after deduction (recalculated automatically if `setUsesDeducted` is called on a finite grant). |
+| `getRemainingUses()` | `int` | Remaining uses after deduction (recalculated automatically if `setUsesDeducted` is called on a finite grant; `BlueprintUseEvent.UNLIMITED_USES` / `-1` for unlimited grants). |
 | `isPermanent()` | `boolean` | Whether the blueprint is permanently unlocked. |
+| `isTemporary()` | `boolean` | Whether the blueprint is non-permanent (`!isPermanent()`). |
 | `getExpiresAtMillis()` | `long` | Expiration epoch timestamp in milliseconds (`0` if none). |
 
 ### 3. `BlueprintRevokeEvent` *(Cancellable)*
@@ -330,7 +359,7 @@ Fired immediately before revoking a blueprint from a player profile via `/cb rem
 | :--- | :---: | :--- |
 | `getPlayerUuid()` | `UUID` | Target player UUID. |
 | `getPlayer()` | `@Nullable Player` | Live player reference if online on this node. |
-| `getBlueprintId()` | `String` | Target blueprint identifier being revoked. |
+| `getBlueprintKey()` | `String` | Canonical blueprint target key being revoked. |
 | `getType()` | `BlueprintType` | Blueprint category. |
 | `getSource()` | `RevokeSource` | Origin of revocation (`COMMAND` or `API`). |
 
@@ -340,7 +369,7 @@ Fired when a human player's craft/enchant attempt is denied (never fired on `Pre
 | Method | Return Type | Description |
 | :--- | :---: | :--- |
 | `getPlayer()` | `Player` | The player whose action was denied. |
-| `getBlueprintId()` | `String` | Required blueprint identifier that was missing or exhausted. |
+| `getBlueprintKey()` | `String` | Required canonical blueprint target key that was missing or exhausted. |
 | `getType()` | `BlueprintType` | Blueprint category. |
 | `getStation()` | `CraftingStation` | Workstation where the denial occurred. |
 | `getReason()` | `DenialReason` | `MISSING_BLUEPRINT`, `INSUFFICIENT_USES`, `PROFILE_LOADING`, or `USE_CANCELLED`. |
@@ -348,22 +377,22 @@ Fired when a human player's craft/enchant attempt is denied (never fired on `Pre
 
 ### 5. `BlueprintExpireEvent` *(Non-cancellable)*
 Fired when a temporal blueprint expires and is evicted from a player's profile (may run async during offline cleanup).
-- Fields: `getPlayerUuid()`, `getBlueprintId()`, `getType()`.
+- Fields: `getPlayerUuid()`, `getBlueprintKey()`, `getType()`.
 
 ### 6. `BlueprintBuyEvent` *(Cancellable)*
-Fired during `/cb buy <id>` or `/cb shop` purchases before withdrawing funds. Listeners may adjust the final primary charge via `setPrice(double)` or cancel the purchase.
-- Fields: `getPlayer()`, `getBlueprintId()`, `getPrice()` / `setPrice(double)`, `getCurrencyId()`, `getExtraCosts()`, `isPhysicalItem()`, `getItemKind()` (`@Nullable BlueprintDefinitionKind`).
+Fired during `/cb buy <id>`, `/cb shop`, or `BlueprintEconomyService.buyBlueprint` purchases before withdrawing funds. Listeners may adjust the final primary charge via `setPrice(double)` or cancel the purchase.
+- Fields: `getPlayer()`, `getDefinitionId()`, `getPrice()` / `setPrice(double)`, `getCurrencyId()`, `getExtraCosts()`, `isPhysicalItem()`, `getDefinitionKind()` (`@Nullable BlueprintDefinitionKind`).
 
 ### 7. `BlueprintSellEvent` *(Cancellable)*
-Fired during `/cb sell` before consuming the held item and depositing the payout. Listeners may adjust the payout via `setSellPrice(double)` or cancel the sale.
-- Fields: `getPlayer()`, `getBlueprintId()`, `getSellPrice()` / `setSellPrice(double)`, `getCurrencyId()`, `getItem()`, `getItemKind()` (`@Nullable BlueprintDefinitionKind`).
+Fired during `/cb sell` or `BlueprintEconomyService.sellBlueprintItem` before consuming the held item and depositing the payout. Listeners may adjust the payout via `setSellPrice(double)` or cancel the sale.
+- Fields: `getPlayer()`, `getDefinitionId()`, `getSellPrice()` / `setSellPrice(double)`, `getCurrencyId()`, `getItem()`, `getDefinitionKind()` (`@Nullable BlueprintDefinitionKind`).
 
 ### 8. `BlueprintSharedAccessEvent` *(Cancellable)*
-Fired when a player crafts using a teammate's or claim owner's shared blueprint.
-- Fields: `getCrafter()`, `getOwnerUuid()`, `getBlueprintId()`, `getType()`, `getStation()`.
+Fired when a player crafts using a teammate's shared blueprint.
+- Fields: `getCrafter()`, `getOwnerUuid()`, `getBlueprintKey()`, `getType()`, `getStation()`.
 
 ### 9. `CraftingBlueprintsReloadEvent` *(Non-cancellable)*
-Fired on the primary server thread once `/cb reload [scope]` finishes reloading configuration, YAML blueprints, rarities, restrictions, loot tables, or declarative menus so third-party plugins can invalidate cached state.
+Fired on the primary server thread once `/cb reload [scope]` or an automatic file-watcher reload finishes updating configuration, YAML blueprints, rarities, restrictions, map images, exports, loot tables, or declarative menus so third-party plugins can invalidate cached state.
 - Fields: `getScope()` → `ReloadScope` (`ALL`, `CONFIG`, `LANG`, `BLUEPRINTS`, `IMAGES`, `EXPORTS`, `LOOT`, `MENUS`).
 
 ### 10. `BlueprintProfileLoadEvent` *(Non-cancellable)*
@@ -385,18 +414,23 @@ Fired synchronously on the primary server thread right after a Mystery Scroll ro
 ### Example 1: Granting a Defined Blueprint via API (Java)
 
 ```java
-import me.xztotal.plugins.craftingblueprints.api.CraftingBlueprintsApi;
 import me.xztotal.plugins.craftingblueprints.api.CraftingBlueprintsProvider;
 import me.xztotal.plugins.craftingblueprints.api.event.UnlockSource;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
-public void rewardQuestBlueprint(Player player, String blueprintDefinitionId) {
+public void rewardQuestBlueprint(Plugin plugin, Player player, String blueprintDefinitionId) {
     CraftingBlueprintsProvider.find().ifPresent(api ->
         api.players()
             .grantDefinedBlueprint(player.getUniqueId(), blueprintDefinitionId, UnlockSource.API)
             .thenAccept(result -> {
                 if (result.isSuccess()) {
-                    player.sendMessage("§aQuest Reward: Blueprint unlocked!");
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (player.isOnline()) {
+                            player.sendMessage("§aQuest Reward: Blueprint unlocked!");
+                        }
+                    });
                 }
             })
     );
@@ -420,7 +454,7 @@ public class QuestProgressionListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlueprintUnlock(BlueprintUnlockEvent event) {
         Player player = event.getPlayer(); // null for offline API/console grants
-        if (player != null && "smp_netherite_chestplate".equalsIgnoreCase(event.getBlueprintId())) {
+        if (player != null && "netherite_chestplate".equalsIgnoreCase(event.getBlueprintKey())) {
             player.sendMessage("§6[Quest] §aMastery Achieved: Netherite forging unlocked!");
             player.giveExp(500);
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
@@ -430,7 +464,7 @@ public class QuestProgressionListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onCraftDenied(BlueprintCraftDeniedEvent event) {
         if (event.getReason() == DenialReason.MISSING_BLUEPRINT) {
-            event.getPlayer().sendMessage("§eTip: Complete the Blacksmith quest to unlock " + event.getBlueprintId());
+            event.getPlayer().sendMessage("§eTip: Complete the Blacksmith quest to unlock " + event.getBlueprintKey());
         }
     }
 }
@@ -440,9 +474,10 @@ public class QuestProgressionListener implements Listener {
 
 ## Thread-Safety, Cluster & Error Handling Contracts
 
-1. **Never Block the Primary Thread**: Synchronous cache queries (`*Cached`) read directly from memory without JDBC I/O. Never call `.join()` or `.get()` on async `CompletableFuture`s from `Bukkit.isPrimaryThread()`.
-2. **Cluster Lock Safety**: Read-only async queries (`loadProfileAsync`, `hasBlueprintAsync`) never steal active player reservations from another network server. Mutations automatically coordinate across cluster nodes and release temporary reservations immediately after completing.
-3. **Structured Error Model**:
+1. **Primary-Thread Enforcement**: Synchronous live-player and world methods (`buyBlueprint`, `sellBlueprintItem`, `redeemBlueprintItem`, `canUseBlueprint`, `tryConsumeBlueprint`, `evaluateRequirements`, player-scoped economy queries, and live block/claim checks in `StationRestrictionService`) enforce `Bukkit.isPrimaryThread()` and throw `IllegalStateException` if called off-thread.
+2. **Never Block the Primary Thread & Reschedule Async Callbacks**: Synchronous cache queries (`*Cached`) read directly from memory without JDBC I/O. Never call `.join()` or `.get()` on async `CompletableFuture`s from `Bukkit.isPrimaryThread()`. Returned `CompletableFuture`s may complete on an async worker thread; any callback that touches Bukkit player or world state must schedule back onto the primary server thread.
+3. **Cluster Lock Safety**: Read-only async queries (`loadProfileAsync`, `hasBlueprintAsync`) never steal active player reservations from another network server. Mutations automatically coordinate across cluster nodes and release temporary reservations immediately after completing.
+4. **Structured Error Model**:
    - Expected domain outcomes (`PLAYER_NOT_FOUND`, `NO_BENEFIT`, `CANCELLED_BY_EVENT`, `UNKNOWN_BLUEPRINT`, `QUEUE_FULL`, `LOCK_TIMEOUT`, `REQUIREMENTS_NOT_MET`, `REJECTED`) complete normally with a `BlueprintMutationResult`.
    - Infrastructure errors complete exceptionally with `BlueprintApiException`.
-4. **Deadlock-Free Atomic Events**: Cancellable events always fire on the primary server thread outside internal player locks, and package unlocks validate every contained blueprint before committing so a single cancellation aborts atomically with zero partial state.
+5. **Deadlock-Free Atomic Events**: Cancellable events always fire on the primary server thread outside internal player locks, and package unlocks validate every contained blueprint before committing so a single cancellation aborts atomically with zero partial state.

@@ -21,7 +21,7 @@ singles:
       theme: "royal"
       title:
         show: true
-        text: "{name}"                               # Supports {name}, {id}, %blueprint_name%, %bname%
+        text: "{name}"                               # Supports {name} and {id}
         uppercase: false
         color: "gradient:#FF0077:#7700FF:45:1.2"     # 45-degree angle with 1.2 spread
         angle: 45.0                                  # Optional explicit gradient angle
@@ -107,23 +107,24 @@ singles:
 
 </div>
 
-### Gradient Syntax & Dispersion Tuning
+### Color, Gradient & Rainbow Syntax
 
-You can customize the angle and dispersion of any title gradient using inline syntax or explicit `title.angle` and `title.spread` properties:
+All map color properties accept canonical solid colors, gradients, or rainbow keywords:
 
-```text
-color: "gradient:<color1>:<color2>[:<color3>...][:<angle>][:<spread>]"
-```
-
-- **Angle (`:<angle>`)**: Direction of color flow in degrees (`0` = horizontal left-to-right, `90` = vertical top-to-bottom, `45` = diagonal).
-- **Spread / Dispersion (`:<spread>`)**: Controls transition width (`1.0` = standard full width, `0.5` = concentrated center transition, `1.5`–`2.0` = wide soft blend).
-- **Rainbow**: Supports optional angle and spread as well (`rainbow:45:1.5`).
+- **Solid Colors**: `#RGB`, `#RRGGBB`, `#AARRGGBB`, calibrated US-spelling named colors (`gold`, `cyan`, `gray`, `emerald`, etc.), or live rarity IDs defined under `rarities:` in `config.yml`.
+- **Linear Gradients**:
+  ```text
+  color: "gradient:<color1>:<color2>[:<color3>...][:<angle>][:<spread>]"
+  ```
+  - **Angle (`:<angle>`)**: Direction of color flow in degrees (`0` = horizontal left-to-right, `90` = vertical top-to-bottom, `45` = diagonal).
+  - **Spread / Dispersion (`:<spread>`)**: Controls transition width (`1.0` = standard full width, `0.5` = concentrated center transition, `1.5`–`2.0` = wide soft blend).
+- **Rainbow**: `rainbow` (and `rainbow_linear` for linear sweeps), with optional angle and spread (`rainbow:45:1.5`).
 
 ### Automatic MiniMessage Color Synchronization
 If `title.color` is omitted or set to `default`, CraftingBlueprints **automatically inspects the blueprint's `name:` field**. If your display name uses MiniMessage `<gradient:...>` or `<rainbow>` tags, the map title inherits those exact colors without duplicate configuration.
 
 ### Supported Title Placeholders
-- `{name}` / `%blueprint_name%` / `%bname%`: Formatted display name of the blueprint.
+- `{name}`: Formatted display name of the blueprint.
 - `{id}`: Unique blueprint catalog identifier.
 
 ---
@@ -257,7 +258,7 @@ singles:
 | :--- | :--- | :--- | :--- |
 | `show` | Boolean | `false` | Enables or disables the procedural silhouette contour. Accepts shorthand `outline: false`. |
 | `width` | Integer (`1..8`) | `2` | Contour thickness in pixels. Recommended: `1` or `2` for crisp balance. |
-| `color` | String | `"gold"` | Contour color: hex (`#ffd700`), named color (`cyan`), gradient (`gradient:...`), or `rainbow`. |
+| `color` | String | `"gold"` | Contour color: solid (`#RGB`, `#RRGGBB`, `#AARRGGBB`, named color, or rarity ID), gradient (`gradient:...`), `rainbow`, or `rainbow_linear`. |
 | `opacity` | Number (`0.0..1.0`) | `0.8` | Overall base opacity of the contour against the canvas. |
 | `attenuation` | Number (`0.0..1.0`) | `0.0` | Radial falloff factor (`0.0` = sharp solid border; `0.8` = soft feathered glow). |
 
@@ -316,10 +317,17 @@ Package bundles and Mystery scrolls inherit full Canonical v2 map customization�
 ### Top-Left Header Tab (`header:`)
 Enabled by default on `packages:` and `mysteries:` (and opt-in on `singles:`):
 ```yaml
-header:
-  show: true
-  text: "ARCANE PACK"   # Supports {name}, {id}
-  color: "#EAB308"
+# yaml-language-server: $schema=./blueprint.schema.json
+packages:
+  arcane_pack:
+    name: "<gold><bold>Arcane Pack</bold></gold>"
+    blueprints:
+      - DIAMOND_SWORD
+    map:
+      header:
+        show: true
+        text: "ARCANE PACK"   # Supports {name}, {id}
+        color: "#EAB308"
 ```
 
 ### Package Miniature Grid (`package_grid:`)

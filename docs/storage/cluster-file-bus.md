@@ -1,214 +1,205 @@
 # Cluster File Distribution Bus (`cb_cluster_files`)
 
-In multi-server Minecraft networks operating with a shared MySQL database, database rows synchronize immediately. However, physical disk files—such as custom 128×128 map PNG textures (`images/`), modular blueprint definitions (`blueprints/`), modular configuration fragments (`configs/`), and custom loot tables (`loot/`)—reside strictly on the Master node's local filesystem.
+In multi-server Minecraft networks sharing a MySQL or MariaDB database, database rows synchronize immediately, while local disk assets—custom 128×128 map PNG textures (`images/`), blueprint YAML definitions (`blueprints/`), modular configs (`configs/`), loot tables (`loot/`), and declarative YAML menus (`menus/`)—exist on the Master node's filesystem.
 
-Without a synchronization mechanism, Worker nodes suffer from **missing map textures** (pink/black checkered glitches), outdated recipe previews, and broken loot injections.
+Without disk asset mirroring, Worker nodes show missing map textures, outdated menus, and missing loot tables.
 
-CraftingBlueprints solves this with a **Zero-NFS Database Distribution Bus**: the central relational database acts as an automated binary asset distribution engine via the `cb_cluster_files` table, mirroring assets across all Worker nodes with byte-level fidelity.
-
----
-
-## The Distributed Asset Dilemma
-
-Traditional multi-server setups rely on external file distribution workarounds, each carrying severe operational pitfalls:
-
-* **Network File System (NFS) Mounts**: Introduce network file-lock contentions, high read latencies during map rendering bursts, and single-point-of-failure network dependencies.
-* **Shared Docker Volumes**: Only function when all servers run on the exact same physical host machine, preventing horizontal scaling across cloud providers or dedicated servers.
-* **rsync Cron Scripts**: Require external SSH key management, cron maintenance, and lack reactive event-driven synchronization, leading to race conditions where players join before files transfer.
-
-### Traditional Fragile Architecture
-```mermaid
-flowchart LR
-    M1["<b>Master Node</b><br/>Local Assets Only"] -.->|"rsync / NFS Share: High Latency & Outages"| W1["<b>Worker Nodes</b><br/>Stale Disk & Missing Textures"]
-```
-
-### CraftingBlueprints Zero-NFS Architecture
-```mermaid
-flowchart LR
-    M2["<b>Master Node</b><br/><code>/cb bus push</code>"] -->|"UPSERT BLOB + SHA-256"| DB[("<b>MySQL Database</b><br/><code>cb_cluster_files</code>")]
-    DB -->|"SHA-256 Manifest Sync & Delta Fetch"| W2["<b>Worker Nodes</b><br/>100% Identical Assets"]
-```
+CraftingBlueprints provides a **Database File Distribution Bus** via the `cb_cluster_files` table, mirroring tracked files from the Master node to all Worker nodes with SHA-256 verification and atomic disk swaps—without NFS mounts, shared volumes, or external `rsync` jobs.
 
 ---
 
-## Canonical Tracked Directories vs. Protected Paths
+## Zero-NFS Asset Mirroring
 
-CraftingBlueprints uses fixed, zero-configuration directory rules for cluster file sync:
+Traditional multi-server file sharing methods introduce operational drawbacks:
 
-### Tracked Asset Categories (`CANONICAL_TRACKED_PATHS`)
+* **NFS Mounts**: Add network file-lock latency during map reads and create a single point of failure.
+* **Shared Docker Volumes**: Require all servers to run on the same physical host.
+* **`rsync` Cron Jobs**: Require SSH key management and lag behind live `/cb reload` or `/cb preset apply` changes.
 
-The Master node automatically mirrors these five canonical asset directories into `cb_cluster_files`:
+### Traditional External Sync
+```mermaid
+flowchart LR
+    M1["<b>Master Node</b><br/>Local Assets Only"] -.->|"rsync / NFS Share: Latency & Drift"| W1["<b>Worker Nodes</b><br/>Stale Disk & Missing Textures"]
+```
 
-| Canonical Directory / File | Category ID | Asset Description |
+### CraftingBlueprints Database Distribution Bus
+```mermaid
+flowchart LR
+    M2["<b>Master Node</b><br/><code>/cb cluster push</code>"] -->|"UPSERT BLOB + SHA-256"| DB[("<b>Shared Database</b><br/><code>cb_cluster_files</code>")]
+    DB -->|"Manifest Check & Delta Fetch"| W2["<b>Worker Nodes</b><br/>Identical Local Assets"]
+```
+
+---
+
+## Canonical Tracked Directories vs. Protected Local Paths
+
+Cluster file synchronization uses fixed, zero-configuration directory rules across all nodes.
+
+### Five Canonical Tracked Directories
+
+The Master node automatically mirrors these five directories into `cb_cluster_files`:
+
+| Canonical Directory | Category ID | Synced Contents |
 | :--- | :---: | :--- |
-| `blueprints/` | `BLUEPRINT` / `TEMPLATE` | All YAML blueprint definitions, crafting recipes, mixin templates (`blueprints/templates/`), and deployed presets (`blueprints/presets/<id>/`). |
-| `images/` | `IMAGE` | Custom 128×128 map backgrounds (`images/backgrounds/`), frames, rosettes, wax stamps, and preset textures. |
-| `configs/` | `CONFIG` | Modular preset configuration overrides (`configs/presets/<id>/...`), custom modular YAML files, and the Master Virtual Config (`configs/_cluster_master.yml`). |
-| `loot/` | `LOOT` | Modular chest injection tables (`loot/**/*.yml`), deployed preset loot packs (`loot/presets/<id>/`), and default world loot configuration (`loot/loot.yml`). |
-| `menus/` | `MENU` | Declarative YAML menu definitions, custom overrides, custom hubs (`menus/custom/`), `shop_categories.yml`, and preset menu themes (`menus/presets/<id>/`). |
+| `blueprints/` | `BLUEPRINT` / `TEMPLATE` | YAML blueprint definitions, mixin templates (`blueprints/templates/`), and active deployed presets (`blueprints/presets/<id>/`). |
+| `images/` | `IMAGE` | Custom 128×128 map backgrounds (`images/backgrounds/`), badges, frames, stamps, and active preset textures (`images/presets/<id>/`). |
+| `configs/` | `CONFIG` | Modular config files, active preset config fragments (`configs/presets/<id>/`), and the Virtual Master Config (`configs/_cluster_master.yml`). |
+| `loot/` | `LOOT` | World chest injection tables (`loot/**/*.yml`), default `loot/loot.yml`, and active preset loot packs (`loot/presets/<id>/`). |
+| `menus/` | `MENU` | Declarative YAML menus, overrides, custom hubs (`menus/custom/`), `shop_categories.yml`, and active preset menus (`menus/presets/<id>/`). |
 
-### Virtual Master Configuration Distribution (`configs/_cluster_master.yml`)
+### Virtual Master Configuration (`configs/_cluster_master.yml`)
 
-In distributed Minecraft networks, server administrators often face an **operational asymmetry problem**:
+Each server keeps its own local `config.yml` because credentials, node identity, and `cluster.is-master` are node-specific. To propagate shared gameplay rules defined in the Master's `config.yml` without overwriting Worker credentials:
 
-1. **The Asymmetry Problem**:
-    * Each server node's `config.yml` is protected locally (`CANONICAL_PROTECTED_PATTERNS`) because it contains node-specific parameters: local database credentials, node identifiers, and server cluster roles (`is-master: true/false`).
-    * Consequently, when administrators define permission `groups:`, recipe `restrictions.restricted-items:`, or custom `rarities:` directly in the Master node's `config.yml`, Worker nodes would never receive those rules via raw file sync without overwriting their own local credentials.
-2. **The Virtual Asset Solution**:
-    * The Master node inspects its local `config.yml` on startup and on `/cb reload`.
-    * If `groups`, `restrictions.restricted-items`, or `rarities` are defined and non-empty in Master's `config.yml`, the Master node automatically compiles these sections into an in-memory **Virtual Cluster File**:
-        * **Database Path**: `configs/_cluster_master.yml`
-        * **Category**: `CONFIG`
-        * **Header**: `# CLUSTER MASTER VIRTUAL CONFIGURATION (_cluster_master.yml)`
-    * Master upserts this virtual file into `cb_cluster_files` alongside physical assets.
-    * **Pruning Protection**: During cluster file cleanup passes, `configs/_cluster_master.yml` is recognized as an active virtual asset. It is preserved in the database as long as Master's `config.yml` defines groups or restrictions. If Master clears these sections, the virtual file is cleanly pruned.
-    * **Worker Node Reception**: Worker nodes download `configs/_cluster_master.yml` into `plugins/CraftingBlueprints/configs/_cluster_master.yml` and automatically merge the Master's groups, restrictions, and rarities into memory alongside any other modular configs.
+1. On startup and `/cb reload`, the Master node inspects four sections of its `config.yml`:
+   * `groups:`
+   * `rarities:`
+   * `restrictions.restricted-items:`
+   * `restrictions.exempt-items:`
+2. If any of these four sections are non-empty, the Master compiles them into an in-memory virtual file stored in `cb_cluster_files` at `configs/_cluster_master.yml` (category `CONFIG`).
+3. During pruning scans, `configs/_cluster_master.yml` is preserved while any of those four sections remain defined, and pruned automatically if all four are cleared on the Master.
+4. Worker nodes download `configs/_cluster_master.yml` into `plugins/CraftingBlueprints/configs/_cluster_master.yml` and merge its groups, rarities, restricted items, and exempt items into memory alongside other modular configs.
 
-### Protected Local Paths (`CANONICAL_PROTECTED_PATTERNS`)
+### Excluded Local-Only Paths
 
-The following files and folders are **strictly node-local**. They are **never uploaded** by the Master node and **never deleted (pruned)** by Worker nodes:
+The following files and folders are strictly node-local. They are **never uploaded** by the Master and **never pruned** by Workers:
 
-1. **Server Configuration Files**: `config.yml`, `database.yml`, `paper-global.yml`, `spigot.yml`, `bukkit.yml`.
-2. **Dynamic Backups & Exports**: `exports/` (audit text files, `manual_blueprints.yml`) and `backups/`.
-3. **Inactive Preset Staging Archives**: `presets/` (inactive `.zip` bundles, raw downloads). Deployed active assets live strictly in `blueprints/presets/`, `images/presets/`, `configs/presets/`, `loot/presets/`, and `menus/presets/`.
-4. **Temporary & Lock Files**: `*.tmp`, `*.tmp.*`, `*.bak`, `.*` (hidden dotfiles such as `.git` or `.DS_Store`).
-5. **Local AI Guides (`AGENTS.md`)**: Auto-generated `AGENTS.md` files in the plugin root and subfolders are node-local (controlled by `file-management.generate-ai-guides`) and are never uploaded or pruned by cluster sync.
+1. **Node Configuration & Local Database**: `config.yml`, `database.yml`, `craftingblueprints.db`, `paper-global.yml`, `spigot.yml`, `bukkit.yml`.
+2. **Backups & Diagnostic Exports**: `backups/`, `exports/`.
+3. **Inactive Preset Staging Archives**: `presets/` (inactive `.zip` bundles and raw downloads). Active deployed preset files live inside `blueprints/presets/`, `images/presets/`, `configs/presets/`, `loot/presets/`, and `menus/presets/`.
+4. **Temporary, Backup & Hidden Files**: `**/*.tmp`, `**/*.tmp.*`, `**/*.bak`, `**/*.old`, and hidden dotfiles (`.*` such as `.git` or `.DS_Store`).
+5. **Local AI Guides**: `AGENTS.md` and `**/AGENTS.md`.
 
 ---
 
 ## Two-Phase Lightweight Synchronization Protocol
 
-Transferring megabytes of binary data across MySQL connections on every reload would cause network congestion. Worker nodes execute a **Two-Phase Selective Synchronization Protocol** that transfers data only when a file has actually changed.
+When Master pushes changes (via startup reconciliation, file-watcher auto-reload, `/cb preset`, `/cb reload`, or `/cb cluster push`), it updates `cb_cluster_files` transactionally and emits a signal in `cb_sync_signals` with `signal_id = 'CLUSTER_FILES_SYNC'`, `signal_type = 'FILES_UPDATED'`, and an incremented monotonic `revision`.
+
+Worker nodes transfer only changed files using a two-phase protocol:
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant W as Worker Node
-    participant DB as MySQL Database (cb_cluster_files)
+    participant DB as Shared Database (cb_cluster_files)
     participant Disk as Worker Local Disk
 
     Note over W,DB: Phase 1: Lightweight Manifest Fetch
-    W->>DB: SELECT file_path, sha256, file_size
-    DB-->>W: Manifest Result (~few KB)
+    W->>DB: SELECT file_path, sha256, file_size, is_compressed
+    DB-->>W: Manifest rows (~few KB)
 
-    Note over W,Disk: Phase 2: Local Verification & Delta Partitioning
-    W->>Disk: Compare remote hashes against local disk
-    Disk-->>W: Partition into D_add, D_mod, D_del
+    Note over W,Disk: Phase 2: Local Hash Comparison
+    W->>Disk: Compare remote SHA-256 against local disk
+    Disk-->>W: Identify added, modified, and obsolete files
 
-    Note over W,DB: Phase 3: Targeted Delta Fetch & Sync (Chunked Batches)
-    W->>DB: Chunked Batch SELECT (<=50 files / <=8MB per chunk)
-    DB-->>W: Binary file contents (BLOBs)
-    W->>Disk: Atomically write new & modified assets
-    W->>Disk: Prune obsolete files (D_del)
+    Note over W,DB: Phase 3: Chunked Delta Fetch & Atomic Write
+    W->>DB: Chunked SELECT (<=50 files / <=8 MB per chunk)
+    DB-->>W: Binary BLOB payloads for changed files only
+    W->>Disk: Verify SHA-256 & atomically replace files
+    W->>Disk: Prune obsolete tracked files (if prune-deleted: true)
 ```
 
-!!! note "Single-File Hot-Reload Sync & Uninitialized Pruning Guard"
-    * **Instant Single-File Watch**: When `file-management.auto-reload.enabled` is active on the Master node, saving a single YAML file in `blueprints/` uploads only that file to `cb_cluster_files` and emits a sync signal automatically.
-    * **Uninitialized Cluster Safety Guard**: If a Worker boots while `cb_cluster_files` is completely empty and no Master has published an initial snapshot yet, automatic local pruning (`prune-deleted: true`) is safely skipped with a warning so local Worker assets are never accidentally wiped.
+!!! note "Single-File Auto-Reload & Uninitialized Pruning Guard"
+    * **Single-File Sync**: When file-watcher auto-reload is enabled on the Master and a single tracked file changes, only that file is uploaded to `cb_cluster_files` before emitting `FILES_UPDATED`.
+    * **Uninitialized Cluster Guard**: If a Worker boots when `cb_cluster_files` is completely empty and no Master has published an initial snapshot yet, automatic pruning (`prune-deleted: true`) is skipped with a warning so local files are not accidentally deleted.
 
-### Atomic Disk Replacement (`writeAtomic`)
+### Atomic Disk Replacement
 
-Directly overwriting an image or blueprint file while a map rendering worker thread or recipe parser is reading it causes corrupted reads, partial image frames, or `FileNotFoundException`.
+Worker nodes never overwrite active files in place:
 
-Worker nodes implement atomic swap semantics:
-
-1. Write the payload to a temporary file in the same directory: `filename.tmp.<uuid>`.
-2. Flush and synchronize to disk.
-3. Perform an atomic filesystem replacement using `StandardCopyOption.ATOMIC_MOVE`.
-4. If a server crash occurs mid-write, the existing file remains uncorrupted and the temporary file is purged automatically on next boot.
+1. Write decompressed bytes to a temporary file in the same folder: `filename.tmp.<uuid>`.
+2. Verify the SHA-256 digest against the manifest.
+3. Replace the target atomically using `ATOMIC_MOVE` (falling back to standard replace if the filesystem does not support atomic move).
+4. Remove any leftover temp file on failure so the previous file remains intact.
 
 ### Targeted Cache Invalidation Matrix
 
-Once files are mirrored to disk, Worker nodes do not execute a crude full-plugin reload. Instead, they execute targeted cache invalidation based on which file types were modified:
+After mirroring files, Workers reload only the affected subsystems:
 
-| Modified Asset Type | Automated Invalidation Routine | Impact |
-| :--- | :--- | :--- |
-| **`images/**/*.png`** | Clears cached map textures and refreshes active map renderers | Flushes texture cache; active map items render new graphics on the next player frame. |
-| **`blueprints/**/*.yml`** | Reloads blueprint definitions and refreshes recipe book bindings | Reloads recipe matching and crafting permissions in RAM without kicking players. |
-| **`loot/loot.yml`, `loot/**/*.yml`** | Reloads world loot pools and tables | Refreshes world chest injection and drop rules without server restart. |
-| **`configs/**/*.yml`** | Reloads permission group hierarchy and crafting restrictions | Updates permission groups and crafting restrictions. |
-| **`menus/**/*.yml`** | Reloads declarative menu definitions and refreshes open player menus | Updates custom layouts, icons, and shop categories live without kicking players. |
+| Modified Asset Path | Runtime Invalidation Action |
+| :--- | :--- |
+| **`images/**/*.png`, `images/**/*.jpg`** | Clears cached map textures and refreshes active map renderers. |
+| **`blueprints/**/*.yml`, `blueprints/**/*.yaml`** | Reloads blueprint definitions, clears item caches, and refreshes recipe book bindings. |
+| **`loot/**/*.yml`** | Reloads world chest loot pools and injection rules. |
+| **`configs/**/*.yml`** | Reloads permission group inheritance, rarities, and crafting restrictions. |
+| **`menus/**/*.yml`, `menus/**/*.yaml`** | Reloads declarative menu definitions and live-refreshes open player menus. |
 
 ---
 
-## Security & Data Integrity Invariants
+## Security & Data Integrity Controls
 
-### 1. Strict Path Traversal Defense (`validateRelativePath`)
-To prevent malicious or malformed database records from executing Arbitrary File Overwrites (Zip-Slip traversal attacks outside `plugins/CraftingBlueprints/`), all incoming paths undergo five strict security validations:
+### 1. Path Traversal & Allowlist Enforcement
+Every incoming `file_path` is validated on Workers before downloading or writing:
 
-* Forbid leading slashes (`/` or `\`).
-* Forbid absolute paths, drive letters (`C:`, `D:`), and UNC network shares.
-* Forbid relative directory navigation tokens (`..` or `.` path segments).
-* Forbid null bytes (`\0`) and control characters.
-* **Canonical Real-Path Check**: Resolves the final file path and verifies it stays strictly inside `plugins/CraftingBlueprints/`.
+* Rejects leading slashes (`/` or `\`), absolute paths, drive letters (`C:`), and UNC paths.
+* Rejects relative traversal tokens (`..`, `.`), null bytes (`\0`), and control characters.
+* Confirms the resolved canonical path stays strictly inside `plugins/CraftingBlueprints/`.
+* Enforces the tracked-directory allowlist (`blueprints/`, `images/`, `configs/`, `loot/`, `menus/`) and protected-file denylist (`config.yml`, `database.yml`, `craftingblueprints.db`, etc.) so tampered database rows cannot overwrite node-local files.
 
-* **Tracked & Protected Allowlist Enforcement on Workers**: Workers strictly verify that every remote manifest entry belongs to a tracked directory (`blueprints/`, `images/`, `configs/`, `loot/`, `menus/`) and never matches a protected file (`config.yml`, `craftingblueprints.db`, etc.), rejecting tampered database rows before writing to disk.
-
-Any path failing these checks is immediately blocked with a security console alert, and the download is discarded.
-
-### 2. MySQL / MariaDB Packet Overflow & GZIP Bomb Defense
-MySQL and MariaDB servers enforce a `max_allowed_packet` size (commonly 16MB on shared hosts).
-
-* Files exceeding `cluster.file-sync.max-file-size-mb` (default: `10` MB, leaving safe headroom for SQL framing under 16MB limits) are rejected before upload.
-* Worker downloads automatically split large deltas into bounded chunks (at most 50 files and 8 MB per query).
-* Text-based files (YAML, JSON, TXT) larger than 2 KB are transparently compressed using **GZIP**, reducing packet size by up to 85%, with a strict **16 MiB** decompressed ceiling on Workers to block GZIP-bomb payloads.
+### 2. Packet Size Limits & GZIP Compression
+* **Single-File Limit**: Files larger than `cluster.file-sync.max-file-size-mb` (default: `10` MB, leaving headroom under standard 16 MB `max_allowed_packet` limits) are skipped with a warning before upload.
+* **Chunked Pulls**: Worker downloads split deltas into chunks of at most 50 files and 8 MB per query.
+* **GZIP Text Compression**: When `cluster.file-sync.gzip-text-files: true`, **all** text files (`.yml`, `.yaml`, `.json`, `.txt`, `.csv`, `.xml`) are GZIP-compressed before storage with **no minimum size threshold**. Image files (PNG, JPG) stay uncompressed. Worker decompression enforces a strict **16 MiB** uncompressed cap to defend against GZIP-bomb payloads.
 
 ### 3. SHA-256 Checksum Verification
-Before moving any downloaded file from `.tmp` to its final path, Worker nodes verify its SHA-256 hash against the manifest record. If the hash does not match (for example, due to a truncated transfer), the temporary file is deleted, the existing file stays untouched, and an error is logged.
+Before replacing any local file, the Worker recomputes the SHA-256 digest of the uncompressed payload. If it does not match the database manifest, the temporary file is deleted, the existing local file is kept, and an error is logged.
 
 ---
 
 ## Configuration Reference (`config.yml`)
 
-The cluster distribution engine is configured under `cluster.file-sync`:
+Configure cluster roles and file mirroring under `cluster:` in `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
 # ------------------------------------------------------------------------------
-# CLUSTER FILE DISTRIBUTION & ASSET MIRRORING
+# CLUSTER & FILE DISTRIBUTION BUS
 # ------------------------------------------------------------------------------
-# Allows Worker nodes to automatically mirror local assets from the Master
-# (blueprints, images, templates, deployed presets, loot tables) via MySQL.
-# Tracked directories (blueprints/, images/, configs/, loot/) are fixed & canonical.
+# Mirrors the 5 canonical tracked directories:
+#   blueprints/, images/, configs/, loot/, menus/
 cluster:
+  # Role on MySQL/MariaDB clusters (defaults fail-closed to false -> Worker).
+  # Standalone SQLite automatically runs as Master regardless of this value.
   is-master: false
+
   file-sync:
-    # Master toggle for database file distribution across the cluster
+    # Master toggle for database file distribution (default: false; set true on clusters)
     enabled: true
 
-    # If true, Worker nodes download missing/updated files synchronously on server boot
-    # before initializing items, recipes, and graphics, guaranteeing zero missing textures.
+    # Download missing/updated files synchronously on Worker boot before initializing
+    # items, menus, and map graphics
     sync-on-startup: true
 
-    # If true, Worker nodes check for updates when receiving heartbeat signals
+    # Check for file updates when receiving FILES_UPDATED heartbeat signals
     sync-on-heartbeat: true
 
-    # If true, Worker nodes automatically delete (prune) local files within tracked directories
-    # that were deleted on the Master node.
-    # Safe fail-safe: Never prunes files matching protected patterns or outside tracked roots.
+    # Delete local files inside tracked directories that were deleted on the Master.
+    # Never deletes protected local files or paths outside the 5 tracked directories.
     prune-deleted: true
 
-    # Maximum allowed single file size in megabytes (MB) (default: 10, safe under 16MB max_allowed_packet)
+    # Maximum single file size in MB (default: 10, safe under 16 MB max_allowed_packet)
     max-file-size-mb: 10
 
-    # Transparently GZIP-compress text-based files (YAML, JSON, TXT) before database persistence.
-    # Images (PNG, JPG) are already compressed and will skip GZIP automatically.
+    # GZIP-compress all text files (.yml, .yaml, .json, .txt, .csv, .xml) before DB storage.
+    # Images (PNG, JPG) stay uncompressed automatically.
     gzip-text-files: true
 ```
 
 ---
 
-## Administrative Command Suite (`/cb cluster`)
+## Administrative Commands & Permissions (`/cb cluster`)
 
-CraftingBlueprints provides dedicated administrative subcommands under `/cb cluster`:
+| Command | Permission | Allowed Role | Description |
+| :--- | :--- | :---: | :--- |
+| `/cb cluster status` | `craftingblueprints.admin.cluster.status` | Master & Worker | Shows node role, file-sync status, database latency, tracked file count, and local mirror parity. |
+| `/cb cluster push [--force] [--prune]` | `craftingblueprints.admin.cluster.push` | Master Only | Scans the 5 tracked directories and uploads new or modified files to `cb_cluster_files`. `--force` overwrites matching hashes; `--prune` removes DB rows deleted from Master disk. |
+| `/cb cluster pull [--force]` | `craftingblueprints.admin.cluster.pull` | Worker Only | Queries the remote manifest and downloads missing or modified files to local disk. `--force` re-downloads all tracked files regardless of local hash match. |
+| `/cb cluster diff` | `craftingblueprints.admin.cluster.diff` | Master & Worker | Compares local tracked directories against `cb_cluster_files` without transferring payloads. |
 
-### 1. `/cb cluster status`
-Displays node role, database connection health, tracked file counts, storage metrics, and synchronization status.
+!!! note "Admin Alerts Permission"
+    Online staff with `craftingblueprints.admin.notifications` (or OP) receive cluster dual-master conflict and schema incompatibility alerts in-game.
 
-```text
-/cb cluster status
-```
-
-**Output on a Worker Node:**
+### Example `/cb cluster status` Output (Worker Node)
 ```text
 --------------------------------------------------
  CraftingBlueprints - Cluster File Distribution
@@ -217,47 +208,40 @@ Displays node role, database connection health, tracked file counts, storage met
  Distribution Engine: ENABLED
  Database Engine: MYSQL (Ping: 3ms)
  Last Cluster Ping: 2s ago (from Master: Hub-01)
- Tracked Files in DB: 142 files (4.82 MB)
- Local Mirror State: IN SYNC (142/142 matching)
+ Tracked Files in DB: 148 files (4.94 MB)
+ Local Mirror State: IN SYNC (148/148 matching)
    - Images: 86 textures (3.91 MB)
    - Blueprints: 48 YAML files (0.81 MB)
-   - Configs & Loot: 8 files (0.10 MB)
+   - Configs, Loot & Menus: 14 files (0.22 MB)
  Automatic Pruning: ENABLED
 --------------------------------------------------
 ```
 
-### 2. `/cb cluster files push [--force] [--prune]` *(Master Node Only)*
-Forces the Master node to scan all local tracked directories (`blueprints/`, `images/`, `configs/`, `loot/`, `menus/`), calculate cryptographic hashes, and upload new or modified files to `cb_cluster_files`.
-
-* `--force`: Overwrites database records even if checksums match.
-* `--prune`: Purges database records for files that were deleted from the Master's local disk.
-
-```text
-/cb cluster files push --prune
-```
-
-### 3. `/cb cluster files pull [--force]` *(Worker Nodes Only)*
-Forces a Worker node to query the database manifest and download all missing or out-of-sync files to local disk immediately.
-
-* `--force`: Re-downloads and overwrites all tracked local files regardless of local hash matching.
-
-```text
-/cb cluster files pull --force
-```
-
-### 4. `/cb cluster files diff` *(Master & Worker)*
-Performs a pre-flight comparison between the local filesystem and the remote `cb_cluster_files` database records without transferring any files.
-
-```text
-/cb cluster files diff
-```
-
-**Example Diff Output:**
+### Example `/cb cluster diff` Output
 ```text
 Cluster File Difference Report:
 
 - MISSING: images/backgrounds/forge.png (48.2 KB)
 - MODIFIED: blueprints/weapons/excalibur.yml (1.2 KB)
+- MODIFIED: menus/main_menu.yml (2.1 KB)
 - UNTRACKED: blueprints/test_scrap.yml (0.4 KB)
-Total divergent files: 2 to pull, 1 local untracked.
+Total divergent files: 3 to pull, 1 local untracked.
 ```
+
+---
+
+## Diagnostic Verification
+
+Run these commands on Master and Worker nodes to verify file sync and underlying storage health:
+
+```text
+/cb status
+/cb db status
+/cb cluster status
+/cb cluster diff
+```
+
+* **`/cb status`** (`craftingblueprints.admin.status`): Verifies active node role, database backend, schema version, and cache state.
+* **`/cb db status`** (`craftingblueprints.admin.db.status`): Reports `cb_cluster_files` row counts, schema status, and database latency.
+* **`/cb cluster status`** (`craftingblueprints.admin.cluster.status`): Confirms `ENABLED` state, last Master signal, and `IN SYNC` parity.
+* **`/cb cluster diff`** (`craftingblueprints.admin.cluster.diff`): Lists any pending missing, modified, or untracked files before running `/cb cluster push` or `/cb cluster pull`.

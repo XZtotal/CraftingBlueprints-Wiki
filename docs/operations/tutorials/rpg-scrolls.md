@@ -10,14 +10,14 @@ flowchart TD
         direction LR
         T1["<code>uses: 3</code>"]
         T2["<code>permanent: false</code>"]
-        T3["<code>station: [CRAFTING_TABLE, ANVIL]</code>"]
+        T3["<code>item.material: PAPER</code>"]
     end
 
     subgraph S2["2. Blueprint Specification (blueprints/weapons.yml)"]
         direction LR
         B1["<code>singles: infernal_blade</code>"]
-        B2["<code>templates: [rpg_scroll]</code>"]
-        B3["<code>blueprint: NETHERITE_SWORD</code>"]
+        B2["<code>templates: [rpg_forge_scroll]</code>"]
+        B3["<code>blueprint: minecraft:diamond_sword</code>"]
     end
 
     subgraph S3["3. In-Game Physical Item Execution"]
@@ -44,8 +44,17 @@ templates:
   rpg_forge_scroll:
     permanent: false
     uses: 3              # Exactly 3 craft executions allowed
-    price: 5000.0        # Vault buy price in shops
-    sell_price: 1200.0   # Vault sell value
+    price: 5000.0        # Primary buy price
+    sell_price: 1200.0   # Primary sell payout
+    economy:
+      buy:
+        enabled: true
+        currency: "vault"
+      sell:
+        enabled: true
+        currency: "vault"
+    shop:
+      category: "weapons"
     item:
       material: PAPER
       custom_model_data: 2001
@@ -128,7 +137,7 @@ restrictions:
     - "mace"
 ```
 
-Reload the configuration to activate the restrictions:
+Reload the configuration to activate the restrictions (requires `craftingblueprints.admin.reload` or `craftingblueprints.admin.*`):
 ```bash
 /cb reload
 ```
@@ -137,7 +146,7 @@ Reload the configuration to activate the restrictions:
 
 ## Step 4: In-Game Progression & Usage Depletion Testing
 
-Follow this verification procedure to confirm that usage depletion works correctly in-game.
+Follow this verification procedure to confirm that usage depletion works correctly in-game (giving items requires `craftingblueprints.admin.give` or `craftingblueprints.admin.*`).
 
 ### 1. Grant the Forge Scroll
 Give yourself a test scroll:

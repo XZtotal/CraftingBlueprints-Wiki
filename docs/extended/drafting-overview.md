@@ -5,7 +5,7 @@
 
 # Technical Drafting Engine Overview
 
-In **CraftingBlueprints Extended**, physical blueprint maps (`Material.FILLED_MAP`) can be customized layer by layer beyond the 26 built-in themes using the **Canonical Map Config v2** schema: custom 128×128 PNG backgrounds, underlay color tinting, background/foreground overlays, corner frames, custom workstation badges, enchantment/potion level badges, status stamps, item contours, free text layers, package/mystery styling, and gradient titles.
+In **CraftingBlueprints Extended**, physical blueprint maps (`Material.FILLED_MAP`) can be customized layer by layer beyond the 23 built-in themes using the **Canonical Map Config v2** schema: custom 128×128 PNG backgrounds, underlay color tinting, background/foreground overlays, corner frames, custom workstation badges, enchantment/potion level badges, status stamps, item contours, free text layers, package/mystery styling, and gradient titles.
 
 ---
 
@@ -25,7 +25,7 @@ flowchart LR
     subgraph StandardMap["2. Theme Preset Map"]
         direction TB
         M1["<b>Material:</b> <code>FILLED_MAP</code>"]
-        M2["26 Pre-calibrated Themes"]
+        M2["23 Pre-calibrated Themes"]
         M3["Coordinated Palettes & Seals"]
         M4["Zero graphic setup required"]
     end
@@ -39,7 +39,7 @@ flowchart LR
         E5["Custom Stamps, Package &amp; Mystery Art"]
     end
 
-    StandardItem -->|images-on-maps: true| StandardMap
+    StandardItem -->|items.images-on-maps: true| StandardMap
     StandardMap -->|Extended Edition| ExtendedMap
 ```
 
@@ -47,17 +47,25 @@ When held in a player's hand, placed in an Item Frame on a workshop wall, or ins
 
 ---
 
-## Enabling Map Drafting
+## Enabling Map Drafting & Cache Bounds
 
-Map drafting is enabled globally in your server's `plugins/CraftingBlueprints/config.yml`:
+Map drafting and its memory cache are configured in `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
-# ==============================================================================
-# MAP GRAPHICS & DRAFTING ENGINE
-# ==============================================================================
-# Renders physical blueprints as technical architectural schematics on maps.
-images-on-maps: true
+items:
+  # Render custom 128x128 artwork on Minecraft filled maps for physical blueprint items.
+  images-on-maps: true
+
+cache:
+  maps:
+    # Maximum number of rendered 128x128 map buffers cached in RAM (default: 500, ~8 MB).
+    max-cached-buffers: 500
 ```
+
+- **PNG Safety Cap**: Custom PNG files loaded from `plugins/CraftingBlueprints/images/` must not exceed **`2048` px per axis** or **`4,194,304` total pixels**. Oversized images are rejected before decoding to protect server memory.
+- **Validation & Reload Commands**:
+  - `/cb validate` (`craftingblueprints.admin.validate`) — dry-run validator for `map:` keys, enum values, hex colors, and gradients.
+  - `/cb reload images` (`craftingblueprints.admin.reload.images`) — flushes cached images and map buffers and redraws active maps live without restarting.
 
 ### Transparent Fallback
 If a blueprint declares Extended parameters (such as `background.image`, `frame.color`, `level_badge`, or custom stamp styles) on a server running the free Base Edition, the loader safely falls back to the configured theme preset without errors or broken textures.
@@ -105,7 +113,7 @@ flowchart LR
 
 ## Asynchronous Map Rendering
 
-All image loading, layer compositing, and color quantization run on background worker threads off the main server thread. Once rendered, the map pixels are cached in memory and sent to players without blocking server ticks.
+All image loading, layer compositing, and palette matching run on background worker threads off the main server thread. Once rendered, map pixels are cached in RAM (up to `cache.maps.max-cached-buffers`, default `500` buffers, ~8 MB) and sent to players without blocking server ticks.
 
 ---
 

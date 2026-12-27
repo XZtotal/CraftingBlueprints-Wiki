@@ -12,7 +12,7 @@ Use `/cb preset` to deploy ready-to-play blueprint packs (restrictions, permissi
 4. **Clean Removal**: Run `/cb preset remove <id>` to uninstall an active preset and remove all of its files and loaded rules.
 
 !!! note "Master Node Requirement"
-    On multi-server networks with MySQL synchronization, preset deployment (`/cb preset apply`), uninstallation (`/cb preset remove`), and downloading (`/cb preset download`) must be executed on the designated **Master Node** (`cluster.is-master: true`). Worker nodes reject these commands to prevent database desynchronization.
+    Standalone SQLite servers automatically run as Master. On multi-server networks using MySQL/MariaDB synchronization, mutating preset commands (`/cb preset apply`, `/cb preset remove`, `/cb preset export`, and `/cb preset download`) must be executed on the designated **Master Node** (`cluster.is-master: true`). Worker nodes (`cluster.is-master: false`) reject these commands to prevent database desynchronization.
 
 !!! warning "Community Preset Command Guard (`security.allow-preset-commands`)"
     For security, third-party/community presets containing `unlock_effects.commands` or custom menu `[console_command]` actions are stripped by default. To deploy a trusted community preset that executes console commands, you must explicitly enable `security.allow-preset-commands: true` in `config.yml` **and** pass `--allow-commands` to `/cb preset apply`.
@@ -38,7 +38,15 @@ CraftingBlueprints ships with **5** ready-to-use presets accessible via `/cb pre
 
 ## CLI Command Workflow
 
-The `/cb preset` command suite requires the permission `craftingblueprints.admin.preset`:
+The `/cb preset` command suite uses the parent permission `craftingblueprints.admin.preset` with granular child permissions for each action:
+
+| Command | Granular Permission | Purpose |
+| :--- | :--- | :--- |
+| `/cb preset list` | `craftingblueprints.admin.preset.list` | Lists built-in presets and local packs in `presets/`. |
+| `/cb preset apply <id> [flags]` | `craftingblueprints.admin.preset.apply` | Previews (`--dry-run`) or deploys (`--confirm`) a preset. |
+| `/cb preset remove <id>` | `craftingblueprints.admin.preset.remove` | Uninstalls an active preset and removes its files and rules. |
+| `/cb preset export <source> [flags]` | `craftingblueprints.admin.preset.export` | Packages blueprints and optional configs/assets into `presets/`. |
+| `/cb preset download <https_url> [flags]` | `craftingblueprints.admin.preset.download` | Downloads and validates a `.zip` or `.yml` preset into `presets/`. |
 
 ### 1. Discover Available Presets (`/cb preset list`)
 Inspect all built-in modality presets and local packages in your `presets/` folder:
@@ -83,16 +91,19 @@ You can customize pricing, usage counts, and file naming during deployment using
 | :--- | :--- | :--- |
 | `--dry-run` | *(None)* | Previews the deployment without writing files or modifying database state. |
 | `--confirm` | *(None)* | Executes the deployment and commits files to disk and storage. |
-| `--price-increase <±N%>` | `+25%`, `-15%` | Increases or decreases economy prices recursively across all blueprints in the preset. |
-| `--price-scale <factor>` | `1.5`, `2.0`, `0.5` | Multiplies base economy prices by a numerical multiplier. Mutually exclusive with `--price-increase`. |
+| `--price-scale <factor>` | `1.25`, `1.5`, `0.5` | Multiplies base economy prices (and proportional sell prices) recursively across all blueprints in the preset (e.g., `1.25` = +25%, `0.85` = −15%). |
 | `--sell-ratio <0..1>` | `0.25`, `0.50` | Sets `sell_price` as a fixed ratio of the purchase price (e.g. `0.25` = 25% of buy price). |
 | `--uses-scale <factor>` | `2.0`, `0.5` | Scales finite craft uses on limited-use blueprints (e.g., doubling a 5-use scroll to 10 uses). |
 | `--time-scale <factor>` | `2.0`, `0.5` | Scales temporal expiration durations (e.g., doubling a `24h` temporary blueprint to `48h`). |
+| `--theme <theme>` | `steel`, `royal`, etc. | Overrides the visual map theme on declared `map:` blocks in the preset. |
+| `--frame <frame>` | `bracket`, `rosette`, etc. | Overrides the visual map frame on declared `map:` blocks in the preset. |
+| `--out <relative_path>` | `custom/pack.yml` | Customizes the output path within `blueprints/`. |
 | `--filter <regex>` | `diamond_.*`, `.*sword` | Selectively deploys only blueprints matching the regex while preserving required parent templates, package/mystery dependencies, and pruning excluded blueprint references from preset loot files. |
 | `--prefix <name>` | `smp_`, `season2_` | Prefixes all blueprint IDs, template references, loot pool IDs, and folder paths with `<name>` to prevent ID collisions (preserving `-` separator on kebab-case presets). |
-| `--skip-config` | *(None)* | Deploys blueprint item definitions while skipping modular `groups.yml`, `restrictions.yml`, and `rarities.yml` files. |
+| `--skip-config` | *(None)* | Deploys blueprint item definitions while skipping modular `configs/` files (`groups.yml`, `restrictions.yml`, `rarities.yml`). |
 | `--skip-loot` | *(None)* | Deploys blueprint definitions while skipping modular world loot tables in `loot/`. |
 | `--skip-menus` | *(None)* | Deploys blueprint definitions while skipping optional preset menu themes in `menus/`. |
+| `--allow-commands` | *(None)* | Permits deploying `unlock_effects.commands` and menu `[console_command]` actions from third-party presets when `security.allow-preset-commands: true` is also enabled in `config.yml`. |
 | `--force` | *(None)* | Overwrites target files if they already exist on disk. |
 
 ### Example: Scaled Deployment
@@ -158,7 +169,7 @@ If you want to remove an applied preset, CraftingBlueprints provides a complete,
 
 1. **Target Identification**: Identifies all files associated with the preset in `blueprints/presets/<id>/`, `configs/presets/<id>/`, `images/presets/<id>/`, `loot/presets/<id>/`, and `menus/presets/<id>/`.
 2. **Disk Cleanup**: Safely removes the corresponding preset subdirectories from disk.
-3. **Database & Cluster Purge**: Prunes the preset's blueprints from the central database, removes corresponding records from `cb_cluster_files` (when cluster sync is enabled), and broadcasts reload signals to Worker nodes.
+3. **Database & Cluster Purge**: Prunes the preset's blueprints from the central database, removes corresponding records from `cb_cluster_files` (when `cluster.file-sync.enabled: true`), and broadcasts reload signals to Worker nodes.
 4. **Memory Refresh**: Purges associated permission groups, restriction rules, and loot tables from memory, restoring server progression to its prior state with **zero leftover keys**.
 
 ---

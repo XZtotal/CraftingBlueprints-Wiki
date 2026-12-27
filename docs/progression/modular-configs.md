@@ -30,16 +30,19 @@ plugins/CraftingBlueprints/
 
 ## Directory Scanning & Arbitrary File Naming
 
-When the server starts or when an administrator executes `/cb reload`:
+When the server starts or when an administrator executes `/cb reload` (requires `craftingblueprints.admin.reload`):
 
-1. **Recursive Discovery**: The engine recursively scans the `plugins/CraftingBlueprints/configs/` directory, including all nested subdirectories (such as `configs/presets/<id>/`).
+1. **Canonical Folder (`configs/`)**: Modular configuration files live strictly under `plugins/CraftingBlueprints/configs/` (including `configs/presets/<id>/` and any nested subdirectories).
 2. **Arbitrary File Naming**: Files **do not require specific names** (such as `groups.yml` or `restrictions.yml`). Any file ending in `.yml` or `.yaml` is inspected.
-3. **Smart Section Detection**: The loader checks each discovered file for the presence of:
-    * A `groups:` mapping.
-    * A `restrictions:` mapping (or root `restricted-items:` list).
-    * A `rarities:` mapping (centralized blueprint rarity tiers, display formats, colors, and ordering).
+3. **Supported Top-Level Sections**: The loader checks each discovered file for:
+    * `groups:` — Permission group definitions (with `inherits:` strictly as a YAML list).
+    * `restrictions:` — Recipe rules nested under `restrictions.restricted-items:` and/or `restrictions.exempt-items:`. Root-level `restricted-items:` outside `restrictions:` is not parsed.
+    * `rarities:` — Centralized blueprint rarity tiers (each rarity entry must be a mapping with `display`, `color`, and `order` keys; short string entries are not supported).
 
 Files without these sections are safely ignored without logging warnings.
+
+!!! note "Localization Files (`lang/`)"
+    MiniMessage language files live separately under `plugins/CraftingBlueprints/lang/` (`lang/en_us.yml` and `lang/es_es.yml`, with `general.locale: "en_us"` as default fallback), not in `configs/`.
 
 ---
 
@@ -47,20 +50,20 @@ Files without these sections are safely ignored without logging warnings.
 
 CraftingBlueprints combines all discovered files in `configs/` with your base `config.yml`, automatically deduplicating overlapping entries:
 
-### 1. Recipe Restrictions (`restrictions.restricted-items`)
-Patterns from `config.yml` and every file in `configs/` are combined into a single active restriction list with duplicates removed automatically.
+### 1. Recipe Restrictions & Exemptions (`restrictions.restricted-items` & `restrictions.exempt-items`)
+Both `restrictions.restricted-items` and `restrictions.exempt-items` from `config.yml` and every file in `configs/` are combined into unified active rule lists with duplicates removed automatically. Any item matched by `restrictions.exempt-items` stays freely usable even if another file restricts it.
 
 ### 2. Permission Groups (`groups:`)
 If the same group ID (such as `default` or `vip`) appears in both `config.yml` and one or more files in `configs/`:
 
 * **Blueprint Patterns**: All patterns and item IDs from every file are combined and deduplicated.
-* **Inheritance (`inherits:`)**: Parent group lists are combined and deduplicated.
+* **Inheritance (`inherits:`)**: Parent group lists (`List<String>`) are combined and deduplicated.
 * **Display Name (`name:`)**: An explicit `name:` in a modular file overrides the default ID label.
 
 All merged groups are validated for circular inheritance loops as described in [Hierarchical Permission Groups](permission-groups.md).
 
 ### 3. Blueprint Rarities (`rarities:`)
-Modular files such as `configs/rarities.yml` or `configs/presets/<id>/rarities.yml` can declare or extend rarity tiers referenced by root-level `rarity:` on blueprints:
+Modular files such as `configs/rarities.yml` or `configs/presets/<id>/rarities.yml` can declare or override rarity tiers referenced by root-level `rarity:` on blueprints. Each rarity entry must use the structured mapping form (`display`, `color`, `order`):
 
 ```yaml
 rarities:
@@ -109,9 +112,9 @@ groups:
       - beacon
 ```
 
-### Example 2: Potion Restrictions (`configs/alchemy_rules.yml`)
+### Example 2: Potion Restrictions & Exemptions (`configs/alchemy_rules.yml`)
 
-Isolate alchemical restrictions from equipment restrictions:
+Isolate alchemical restrictions and explicit exemptions under `restrictions:`:
 
 ```yaml
 # ==============================================================================
@@ -125,6 +128,9 @@ restrictions:
     - "potion:speed_2"
     - "potion:invisibility.*"
     - "potion:turtle_master.*"
+  exempt-items:
+    - "potion:water"
+    - "potion:night_vision"
 ```
 
 ---
@@ -148,7 +154,7 @@ The loader immediately reparses all files, re-merges groups and restrictions, up
 ```
 
 ### Deleting Files (Zero Residue)
-If you delete a modular file from `configs/` (or remove an applied preset with `/cb preset remove <id>`) and run `/cb reload`:
+If you delete a modular file from `configs/` (or remove an applied preset with `/cb preset remove <id>`, requiring `craftingblueprints.admin.preset.remove`) and run `/cb reload`:
 
 1. The deleted file's groups and restriction rules are **completely purged from memory**.
 2. No residual or "orphan" patterns linger in server memory.
@@ -159,12 +165,16 @@ If you delete a modular file from `configs/` (or remove an applied preset with `
 
 ## Multi-Server Network Synchronization (`configs/_cluster_master.yml`)
 
-In multi-server networks operating with the [Cluster File Distribution Bus](../storage/cluster-file-bus.md), modular configuration files in `configs/` automatically synchronize across all server instances.
+In multi-server networks with `cluster.file-sync.enabled: true` using the [Cluster File Distribution Bus](../storage/cluster-file-bus.md), modular configuration files in `configs/` automatically synchronize across all server instances.
 
-Furthermore, CraftingBlueprints solves the configuration asymmetry between Master and Worker nodes:
-- Each node's `config.yml` remains protected locally (holding node-specific database credentials and cluster roles).
-- If an administrator configures permission `groups:` or `restrictions.restricted-items:` directly in the Master node's `config.yml`, the Master node automatically compiles these sections into a virtual cluster file: `configs/_cluster_master.yml`.
-- Worker nodes download `_cluster_master.yml` and merge it into memory alongside their local modular configs so every server enforces the exact same rules.
+Furthermore, CraftingBlueprints keeps node-local settings isolated from shared gameplay rules:
+- Each node's `config.yml` remains local (holding node-specific database credentials and `cluster.is-master` role).
+- Whenever gameplay rules are configured directly in the **Master Node's** (`cluster.is-master: true`) `config.yml`, the Master automatically compiles them into a virtual cluster file, `configs/_cluster_master.yml`, mirroring:
+    - `groups:`
+    - `rarities:`
+    - `restrictions.restricted-items:`
+    - `restrictions.exempt-items:`
+- Worker nodes (`cluster.is-master: false`) download `configs/_cluster_master.yml` and merge it into memory alongside their synced modular configs so every server enforces the exact same rules.
 
 ---
 

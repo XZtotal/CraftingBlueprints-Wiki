@@ -46,43 +46,54 @@ When a player shift-clicks a restricted recipe, CraftingBlueprints calculates th
 **Yes.** CraftingBlueprints features automatic Recipe Book synchronization. When a player unlocks a blueprint, the corresponding recipe is dynamically added to their vanilla recipe book. If a temporal blueprint expires or runs out of charges, the recipe is immediately removed.
 
 #### 9. Why can my server operators craft restricted recipes without blueprints?
-By default, operators inherit the wildcard permission `*`, which grants `craftingblueprints.admin.bypass`. To enforce authentic progression testing for staff, set `op-bypass: false` in `config.yml`. See [Troubleshooting Runbooks](troubleshooting-runbook.md).
+By default, operators inherit the wildcard permission `*`, which grants `craftingblueprints.admin.bypass`, and `permissions.op-bypass` defaults to `true`. To enforce authentic progression testing for staff, set `permissions.op-bypass: false` in `config.yml` (and negate bypass nodes in your permission plugin if OP inherits `*`). See [Troubleshooting Runbooks](troubleshooting-runbook.md).
+
+#### 10. Why aren't my `example_blueprints.yml` or default `loot/loot.yml` working?
+- **`example_*` blueprint files**: Files prefixed with `example_` under `blueprints/` are intentionally ignored at runtime so sample files do not pollute your live catalog. Rename the file (e.g. `my_blueprints.yml`) and run `/cb reload`.
+- **Default `loot/loot.yml`**: World loot injection ships with `loot.enabled: false` by default. Set `enabled: true` in `plugins/CraftingBlueprints/loot/loot.yml` and run `/cb reload loot`.
+
+#### 11. Are physical blueprint items bound to a player by default?
+**No.** `items.ownership.enabled` defaults to `false` in `config.yml` so physical scrolls and maps are freely tradeable out of the box. You can enable player binding globally (`items.ownership.enabled: true`) or per blueprint/template via `ownership: true` (and explicitly opt individual blueprints out with `ownership: false`).
 
 ---
 
 ### Section 4: Multi-Version Paper & Station Mechanics
 
-#### 10. Which Minecraft server versions are supported?
+#### 12. Which Minecraft server versions are supported?
 CraftingBlueprints officially supports **Paper, Purpur, and compatible forks** from Minecraft **1.18.2 up to 1.21.x** (and upcoming releases). Multi-version compatibility adapters dynamically handle changes to potion data models, recipe APIs, and sound registries.
 
-#### 11. Is the Minecraft 1.21 Crafter block supported?
+#### 13. Is the Minecraft 1.21 Crafter block supported?
 **Yes.** CraftingBlueprints natively intercepts redstone-triggered auto-crafting from the 1.21 Crafter block (`CrafterCraftEvent`). When an automated craft fails due to recipe gating, the Crafter plays redstone fail particles and click sounds, preventing automated progression bypasses.
 
-#### 12. Are custom items from ItemsAdder, Nexo, and Oraxen supported?
+#### 14. Are custom items from ItemsAdder, Nexo, and Oraxen supported?
 **Yes.** CraftingBlueprints includes a native `ItemIdentifierProvider` SPI that resolves custom items via exact plugin hooks (`ia:`, `nexo:`, `oraxen:`). This ensures custom items can be gated without colliding with base vanilla materials (e.g. custom ruby swords vs vanilla diamond swords). See [Custom Items Tutorial](tutorials/custom-gear.md).
 
 ---
 
-### Section 5: Multi-Server Clusters & MySQL
+### Section 5: Multi-Server Clusters, Updates & Maintenance
 
-#### 13. What is the difference between a Master node and a Worker node?
+#### 15. What is the difference between a Master node and a Worker node?
 
-- **Master Node (`cluster.is-master: true`)**: The authoritative administrative server (typically the Hub or staging server). Compiles YAML blueprints into the shared database, deploys presets, and manages cluster file synchronization.
-- **Worker Node (`cluster.is-master: false`)**: Read-only mirror servers (Survival, Skyblock, Minigames). Workers automatically mirror compiled recipes, configuration fragments, and map graphics from the database via heartbeat signals.
+- **Standalone SQLite (Auto-Master)**: When `database.type: sqlite` is used, CraftingBlueprints **automatically runs as Master** (since SQLite is strictly local to one server), regardless of `cluster.is-master`.
+- **MySQL / MariaDB Master Node (`cluster.is-master: true`)**: The single designated primary server in a shared MySQL/MariaDB network. Compiles YAML blueprints into the shared database, deploys presets, pushes cluster files (`/cb cluster push`), and broadcasts reload signals.
+- **MySQL / MariaDB Worker Node (`cluster.is-master: false`, fail-closed default)**: Read-only mirror servers (Survival, Skyblock, Minigames). Workers mirror compiled recipes, configuration fragments, and map graphics from the database and can inspect or pull synced files via `/cb cluster diff` and `/cb cluster pull`.
 
-#### 14. Do I need an NFS shared drive to run multi-server clusters?
-**No.** CraftingBlueprints includes a built-in **Cluster File Distribution Bus** (`cb_cluster_files`). All blueprint YAML files, modular configurations, and custom map PNG textures are synchronized across servers directly through the shared MySQL database with zero NFS or rsync dependencies. See [Network Cluster Tutorial](tutorials/network-cluster.md).
+#### 16. Do I need an NFS shared drive to run multi-server clusters?
+**No.** CraftingBlueprints includes a built-in **Cluster File Distribution Bus** (`cluster.file-sync.enabled: true`). All blueprint YAML files, modular configurations, loot tables, declarative menus, and custom map PNG textures synchronize across servers through the shared MySQL/MariaDB database via `/cb cluster push|pull|diff` with zero NFS or rsync dependencies. See [Network Cluster Tutorial](tutorials/network-cluster.md).
 
-#### 15. What happens if MySQL or MariaDB connection drops temporarily?
+#### 17. What happens if MySQL or MariaDB connection drops temporarily?
 CraftingBlueprints maintains an in-memory runtime cache for all active blueprints and online players. If MySQL or MariaDB becomes temporarily unreachable, active gameplay and crafting operations continue uninterrupted from cache. HikariCP handles automatic background reconnection.
 
-#### 16. Can I migrate an existing SQLite server to MySQL or MariaDB without losing player progress?
+#### 18. Can I migrate an existing SQLite server to MySQL or MariaDB without losing player progress?
 **Yes.** Configure your target `database.mysql.*` credentials in `config.yml` (while keeping `database.type: sqlite` active), preview the transfer from the console with `cb db migrate-storage mysql` (or `mariadb`), and execute it with `cb db migrate-storage mysql --confirm`. The migrator transfers all player unlocks, blueprint items, timestamps, and cluster files with automatic post-copy verification.
 
-#### 17. Will upgrading the plugin overwrite my custom `config.yml`, `groups:`, or `lang/*.yml`?
+#### 19. How do I check for plugin updates or security advisories?
+Run `/cb update` (cached status and missed release highlights) or `/cb update check` (live check, requires `craftingblueprints.admin.update`). Automatic startup/periodic checks and severity-filtered admin join banners (`craftingblueprints.admin.notifications`) are configured under `updates.version-check.*` in `config.yml` (`enabled`, `notify-admins-on-join`, `min-join-notify-priority`, `check-interval-hours`). `/cb status` (`craftingblueprints.admin.status`) also displays the current update status.
+
+#### 20. Will upgrading the plugin overwrite my custom `config.yml`, `groups:`, or `lang/*.yml`?
 **No.** By default (`updates.auto-update-config: true` and `updates.auto-update-lang: true`), CraftingBlueprints performs a non-destructive, comment-preserving merge that adds new configuration and translation keys while preserving your custom values, custom `groups:`, custom `rarities:`, and comments, saving timestamped backups in `backups/config/` and `backups/lang/` first.
 
-#### 18. What data does bStats collect, and how do I opt out?
+#### 21. What data does bStats collect, and how do I opt out?
 CraftingBlueprints collects strictly anonymous, aggregated usage telemetry via **[bStats](https://bstats.org/plugin/bukkit/CraftingBlueprints/35707)** (Minecraft/Java version, storage engine, enabled stations, and blueprint counts—zero PII, no player names, UUIDs, IPs, or YAML contents). Set `metrics.enabled: false` in `config.yml` (or disable globally in `plugins/bStats/config.yml`) and restart the server to opt out.
 
 ---
@@ -115,14 +126,14 @@ Before opening an issue, please verify:
 When submitting an issue, attach the following **four essential diagnostic components**:
 
 #### 1. System Status Output
-Execute the status command from the server console and paste the output:
+Execute the status command from the server console (requires `craftingblueprints.admin.status`) and paste the output:
 ```bash
 /cb status
 ```
-*Captures: Engine version, server software (Paper/Purpur), Java runtime version, database backend, and Master/Worker node role.*
+*Captures: Engine version, update status, server software (Paper/Purpur), Java runtime version, database backend, and Master/Worker node role.*
 
 #### 2. Automated Diagnostic Dump (`/cb export all`)
-Generate a complete, non-sensitive audit dump of your server's registered recipes, groups, and restriction rules:
+Generate a complete, non-sensitive audit dump of your server's registered recipes, groups, and restriction rules (or `/cb export web-export` for the interactive catalog bundle):
 ```bash
 /cb export all
 ```
@@ -134,13 +145,14 @@ Temporarily activate verbose logging to capture the exact event sequence:
 
 1. Open `plugins/CraftingBlueprints/config.yml` and set:
    ```yaml
-   debug: true
+   general:
+     debug: true
    ```
 
-2. Reload via `/cb reload`.
+2. Reload via `/cb reload` (`craftingblueprints.admin.reload`).
 3. Reproduce the bug in-game.
 4. Copy the relevant console snippet (from `logs/latest.log`) and wrap it in a code block.
-5. Revert `debug: false` once logs are captured.
+5. Revert `general.debug: false` once logs are captured.
 
 #### 4. Minimal Reproducible Blueprint Snippet
 Provide a minimal YAML snippet that demonstrates the unexpected behavior (e.g. a single blueprint entry or restriction rule). Ensure your snippet starts with the schema header:

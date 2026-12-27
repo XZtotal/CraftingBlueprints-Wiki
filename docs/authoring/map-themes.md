@@ -1,9 +1,9 @@
 # Map Blueprints & Theme Presets
 
-When `images-on-maps: true` is enabled, physical blueprint items render directly as in-game Minecraft maps (`Material.FILLED_MAP`) with item icons, grids, borders, workstation badges, and status stamps—with no client resource packs required.
+When `items.images-on-maps: true` is enabled, physical blueprint items render directly as in-game Minecraft maps (`Material.FILLED_MAP`) with item icons, grids, borders, workstation badges, and dynamic durability stamps—with no client resource packs required.
 
-* **Base Edition (Free)**: Includes full in-game map rendering and all 26 built-in themes (`map: { theme: <name> }`).
-* **Extended Edition (Supporter)**: Unlocks layer-by-layer map customization (custom 128×128 PNG backgrounds, `raw_image` artwork, custom corner frames, custom badges and stamps, level badges, free text layers, and gradient titles).
+* **Base Edition (Free)**: Includes full in-game map rendering and all **25 built-in theme IDs** (`map: { theme: <name> }`) — 23 visual gallery presets plus `default` and `template`.
+* **Extended Edition (Supporter)**: Unlocks layer-by-layer map customization (custom 128×128 PNG backgrounds, `raw_image` artwork, custom corner frames, custom badges and stamps, level badges, free text layers, and gradient titles). See the [Technical Drafting Engine Overview](../extended/drafting-overview.md).
 
 ---
 
@@ -12,12 +12,10 @@ When `images-on-maps: true` is enabled, physical blueprint items render directly
 Enable the map engine in `plugins/CraftingBlueprints/config.yml`:
 
 ```yaml
-# ==============================================================================
-# MAP GRAPHICS & DRAFTING ENGINE
-# ==============================================================================
-# When true, physical blueprints are represented as in-game filled maps.
-# Blueprints without an explicit map: block use the "technical" cyanotype default.
-images-on-maps: true
+items:
+  # When true, physical blueprints are represented as in-game filled maps.
+  # Blueprints without an explicit map: block use the "technical" cyanotype default.
+  images-on-maps: true
 ```
 
 After editing `config.yml`, run `/cb reload` or restart your server.
@@ -29,7 +27,7 @@ After editing `config.yml`, run `/cb reload` or restart your server.
 
 ## 2. Configuring Themes in Blueprint YAML
 
-To assign a visual theme to any blueprint, declare the `map:` configuration block with `theme:`:
+To assign a visual theme to any blueprint, declare the `map:` mapping block with `theme:`:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -49,15 +47,8 @@ singles:
       theme: steel      # Assigns the dark slate 'Steel' theme preset
 ```
 
-### Compact Inline Syntax
-You can also specify the theme name directly as an inline scalar:
-
-```yaml
-singles:
-  iron_broadsword_blueprint:
-    blueprint: IRON_SWORD
-    map: steel
-```
+!!! note "Automatic Dynamic Durability Stamps"
+    All built-in themes automatically render a dynamic durability stamp reflecting each blueprint's lifecycle (`∞` for permanent unlocks, remaining duration for timed blueprints, or `+N uses` for finite-use blueprints) rather than static hardcoded labels. Custom stamp overrides are available in Extended Edition.
 
 ### Cascading Themes via Folder & File Defaults
 You can set a default theme for an entire directory or category folder using `default:` or `file_default:`. All blueprints within that file or folder will inherit the theme automatically:
@@ -97,8 +88,8 @@ flowchart LR
 | **Legendary** | `simple_royal` / `royal` | Gilded amber and gold, ornamental rosette frame, gold wax seal, prestige radiance. |
 | **Mythic** | `rainbow_astral` / `rainbow` *(or any rainbow variant)* | Celestial deep void canvas, chromatic rainbow star border, radiant contour glow. |
 
-### Production Tier Configuration Example
-Here is a complete, copy-paste production file demonstrating how to organize server tiers using reusable templates and theme presets:
+### Tier Configuration Example
+Here is a complete example demonstrating how to organize server tiers using reusable templates and theme presets:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -179,7 +170,7 @@ singles:
 
 ## 4. Complete Visual Theme Gallery
 
-Every theme below is rendered using the exact same item (`DIAMOND_SWORD`) to allow direct visual comparison of canvas colors, border styles, drafting grids, and authentication seals.
+Every theme below is rendered using the exact same item (`DIAMOND_SWORD`) to allow direct visual comparison of canvas colors, border styles, drafting grids, and authentication seals. In addition to these 23 visual presets, the validator accepts `default` (standard cyanotype) and `template` (clean drafting base) for a total of **25 built-in theme IDs**.
 
 ### 4.1 Server Rarity Progression Themes
 
@@ -378,9 +369,9 @@ All built-in map themes, workstation tracking, recipe restrictions, and database
 
 | Capability | Base Edition (Free) | Extended Edition (Supporter) |
 | :--- | :---: | :---: |
-| **In-game Map Rendering** (`images-on-maps: true`) | :white_check_mark: Included | :white_check_mark: Included |
-| **All 26 Built-In Themes** (`theme: <name>`) | :white_check_mark: Included | :white_check_mark: Included |
-| **[Durability & Level Badges](durability-and-limits.md)** (Uses, Time, ∞, Enchant/Potion Tiers) | :white_check_mark: Preset Styles | :white_check_mark: Customizable |
+| **In-game Map Rendering** (`items.images-on-maps: true`) | :white_check_mark: Included | :white_check_mark: Included |
+| **All 25 Built-In Theme IDs** (`theme: <name>`) | :white_check_mark: Included | :white_check_mark: Included |
+| **[Durability & Level Badges](durability-and-limits.md)** (Uses, Time, ∞, Enchant/Potion Tiers) | :white_check_mark: Automatic Stamps | :white_check_mark: Customizable |
 | **[Shared Map ID Registry](../storage/sqlite-storage.md)** (Zero world bloat) | :white_check_mark: Included | :white_check_mark: Included |
 | **[Custom 128×128 PNG Backgrounds & `raw_image`](../extended/backgrounds-and-textures.md)** | :x: | :white_check_mark: Supporter |
 | **[Custom Frames, PNG Badges & Level Badges](../extended/frames-and-stamps.md)** | :x: *(Theme defaults)* | :white_check_mark: Supporter |
@@ -408,16 +399,16 @@ flowchart LR
 
 * **One Map ID per Visual Design**: All players holding the same `iron_sword` blueprint with the `steel` theme share one `MapView`.
 * **No World Bloat**: Map count scales only with the number of distinct blueprint visuals, not the number of items distributed.
-* **Background Rendering**: Map pixels are rendered asynchronously off the main thread to avoid server tick lag.
+* **Background Rendering & Buffer Cache**: Map pixels are rendered asynchronously off the main thread and cached in memory (configurable via `cache.maps.max-cached-buffers: 500` in `config.yml`) to avoid server tick lag.
 
 ---
 
 ## 7. Diagnostics & Administration
 
-Validate your theme configurations without restarting your server:
+Validate your theme configurations without restarting your server (requires `craftingblueprints.admin.validate`):
 
 ```text
-/cb validate
+/cb validate blueprints
 ```
 
 If a blueprint declares an invalid or mistyped theme name, the validator warns you immediately and suggests the closest valid theme. Blueprints safely fall back to the default `technical` theme if an unknown key is entered.

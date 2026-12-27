@@ -13,25 +13,26 @@ You can target custom items directly in the `blueprint:` field or in recipe rest
 | **ItemsAdder** | `ia:<ns>:<id>`<br>e.g. `ia:rpgweapons:ruby_sword` | Matches items via ItemsAdder's `CustomStack` API. |
 | **Nexo** | `nexo:<id>`<br>e.g. `nexo:mythril_axe` | Matches items via Nexo's `NexoItems` API. |
 | **Oraxen** | `oraxen:<id>`<br>e.g. `oraxen:titanium_chestplate` | Matches custom items registered in Oraxen. |
-| **MMOItems** | `mmoitems:<TYPE>:<ID>`<br>e.g. `mmoitems:SWORD:EXCALIBUR` | Matches items created via MMOItems and MythicLib. |
+| **MMOItems** | `mmoitems:<TYPE>:<ID>`<br>e.g. `mmoitems:SWORD:EXCALIBUR` | Matches MMOItems items via MythicLib tags, with automatic fallback to native Paper PDC keys (`mmoitems:type` / `mmoitems:id`). |
 | **EcoItems** | `ecoitems:<id>`<br>e.g. `ecoitems:titan_drill` | Matches items via EcoItems PDC (`ecoitems:item`). |
 | **MythicMobs** | `mythicmobs:<id>`<br>e.g. `mythicmobs:skeleton_king_crown` | Matches items via MythicMobs PDC (`mythicmobs:type`). |
-| **CustomModelData** | `cmd:<material>:<id>`<br>e.g. `cmd:diamond_sword:10042` | Matches any vanilla item carrying an exact `CustomModelData` integer. |
 | **Recipe Keys** | `recipe:<ns>:<key>`<br>e.g. `recipe:customcrafting:titan_blade` | Matches custom Bukkit / datapack `Keyed` recipe identifiers. |
+| **CustomModelData** | `cmd:<material>:<id>`<br>e.g. `cmd:diamond_sword:1042` | Matches any vanilla item carrying an exact `CustomModelData` integer. Only `cmd:<material>:<id>` syntax is supported. |
+| **Generic PDC** | `pdc:<ns>:<key>=<value>` or `pdc:<ns>:<key>` | Matches configured custom PersistentDataContainer keys listed under `watched-keys`. |
 | **Vanilla Material** | `<material>`<br>e.g. `diamond_sword` | Vanilla Bukkit material fallback. |
 
 ---
 
 ## Four-Tier Priority Hierarchy
 
-When a player places items into a workstation, CraftingBlueprints resolves potential candidate identifiers in descending order of specificity:
+When a player places items into a workstation, CraftingBlueprints resolves candidate identifiers in descending order of specificity:
 
 ```mermaid
 flowchart TD
-    T1["<b>Tier 1: Plugin Exact Hooks</b> (Priority 100–90)<br/>ItemsAdder, Nexo, Oraxen, MMOItems, EcoItems, Mythic"]
+    T1["<b>Tier 1: Plugin Exact Hooks</b> (Priority 100–90)<br/>ItemsAdder, Nexo, Oraxen, MMOItems (100) · EcoItems, MythicMobs (90)"]
     T2["<b>Tier 2: Recipe Key Provider</b> (Priority 80)<br/>Bukkit Keyed Recipes (Datapacks &amp; Custom Crafting)"]
-    T3["<b>Tier 3: CustomModelData &amp; Matcher</b> (Priority 70)<br/>Matched via <code>material:custom_model_data</code>"]
-    T4["<b>Tier 4: Vanilla Material Fallback</b> (Priority 10)<br/>Standard Minecraft Items (<code>minecraft:diamond_sword</code>)"]
+    T3["<b>Tier 3: CustomModelData &amp; Generic PDC</b> (Priority 50–40)<br/><code>cmd:&lt;material&gt;:&lt;id&gt;</code> (50) · Watched PDC keys (40)"]
+    T4["<b>Tier 4: Vanilla Material Fallback</b> (Priority 10)<br/>Standard Minecraft Items (<code>diamond_sword</code>)"]
 
     T1 -->|If no match| T2
     T2 -->|If no match| T3
@@ -42,10 +43,18 @@ flowchart TD
 
 ## The First-Match-Wins Binding Rule
 
-CraftingBlueprints evaluates candidate IDs in strict priority order: **Custom Plugin ID → Recipe Key → CustomModelData → Vanilla Material**.
+CraftingBlueprints evaluates candidate IDs in strict priority order: **Custom Plugin ID (100–90) → Recipe Key (80) → CustomModelData (50) → Generic PDC (40) → Vanilla Material (10)**.
 
 1. The first candidate that matches an active blueprint or restriction becomes the single **binding requirement**.
 2. Lower-priority candidates are ignored, so a player is never charged twice for one craft and a vanilla blueprint never bypasses a custom item restriction.
+3. **Explicit Custom Item Exemptions**: To exempt a specific custom item when its base vanilla material is restricted, add it to `restrictions.exempt-items` in `config.yml` (do not use `!` negation prefixes):
+   ```yaml
+   restrictions:
+     restricted-items:
+       - "diamond_.*"
+     exempt-items:
+       - "ia:custom:free_sword"
+   ```
 
 ### Example Scenario: Custom Ruby Sword vs. Vanilla Diamond Sword
 
@@ -86,7 +95,7 @@ singles:
       - "<yellow>Charges:</yellow> <aqua>{uses} crafts</aqua>"
     permanent: false
     uses: 3
-    station: CRAFTING_TABLE
+    station: crafting
     item:
       material: PAPER
       custom_model_data: 801
@@ -108,7 +117,7 @@ singles:
       - "<green>Access: Permanent Unlock</green>"
     permanent: true
     uses: 0
-    station: CRAFTING_TABLE
+    station: crafting
     item:
       material: NETHER_STAR
       custom_model_data: 902
@@ -117,13 +126,13 @@ singles:
 
 ### Generic CustomModelData Fallback
 
-If you use a custom resource pack without an external item manager plugin:
+If you use a custom resource pack without an external item manager plugin, target items using the canonical `cmd:<material>:<id>` format:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
 singles:
   paladin_claymore_blueprint:
-    blueprint: cmd:diamond_sword:10042
+    blueprint: cmd:diamond_sword:1042
     name: "<gold><bold>Paladin Claymore Blueprint</bold></gold>"
     lore:
       - "<gray>Requires the Paladin Claymore CustomModelData."
@@ -131,14 +140,26 @@ singles:
     uses: 0
     item:
       material: PAPER
-      custom_model_data: 10042
+      custom_model_data: 1042
 ```
+
+---
+
+## Cross-Version Potion Key Normalization
+
+Minecraft renamed several base potion identifiers between `1.18.2`, `1.20.4`, `1.21.1+`, and `26.x`. CraftingBlueprints automatically normalizes version-divergent potion keys into canonical lowercase names (preserving `strong_` and `long_` prefixes) so one blueprint YAML works identically across all supported server versions:
+
+* `long_swiftness` → `long_speed` (`swiftness` → `speed`)
+* `jump` → `leaping`
+* `instant_heal` → `healing`
+* `regen` → `regeneration`
+* `instant_damage` → `harming`
 
 ---
 
 ## Configuration & Fallback Policy (`config.yml`)
 
-The item matching SPI behavior can be tuned in `plugins/CraftingBlueprints/config.yml`:
+The item matching SPI behavior can be tuned in `plugins/CraftingBlueprints/config.yml`. Each provider block accepts `enabled` and `priority` (plus `watched-keys` on `generic-pdc`):
 
 ```yaml
 # ==============================================================================
@@ -171,13 +192,31 @@ item-matching:
     mmoitems:
       enabled: true
       priority: 100
+    ecoitems:
+      enabled: true
+      priority: 90
+    mythicmobs:
+      enabled: true
+      priority: 90
+    recipe-key:
+      enabled: true
+      priority: 80
+    custom-model-data:
+      enabled: true
+      priority: 50
+    generic-pdc:
+      enabled: true
+      priority: 40
+      watched-keys:
+        - "customcrafting:id"
+        - "executableitems:id"
 ```
 
 ---
 
 ## Registering Custom External Providers (Developers)
 
-Third-party plugins with proprietary item systems can register their own `ItemIdentifierProvider` implementation via the public Java API:
+Third-party plugins with proprietary item systems can register their own `ItemIdentifierProvider` implementation via the public Java API. Each provider returns its unique identifier via `getId()` and defaults `getPriority()` to `50`:
 
 ```java
 CraftingBlueprintsApi api = CraftingBlueprintsProvider.get();

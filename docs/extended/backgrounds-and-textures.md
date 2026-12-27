@@ -19,8 +19,10 @@ plugins/CraftingBlueprints/images/
 *(Subfolders such as `images/backgrounds/` are fully supported via relative paths).*
 
 - **Format**: PNG (Portable Network Graphics).
-- **Dimensions**: **128×128 pixels** (larger or smaller images are scaled automatically).
+- **Dimensions**: **128×128 pixels** recommended (images are scaled to 128×128).
+- **Safety Cap**: Images larger than **`2048` px per axis** or **`4,194,304` total pixels** are rejected before decoding.
 - **Color Depth**: 8-bit or 32-bit RGBA (supports full alpha transparency).
+- **Live Reload**: Run `/cb reload images` (`craftingblueprints.admin.reload.images`) after adding or editing PNGs, and `/cb validate` (`craftingblueprints.admin.validate`) to check YAML paths and options.
 
 ### Blueprint Configuration Example
 
@@ -34,11 +36,9 @@ singles:
       enabled: true
       background:
         color: "#1e1e24"
+        template: "none"
         image: "backgrounds/texture_blueprint_grid.png"
-        # Or stack multiple transparent layers in order:
-        # images:
-        #   - "backgrounds/base_parchment.png"
-        #   - "backgrounds/guild_watermark.png"
+      # To stack additional transparent textures or watermarks, use overlays: with layer: "background"
       frame: "chamfer"
 ```
 
@@ -66,10 +66,9 @@ singles:
 
 | Property | Type *(Default)* | Description |
 | :--- | :--- | :--- |
-| `background.color` | String *(Theme)* | Hex (`#163a70`) or named color (`navy`, `emerald`, `crimson`, `purple`, `slate`, `desert`). Fills the canvas and shows through transparent PNG pixels. |
-| `background.template` | String *(`"none"`)* | Optional underlay template: `none` (solid fill when `color` is set), `drafting`, or `default`. |
-| `background.image` | String *(`null`)* | Single custom background PNG path relative to `plugins/CraftingBlueprints/images/`. |
-| `background.images` | List\<String\> *(`[]`)* | Ordered list of layered PNG paths composited sequentially with alpha transparency. |
+| `background.color` | String *(Theme)* | Solid color (`#RGB`, `#RRGGBB`, `#AARRGGBB`, calibrated US-spelling named color such as `navy`, `emerald`, `crimson`, `purple`, `slate`, `desert`, `gold`, `gray`, or a live rarity ID from `rarities:`). Fills the canvas and shows through transparent PNG pixels. |
+| `background.template` | String *(`"none"`)* | Optional underlay template: strictly `none` (solid fill when `color` is set) or `drafting`. |
+| `background.image` | String *(`null`)* | Single custom background PNG path relative to `plugins/CraftingBlueprints/images/`. For multiple layered textures or watermarks, use `overlays:` with `layer: "background"`. |
 
 ### Bundled Background Textures (`backgrounds/*.png`)
 
@@ -100,9 +99,9 @@ See [Custom Map Gallery & Style Recipes](custom-map-examples.md) for complete bl
 
 ### Transparency & Reusable Stencils
 When your custom PNG contains transparent or semi-transparent areas:
-1. The canvas is pre-filled with `background.color` (hex or named color).
-2. Each image in `background.image` / `background.images` is composited on top in order.
-3. The background color shines cleanly through transparent cutouts, letting you reuse a single stencil or watermark PNG across all server rarity tiers simply by changing `background.color`.
+1. The canvas is pre-filled with `background.color`.
+2. `background.image` is composited on top, followed by any `overlays:` entries with `layer: "background"` in declared order.
+3. The background color shines through transparent cutouts, letting you reuse a single stencil or watermark PNG across all server rarity tiers by changing `background.color`.
 
 ---
 
@@ -143,13 +142,13 @@ singles:
       theme: "forge"
       overlays:
         # Background overlay: Dark edge vignette under icon and frame
-        - image: "gradient_radial_vignette.png"
+        - image: "backgrounds/gradient_radial_vignette.png"
           layer: "background"
           mode: "multiply"
           opacity: 0.75
 
         # Background overlay: Gold alchemical stencil
-        - image: "gradient_linear_drafting.png"
+        - image: "backgrounds/gradient_linear_drafting.png"
           layer: "background"
           mode: "mask"
           color: "#ffd700"
@@ -201,7 +200,7 @@ singles:
 | `image` | String *(Required)* | File path relative to `plugins/CraftingBlueprints/images/`. |
 | `layer` | String *(`"background"`)* | Render plane: `background` (behind icon/frames/text) or `foreground` (above all layers). |
 | `mode` | String *(`"normal"`)* | Blend mode: `multiply`, `mask`, `alpha_mask`, `tint`, or `normal`. |
-| `color` | String *(`"white"`)* | Target tint or mask color (hex `#ffd700` or named color). |
+| `color` | String *(`"white"`)* | Target tint or mask color (`#RGB`, `#RRGGBB`, `#AARRGGBB`, named color, or live rarity ID from `rarities:`). |
 | `mask_source` | String *(`"grayscale"`)* | Channel sampled by `mask` mode: `grayscale` (luminance) or `alpha` (transparency). |
 | `opacity` | Number *(`1.0`)* | Opacity multiplier from `0.0` (invisible) to `1.0` (opaque). |
 | `invert` | Boolean *(`false`)* | Inverts mask intensity (white becomes transparent, black becomes colored). |
@@ -281,7 +280,7 @@ singles:
 | `style` | String | `"technical"` | `technical` (32px architectural axes and focal aperture) or `uniform` (edge-to-edge repeating pixel grid). |
 | `cell_size` | Integer (`4..32`) | `8` | Pixel spacing per grid cell when `style: "uniform"`. |
 | `opacity` | Number (`0.0..1.0`) | `1.0` | Alpha transparency multiplier blended onto the background canvas. |
-| `color` | String | `"default"` | Grid line color (hex `#22c55e` or named color). Inherits from theme preset if `"default"`. |
+| `color` | String | `"default"` | Grid line color (`#RGB`/`#RRGGBB`/`#AARRGGBB`, named color, or rarity ID). Inherits from theme preset if `"default"`. |
 | `ticks` | Boolean | `true` | Whether ruler measurement calibration ticks are drawn along the top and left margins. |
 | `ticks_color` | String | `"default"` | Ruler measurement tick mark color. |
 | `reticle` | Boolean | `true` | Whether the central drafting reticle and crosshairs are rendered. |

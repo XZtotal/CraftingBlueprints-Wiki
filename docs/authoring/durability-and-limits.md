@@ -10,9 +10,9 @@ Blueprints support four lifecycle modes—permanent unlocks, finite craft charge
 flowchart TD
     Root["<b>Blueprint Lifecycle Modalities</b>"]
     Root --> P["<b>Permanent Blueprint</b><br/>• <code>permanent: true</code><br/>• Infinite crafts (never expires)"]
-    Root --> T["<b>Timed Blueprint</b><br/>• <code>duration: 7d</code><br/>• Locks at expiration timestamp"]
+    Root --> T["<b>Timed Blueprint</b><br/>• <code>time: 7d</code><br/>• Locks at expiration timestamp"]
     Root --> F["<b>Finite Uses Blueprint</b><br/>• <code>uses: 10</code><br/>• Decrements on craft (locks at 0)"]
-    Root --> H["<b>Hybrid Blueprint</b><br/>• <code>duration: 3d</code> + <code>uses: 5</code><br/>• Locks on first condition reached"]
+    Root --> H["<b>Hybrid Blueprint</b><br/>• <code>time: 3d</code> + <code>uses: 5</code><br/>• Locks on first condition reached"]
 ```
 
 ---
@@ -109,7 +109,7 @@ singles:
     permanent: false
     time: 7d
     uses: 0
-    station: BREWING_STAND
+    station: brewing_stand
     item:
       material: PAPER
       glowing: true
@@ -117,7 +117,7 @@ singles:
 
 #### Supported Duration Units
 
-The `time:` parameter accepts human-readable string formats or raw milliseconds:
+The `time:` parameter (as well as economy `cooldown` and `limit_period` fields) accepts human-readable single or compound duration strings (such as `1d12h` or `1d 12h`), `0`, or raw milliseconds:
 
 | Format | String Example | Milliseconds Equivalent |
 | :--- | :--- | :--- |
@@ -126,6 +126,10 @@ The `time:` parameter accepts human-readable string formats or raw milliseconds:
 | **Hours** | `12h` | `43,200,000 ms` |
 | **Days** | `7d` | `604,800,000 ms` |
 | **Weeks** | `2w` | `1,209,600,000 ms` |
+| **Months** | `1mo` | `2,592,000,000 ms` *(30 days)* |
+| **Years** | `1y` | `31,536,000,000 ms` *(365 days)* |
+| **Compound** | `1d12h` / `2h 30m` | Sum of each unit |
+| **None / Raw ms** | `0` / `60000` | No expiration / exact ms |
 
 - **Real-Time Clocks**: Expiration calculates against absolute Unix timestamps. If a player logs off, the timer continues to elapse in real time.
 - **Offline Expiration Cleanup**: If a player's timer expires while offline, the blueprint is safely purged upon their next join, and recipe book synchronizations are issued immediately.
@@ -183,7 +187,7 @@ Status: Active
 Charges Remaining: 2 crafts
 Time Remaining: 18h 42m
 Target: NETHERITE_SWORD
-Station: CRAFTING_TABLE
+Station: crafting
 -----------------------------------------------
 ```
 
@@ -222,7 +226,7 @@ flowchart TD
     - The blueprint is marked expired in the player's active cache immediately.
     - Storage synchronization persists the updated state asynchronously.
 2. **Vanilla Recipe Book Packet Diff**:
-    - The server dispatches a `ClientboundUpdateRecipesPacket` / recipe removal packet to the client.
+    - The server dispatches a recipe removal update to the client.
     - The recipe is visibly locked or removed from the player's vanilla recipe book without requiring a relog.
 3. **Player Notification Message**:
     - A configurable MiniMessage notification is dispatched to the player (configured in `lang/en_us.yml` or active locale):
@@ -261,6 +265,7 @@ redeem:
 
 * **Low-Uses Alert**: Triggers immediately after a craft deducts charges when `0 < remainingUses <= low-uses-threshold`.
 * **Expiring-Soon Alert**: Checks active online players periodically and sends a single non-spammy warning per blueprint expiration window once remaining time drops to `<= expiring-soon-minutes`.
+* **Ownership & Purchase Limits**: Global item ownership (`items.ownership.enabled` in `config.yml`) defaults to `false`. For economy purchase quotas (`economy.buy.max_purchases`, `cooldown`, `limit_period`, `limit_group`), players with `craftingblueprints.buy.limits.bypass` bypass limits and cooldowns, and administrators can clear recorded player quotas with `/cb economy reset-limits`.
 
 ---
 

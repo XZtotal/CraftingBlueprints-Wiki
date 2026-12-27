@@ -6,22 +6,22 @@ Reference for all player-facing `/cb` commands: browsing menus and the shop, ins
 
 ## Player Subcommands Reference Table
 
-All player subcommands are executed using the root `/cb` or `/craftingblueprints` command alias.
+All player subcommands can be executed using the `/cb`, `/craftingblueprints`, or `/blueprints` command alias.
 
 | Command | Permission *(Default)* | Description |
 | :--- | :--- | :--- |
-| **`/cb menu [player \| open <id> [player]]`** | `craftingblueprints.menu` *(true)*<br>*(+ `.menu.others` / `.menu.open.<id>`)* | Opens the entry menu (Main Hub by default), another player's catalog, or a specific registered menu ID. |
-| **`/cb shop [category] [player]`** | `craftingblueprints.shop` *(true)*<br>*(+ `.shop.others`)* | Opens the auto-generated flat-category Blueprint Shop or jumps straight to a category. |
+| **`/cb menu [player \| open <id> [player]]`** | `craftingblueprints.menu` *(true)*<br>*(+ `.admin.menu.others` / `.admin.menu.open.<id>`)* | Opens the entry menu (Main Hub by default), another player's catalog, or a specific registered menu ID. |
+| **`/cb shop [category] [player]`** | `craftingblueprints.shop` *(true)*<br>*(+ `.admin.shop.others`)* | Opens the auto-generated flat-category Blueprint Shop or jumps straight to a category. |
 | **`/cb return`** | `craftingblueprints.return` *(true)* | Re-opens the previous menu from your navigation stack or restores an ESC-closed menu. |
 | **`/cb cani [item]`** | `craftingblueprints.cani` *(true)* | Checks whether you can craft, smelt, stonecut, brew, or enchant the held or named item. |
 | **`/cb info [id]`** | `craftingblueprints.info` *(true)*<br>*(+ `.info.id`)* | Inspects a held blueprint, opens Recipe Sources for a held restricted item, or inspects any blueprint by ID. |
 | **`/cb buy <id> [--item]`** | `craftingblueprints.buy` *(true)*<br>*(+ `.buy.item`)* | Purchases blueprint access (or a physical item with `--item`) using its configured currency and `extra_costs`. |
 | **`/cb sell`** | `craftingblueprints.sell` *(true)* | Sells the physical blueprint item held in your main hand for its configured sell currency. |
-| **`/cb owner`** | `craftingblueprints.owner` *(true)* | Displays the bound owner of the physical blueprint item held in hand. |
+| **`/cb owner [--uuid]`** | `craftingblueprints.owner` *(true)* | Displays the bound owner (or raw UUID with `--uuid`) of the physical blueprint item held in hand. |
 | **`/cb share [on\|off\|toggle\|status]`** | `craftingblueprints.share` *(true)* | Toggles or checks blueprint sharing with your party or team. |
 
 !!! note
-    All player commands adapt dynamically to each player's client language (e.g. `en_us` or `es_es`) or fall back to the server default locale, rendering via Kyori Adventure MiniMessage typography.
+    All player commands adapt dynamically to each player's client language (e.g. `en_us` or `es_es`) or fall back to `general.locale` in `config.yml` (default `"en_us"`, loading from `lang/en_us.yml` and `lang/es_es.yml`), rendering via Kyori Adventure MiniMessage formatting.
 
 ---
 
@@ -35,12 +35,14 @@ Opens your configured entry menu (**Main Hub** by default via `ux.menu.entry-men
 # Open the Main Hub (or configured entry menu):
 /cb menu
 
-# Open another player's progression catalog (requires craftingblueprints.menu.others):
+# Open another player's progression catalog (requires craftingblueprints.admin.menu.others):
 /cb menu Steve
 
-# Open a specific registered or custom menu ID (requires craftingblueprints.menu.open.<id>):
+# Open a specific registered or custom menu ID (requires craftingblueprints.admin.menu.open.<id>):
 /cb menu open profession_hub
 ```
+
+Running `/cb menu`, `/cb shop`, or `/cb info` performs a **Fresh Command Reset**—it clears any stale navigation history so the newly opened menu starts cleanly without unrelated back links.
 
 #### Player Catalog Capabilities:
 
@@ -62,7 +64,7 @@ Opens the flat-category **Blueprint Shop** where players can browse buyable sche
 # Jump straight to a specific flat category:
 /cb shop weapons
 
-# Open the shop for another player (requires craftingblueprints.shop.others):
+# Open the shop for another player (requires craftingblueprints.admin.shop.others):
 /cb shop weapons Alex
 ```
 
@@ -84,9 +86,10 @@ Re-opens the previously viewed menu in your navigation history or restores a men
 CraftingBlueprints maintains an in-memory Last-In, First-Out (LIFO) navigation stack for every player:
 
 1. **Active Inventory Hierarchy**: If you are navigating deep into a sub-menu (e.g. `MainMenu -> Armor Category -> Diamond Chestplate Info`) and press the menu's back button or execute `/cb return`, the engine pops the top entry and restores `Armor Category`.
-2. **ESC Session Preservation**: If you accidentally press the `ESC` key while browsing a menu, Minecraft normally closes the window and loses your place. CraftingBlueprints saves your last closed menu route automatically—executing `/cb return` immediately restores the exact menu, filters, and page you were viewing!
-3. **Quick Background Right-Click Back**: Right-clicking any empty slot or decorative filler pane automatically steps back to the parent menu whenever one exists in your navigation stack.
-4. **Safety Purge**: Menu items are protected by internal anti-steal tags. You can never accidentally extract GUI icons when navigating or reopening menus via `/cb return`.
+2. **ESC Session Preservation**: If you press the `ESC` key while browsing a menu, CraftingBlueprints preserves your navigation stack and last closed route—executing `/cb return` restores the exact menu, filters, and page you were viewing.
+3. **Fresh Command Reset & Explicit Close**: Running a top-level menu command (`/cb menu`, `/cb shop`, or `/cb info`) resets any previous navigation stack so the new view starts fresh. Clicking an explicit `[close]` button also clears the navigation stack permanently.
+4. **Quick Background Right-Click Back**: Right-clicking any empty slot or decorative filler pane automatically steps back to the parent menu whenever one exists in your navigation stack.
+5. **Safety Purge**: Menu items are protected by internal anti-steal tags and cannot be extracted into player inventories.
 
 !!! tip
     Server owners often grant `craftingblueprints.return` to VIP or donor ranks as a quality-of-life navigation perk. See [LuckPerms Guide](luckperms-permissions.md) for configuration snippets.
@@ -167,7 +170,7 @@ Inspects the comprehensive recipe preview, economy price, remaining durability, 
 
 ### 5. Economy Purchase Flow (`/cb buy`)
 
-Allows players to purchase blueprint access or physical blueprint items directly using the blueprint's configured currency (Vault, vanilla XP/levels, physical/custom items, PlayerPoints, CoinsEngine, or custom SPI currencies) plus any atomic composite `extra_costs`.
+Allows players to purchase blueprint access or physical blueprint items directly using the blueprint's configured currency (Vault, vanilla XP, XP levels, physical/custom items, PlayerPoints, CoinsEngine, or registered custom currency providers) plus any atomic composite `extra_costs`.
 
 ```bash
 # Purchase and immediately unlock blueprint knowledge:
@@ -191,13 +194,13 @@ Allows players to purchase blueprint access or physical blueprint items directly
     - Physical vouchers (when not bound by ownership) can be traded with other players, sold on auction houses, placed in display item frames, or stored in storage chests.
 
 !!! warning
-    If your inventory is completely full when purchasing with `--item`, the engine safely drops the item at your feet via `world.dropItem(...)` to prevent silent item loss.
+    If your inventory is completely full when purchasing with `--item`, the item is safely dropped at your feet to prevent silent item loss.
 
 ---
 
 ### 6. Economy Pawn Shop (`/cb sell`)
 
-Players can liquidate physical blueprints found in world dungeons, trial chambers, or mob drops for server currency.
+Players can liquidate physical blueprints found in world dungeons, trial chambers, or mob drops for the blueprint's configured sell currency (Vault, vanilla XP, XP levels, physical/custom items, PlayerPoints, or CoinsEngine).
 
 ```bash
 /cb sell
@@ -208,9 +211,10 @@ Players can liquidate physical blueprints found in world dungeons, trial chamber
 1. Hold the physical blueprint item in your **main hand**.
 2. Run `/cb sell`.
 3. The engine verifies that:
-    - The item is a valid CraftingBlueprints item (stamped with `ItemPDT`).
-    - The blueprint has a configured `sell_price > 0.0`.
-4. The blueprint item is consumed from your hand, and the funds are credited to your Vault balance with a transaction sound effect (`ENTITY_EXPERIENCE_ORB_PICKUP`).
+    - The item is a valid redeemable CraftingBlueprints item.
+    - Ownership rules allow you to sell it (when `items.ownership.block-sell-by-non-owner` is enabled).
+    - The blueprint has an effective sell price (`sell_price > 0.0` or configured `economy.sell.default-price-ratio`).
+4. One blueprint item is deducted from your hand, and the payout is credited through the configured currency provider with a transaction sound effect (`ENTITY_EXPERIENCE_ORB_PICKUP`).
 
 ```
 [Economy] Sold 1x Netherite Chestplate Blueprint for $2,500.00!
@@ -220,16 +224,23 @@ Players can liquidate physical blueprints found in world dungeons, trial chamber
 
 ### 7. Blueprint Creator & Owner Inspection (`/cb owner`)
 
-Inspects the original author, crafter, or owner bound to the blueprint item in your main hand.
+Inspects the original author, crafter, or owner bound to the blueprint item in your main hand. Pass `--uuid` to inspect the raw owner UUID directly.
 
 ```bash
+# Display the bound owner's player name:
 /cb owner
+
+# Display the raw bound owner UUID:
+/cb owner --uuid
 ```
 
 #### Ownership Semantics:
 
 - **Player-Crafted / Bound Blueprint**:
   `<gray>This blueprint is owned by: <gold>Steve</gold></gray>`
+
+- **Raw UUID Lookup (`--uuid`)**:
+  Displays the bound owner's raw UUID (useful when verifying ownership across username changes or offline players).
 
 - **Natural World Loot / Unbound Blueprint**:
   `<gray>This blueprint has no bound owner and can be claimed by anyone.</gray>`
@@ -244,7 +255,10 @@ Toggles or queries whether your unlocked permanent and timed blueprints are shar
 /cb share [on|off|toggle|status]
 ```
 
-- **Permission**: `craftingblueprints.share` (granted by default).
+- **Permissions**:
+    - `craftingblueprints.share` *(default `true`)*: Allows running `/cb share` to toggle or check sharing status.
+    - `craftingblueprints.share.use` *(default `true`)*: Allows your eligible blueprints to be shared with teammates (negate to block outgoing sharing).
+    - `craftingblueprints.share.receive` *(default `true`)*: Allows you to craft using teammates' shared blueprints (negate to block incoming sharing).
 - **Supported Arguments**:
     - `on` (or `enable`, `true`): Enables sharing your unlocked blueprints with your team members.
     - `off` (or `disable`, `false`): Disables sharing, immediately evicting your blueprints from the team cache.
@@ -261,7 +275,7 @@ Toggles or queries whether your unlocked permanent and timed blueprints are shar
 
 ## Command Feedback & MiniMessage Localization
 
-All command responses render through the plugin's localization files located in `plugins/CraftingBlueprints/lang/` (such as `lang/en_us.yml` and `lang/es_es.yml`). Server administrators can customize message text, sound effects, and color themes using Kyori Adventure MiniMessage formatting tags:
+All command responses render through the plugin's localization files located in `plugins/CraftingBlueprints/lang/` (`lang/en_us.yml` and `lang/es_es.yml`, with server fallback `general.locale: "en_us"` in `config.yml`). Server administrators can customize message text, sound effects, and color themes using Kyori Adventure MiniMessage formatting tags:
 
 ```yaml
 messages:
@@ -282,7 +296,7 @@ messages:
 | `<uses>` | Remaining craft count | `5` |
 | `<date>` | Human-formatted remaining duration | `2h 30m` |
 | `<player_name>` | Target player username | `Alex` |
-| `<price>` | Vault economy transaction cost | `$1,500.00` |
+| `<price>` | Formatted transaction cost in the configured currency | `$1,500.00` |
 
 ---
 

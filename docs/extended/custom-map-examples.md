@@ -187,7 +187,7 @@ singles:
         color: "gradient:#c084fc:#f43f5e"
       badge:
         show: true
-        type: "enchanting_table"
+        type: "enchant_table"
         style: "icon_only"
         x: 7
         y: 7
@@ -240,7 +240,7 @@ singles:
 
 ## 3. Dwarven Volcanic Forge Relic (Limited Uses)
 
-Built for heavy weapons with limited craft charges (`uses: 3`). Uses `icon.scale: 4` (64×64 hero sprite), vertical fire-gradient outline (`90°`), cracked magma background, `double` architectural frame, `uses_seal` ribbon stamp (`+3`), and a riveted metallic `serif` banner.
+Built for heavy weapons with limited craft charges (`uses: 3`). Uses `icon.scale: 4` (64×64 hero sprite), vertical fire-gradient outline (`90°`), cracked magma background, `double` architectural frame, `signet` ribbon stamp (`+3`), and a riveted metallic `serif` banner.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -281,7 +281,7 @@ singles:
           opacity: 1.0
           attenuation: 0.2
       stamp:
-        style: "uses_seal"
+        style: "signet"
         text: "+3"
         border_color: "#f97316"
         text_color: "#fef08a"
@@ -415,7 +415,7 @@ singles:
         color: "gradient:#34d399:#a3e635"
       badge:
         show: true
-        type: "brewing"
+        type: "brewing_stand"
         style: "flat"
         background_color: "#072015"
         border_color: "#34d399"
@@ -464,7 +464,7 @@ singles:
 
 ## 6. Borderless Collector Card (Frameless Style)
 
-Shows how to strip away every traditional drafting element (`grid: false`, `border: false`, `frame: "none"`, `badge: false`, `title.banner: false`) to create a minimalist seasonal collector card with a 4× glowing hero item, an opt-in `header:` tag on a single blueprint, and a two-line floating footer.
+Shows how to strip away every traditional drafting element (`grid: false`, `border: false`, `frame: false`, `badge: false`, `title.banner: false`) to create a minimalist seasonal collector card with a 4× glowing hero item, an opt-in `header:` tag on a single blueprint, and a two-line floating footer.
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -484,7 +484,7 @@ singles:
           opacity: 0.7
       grid: false
       border: false
-      frame: "none"
+      frame: false
       badge: false
       header:
         show: true

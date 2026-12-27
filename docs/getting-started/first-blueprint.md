@@ -24,7 +24,10 @@ flowchart LR
 
 In your server's `plugins/CraftingBlueprints/blueprints/` folder, create a new file named `starter_sword.yml`.
 
-Paste the following production-ready configuration:
+!!! important "Example Files Are Ignored at Runtime"
+    Both the blueprint loader and loot loader automatically skip files matching `example_*`, `example-*`, `*.example.yml`, and `*.example.yaml` (case-insensitive). On first boot, the plugin extracts `blueprints/example_blueprints.yml` as a syntax reference, but ignores it at runtime until you copy or rename it (for example, to `my_blueprints.yml` or `starter_sword.yml`).
+
+Paste the following configuration:
 
 ```yaml
 # yaml-language-server: $schema=./blueprint.schema.json
@@ -63,7 +66,7 @@ singles:
 | `item:` | `material: PAPER` | The physical representation of the blueprint item in player inventories. |
 
 !!! note "Base vs. Extended Edition Visuals & Menus"
-    In **CraftingBlueprints Base Edition**, physical blueprints can render as standard items (`PAPER`, `BOOK`, custom models) or as in-game filled maps using any of the 26 built-in themes (`map: steel`, `map: royal`, etc. when `images-on-maps: true`). Upgrading to **CraftingBlueprints Extended** unlocks layer-by-layer map customization (`map:` custom PNGs, corner frames, custom stamps, gradient titles) and custom YAML menu layouts (`menus/*.yml`).
+    In **CraftingBlueprints Base Edition**, physical blueprints can render as standard items (`PAPER`, `BOOK`, custom models) or as in-game filled maps using any of the 26 built-in themes (`map: steel`, `map: royal`, etc. when `items.images-on-maps: true`). Upgrading to **CraftingBlueprints Extended** unlocks layer-by-layer map customization (`map:` custom PNGs, corner frames, custom stamps, gradient titles) and custom YAML menu layouts (`menus/*.yml`).
 
 ---
 
@@ -89,7 +92,7 @@ Save the file.
 Verify your new configuration without restarting the server:
 
 ### 1. Validate Syntax (`/cb validate`)
-Execute the dry-run validation command:
+Execute the dry-run validation command (requires `craftingblueprints.admin.validate`):
 
 ```text
 /cb validate
@@ -102,7 +105,7 @@ CraftingBlueprints performs an atomic lint check across all YAML files, checking
 ```
 
 ### 2. Hot-Reload Blueprints (`/cb reload`)
-Apply the changes into live server memory:
+Apply the changes into live server memory (requires `craftingblueprints.admin.reload`):
 
 ```text
 /cb reload blueprints
@@ -119,6 +122,9 @@ The console confirms:
 ## Step 4: In-Game Verification
 
 Join your server and follow this step-by-step test sequence:
+
+!!! tip "Testing as a Server Operator (OP)"
+    In `config.yml`, `permissions.op-bypass` defaults to `true`, so OP players bypass recipe restrictions. To test crafting locks as an OP, set `permissions.op-bypass: false` in `config.yml` and run `/cb reload`.
 
 ### 1. Attempt Crafting Without the Blueprint
 Place two Diamonds and a Stick into a Crafting Table.
@@ -146,7 +152,7 @@ Unlocked: NO
 ```
 
 ### 3. Grant the Blueprint Item
-Give yourself the physical blueprint item:
+Give yourself the physical blueprint item (requires `craftingblueprints.admin.give`):
 
 ```text
 /cb give @s starter_diamond_sword

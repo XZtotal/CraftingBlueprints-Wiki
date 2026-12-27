@@ -1,43 +1,44 @@
 # Workstations Interception Matrix
 
-CraftingBlueprints provides a unified, event-driven progression engine that intercepts crafting, refining, enchanting, and alchemy across all production stations in Minecraft. Rather than restricting only the standard 3×3 crafting grid, the engine enforces blueprint unlocks and durability limits across traditional workbenches, automated redstone blocks, smelting furnaces, stonecutters, enchanting tables, anvils, and brewing stands.
+CraftingBlueprints enforces blueprint unlocks and usage limits across every crafting, refining, slicing, enchanting, and brewing workstation in Minecraft. All stations share a unified evaluation order, consistent bypass permissions, and protection-plugin interoperability.
 
 ---
 
 ## Workstation Matrix
 
-Summary of all 7 intercepted workstation domains, restriction prefixes, supported durability modes, and tracking models:
+Every workstation uses **one canonical lowercase prefix** for station-scoped restrictions and blueprint keys (`any`, `crafting`, `smithing`, `furnace`, `blast_furnace`, `smoker`, `campfire`, `stonecutter`, `anvil`, `enchant_table`, `brewing_stand`), alongside the four category prefixes (`craft:`, `smelt:`, `potion:`, `enchantment:`) in `restrictions.restricted-items`.
 
-| Workstation & Blocks | Prefix Syntax | Limits & Tracking Model |
+| Workstation & Blocks | Canonical Prefix Syntax | Limits & Tracking Model |
 | :--- | :--- | :--- |
-| **Crafting Table & 2×2 Grid**<br>`CRAFTING_TABLE`, Player Inventory | `craft:<item>`<br>`item:<item>` | **Permanent, Timed, Uses** — Checked directly against the crafting player's session. |
-| **1.21 Redstone Crafter**<br>`CRAFTER` | `craft:<item>`<br>`item:<item>` | **Server Policy / Claim Owners** — Intercepted on redstone pulse; finite-use blueprints cannot be automated. |
-| **Smelting Stations**<br>`FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE` | `smelt:<item>`<br>`furnace:<item>` | **Permanent, Timed, Uses** — Tile entity owner tracking (`PersistentDataContainer`) + hopper guard. |
-| **Stonecutter**<br>`STONECUTTER` | `stonecut:<item>`<br>`stonecutter:<item>` | **Permanent, Timed, Uses** — Checked directly on slice click with shift-click bounds. |
-| **Enchanting Table**<br>`ENCHANTING_TABLE` | `enchant_table:<enchant>[@cap]`<br>`enchant:<enchant>[@cap]` | **Permanent, Timed, Uses** — Supports `CANCEL`, `STRIP_LOCKED`, or `CLAMP_LEVEL` policies. |
-| **Anvil Combinations**<br>`ANVIL`, `CHIPPED_ANVIL`, `DAMAGED_ANVIL` | `anvil:<enchant>[@cap]`<br>`enchant:<enchant>[@cap]` | **Permanent, Timed, Uses** — Differential check (`result_level > base_level`), `BLOCK` or `CLAMP_LEVEL`. |
-| **Brewing Stand**<br>`BREWING_STAND` | `potion:<type>`<br>`brew:<type>` | **Permanent, Timed, Uses** — Tile entity owner tracking (`PersistentDataContainer`) + ingredient refund. |
+| **Crafting Table & 2×2 Grid**<br>`CRAFTING_TABLE`, Player Inventory | `craft:<item>`<br>`crafting:<item>` | **Permanent, Timed, Uses** — Checked directly against the crafting player's session. |
+| **Smithing Table**<br>`SMITHING_TABLE` | `smithing:<item>`<br>`craft:<item>` | **Permanent, Timed, Uses** — Supports 1.20+ 4-slot tables (3 inputs) and 1.18.2–1.19.x 3-slot tables (2 inputs). |
+| **1.21 Redstone Crafter**<br>`CRAFTER` | `craft:<item>`<br>`crafting:<item>` | **Server Policy / Claim Owners** — Intercepted on redstone pulse; only unlimited personal or permission-group unlocks automate. Finite-use blueprints never automate. |
+| **Smelting Stations**<br>`FURNACE`, `BLAST_FURNACE`, `SMOKER`, `CAMPFIRE`, `SOUL_CAMPFIRE` | `smelt:<item>`<br>`furnace:<item>`<br>`blast_furnace:<item>`<br>`smoker:<item>`<br>`campfire:<item>` | **Permanent, Timed, Uses** — Tile entity ownership (`PersistentDataContainer`), hopper tracking, and claim owner inheritance. |
+| **Stonecutter**<br>`STONECUTTER` | `stonecutter:<item>` | **Permanent, Timed, Uses** — Checked on result click with atomic shift-click bounds and locked output previews. |
+| **Enchanting Table**<br>`ENCHANTING_TABLE` | `enchant_table:<enchant>[@cap]`<br>`enchantment:<enchant>[@cap]` | **Permanent, Timed, Uses** — Supports `CANCEL`, `STRIP_LOCKED`, or `CLAMP_LEVEL` policies. |
+| **Anvil**<br>`ANVIL`, `CHIPPED_ANVIL`, `DAMAGED_ANVIL` | `anvil:<enchant>[@cap]`<br>`enchantment:<enchant>[@cap]` | **Permanent, Timed, Uses** — Differential check (`result_level > base_level`), `BLOCK` or `CLAMP_LEVEL`, and pre-deduction transaction guards. |
+| **Brewing Stand**<br>`BREWING_STAND` | `brewing_stand:<type>`<br>`potion:<type>` | **Permanent, Timed, Uses** — Tile entity ownership (`PersistentDataContainer`), hopper tracking, active brew lock, and ingredient refunds. |
 
 ---
 
 ## Interception Model & Execution Pipeline
 
-All workstation interactions are processed through modular **Event Rule Pipelines**. Rather than executing arbitrary business logic inside monolithic Bukkit listener classes, every event is evaluated against a deterministic sequence of rules:
+Every workstation interaction is evaluated in a deterministic order:
 
 ```mermaid
 flowchart TD
     Start["<b>Interaction Triggered</b><br/>Player or Redstone"]
-    R1["<b>1. UserLoaded Check</b><br/>Profile cached in RAM?"]
-    R2["<b>2. Claims Check</b><br/>WorldGuard / GP allowed?"]
-    R3["<b>3. Bypass Check</b><br/>Has bypass permission?"]
-    R4["<b>4. Restriction Check</b><br/>Is target item restricted?"]
-    R5["<b>5. Blueprint Validation</b><br/>Has blueprint with charges?"]
-    R6["<b>6. Atomic Execution</b><br/>Deduct use &amp; dispense item"]
+    R1["<b>1. World &amp; Claims Check</b><br/>Enabled world &amp; claim allowed?"]
+    R2["<b>2. Bypass Check</b><br/>Has station bypass or op-bypass?"]
+    R3["<b>3. Restriction Check</b><br/>Is target item restricted?"]
+    R4["<b>4. Deferred Profile Check</b><br/>Profile loaded for restricted item?"]
+    R5["<b>5. Blueprint Validation</b><br/>Has unlock with sufficient uses?"]
+    R6["<b>6. Atomic Execution</b><br/>Deduct uses &amp; dispense output"]
 
-    Warn["Block &amp; Warn"]
-    Abort["Silent Abort"]
-    Pass["Allow Craft"]
-    Deny["Cancel Event"]
+    Abort["Ignore / Pass"]
+    Pass["Allow Operation"]
+    Warn["Block &amp; Wait Notice"]
+    Deny["Cancel Event (0 Uses Lost)"]
 
     Start --> R1
     R1 --> R2
@@ -46,114 +47,134 @@ flowchart TD
     R4 --> R5
     R5 --> R6
 
-    R1 -.->|Not Loaded| Warn
-    R2 -.->|Protected| Abort
-    R3 -.->|Has Bypass| Pass
-    R4 -.->|Unrestricted| Pass
-    R5 -.->|Missing/0 Uses| Deny
+    R1 -.->|Disabled / Cancelled| Abort
+    R2 -.->|Has Bypass| Pass
+    R3 -.->|Unrestricted| Pass
+    R4 -.->|Still Loading| Warn
+    R5 -.->|Missing / Insufficient Uses| Deny
 ```
 
 ### Event Priority & Protection Plugin Interoperability
 
-All terminal execution listeners that deduct blueprint uses (`onCraft`, `onSmithItem`, `onSmelt`, `onBrew`, `onEnchant`) register strictly at:
+All terminal execution handlers that deduct blueprint uses register at:
 
 ```text
 EventPriority.HIGHEST with ignoreCancelled = true
 ```
 
-This guarantees seamless, zero-configuration interoperability with land claim and region management plugins, including:
-
-* **WorldGuard** (flags: `interact`, `use`, `build`)
-* **GriefPrevention** (claim trust levels)
-* **Towny** (plot permissions)
-* **Lands** (area restrictions)
-* **Residence** (container/table flags)
+This preserves compatibility with region and claim plugins including **WorldGuard**, **GriefPrevention**, **Towny**, **Lands**, and **Residence**.
 
 !!! important "Zero Resource Loss on Claim Denials"
-    If a player attempts to craft, smelt, or enchant in an area protected by a region management plugin where they lack build or interaction trust, the claim plugin cancels the Bukkit event. Because CraftingBlueprints listens at `HIGHEST` with `ignoreCancelled = true`, it immediately ignores the cancelled event. **No blueprint uses are consumed, and no error messages are dispatched.**
+    If a protection plugin cancels a player's interaction before CraftingBlueprints runs, CraftingBlueprints ignores the cancelled event. **No blueprint uses are deducted and no duplicate warning messages are sent.**
 
-### Claim Stations & Team Sharing Integrations
+### Deferred Join Load Interlock
 
-CraftingBlueprints provides specialized hooks for advanced collaborative environments:
+On servers backed by MySQL or MariaDB, player profiles load asynchronously when a player connects.
 
-* **WorldGuard Claim Stations**: Automated stations (Furnaces, Crafter blocks, Brewing Stands) located within WorldGuard regions inherit blueprint knowledge from any registered claim owner, while enforcing a strict prohibition on automated limited-use crafting (`uses > 0`).
-* **Party Knowledge Sharing**: Integrations with party systems (such as Parties by AlessioDP and Scoreboard teams) allow players to share permanent and timed blueprint unlocks with active teammates.
-* For complete configuration options, flags, and commands, see [Claim Stations & Team Sharing](../operations/integrations-claims-parties.md).
+* **Unrestricted recipes are never blocked** during login profile loading—players can craft basic items immediately after joining.
+* **Restricted items wait** until the player's profile and pending synchronization tasks complete. Attempting a restricted recipe before loading finishes cancels the click and displays `warning.wait_for_craft`.
+
+### Click-Type Safeguards & No Partial Shift-Crafts
+
+Across **Crafting Tables**, **Smithing Tables**, and **Stonecutters**, CraftingBlueprints validates the exact inventory click state before deducting any blueprint uses:
+
+* **Blocked Unsafe Clicks (0 uses deducted)**:
+  * `NUMBER_KEY` targeting an occupied hotbar slot.
+  * `SWAP_OFFHAND` when the offhand slot is already occupied.
+  * `DROP` / `CONTROL_DROP` while the player's cursor is occupied.
+  * Standard clicks when the cursor is full or holds an incompatible item.
+* **No Partial Shift-Crafts**: If a player shift-clicks a result slot requiring more crafts than their remaining finite uses, the entire click is cancelled cleanly with **0 uses deducted** and all ingredients left untouched.
+
+### Anti-Cloning & Redemption Guards
+
+* **Anti-Cloning / Ingredient Guard**: Physical blueprint items and locked preview items cannot be used as Crafting Table ingredients and cannot be modified or cloned in Cartography Tables.
+* **Physical Blueprint Redemption Guards**: Redeeming physical scrolls enforces `redeem.allow-offhand`, `redeem.require-sneak` (bypass: `craftingblueprints.redeem.require-sneak.bypass`), `redeem.cooldown-ms`, and `items.ownership.*` (bypass: `craftingblueprints.item.ownership.bypass`). Right-clicking interactive blocks (chests, workstations, doors) prioritizes the block interaction instead of accidentally redeeming a held scroll. If the server is shutting down or the task queue is full, redemption performs an anti-loss synchronous refund so items are never destroyed.
 
 ### Double-Barrier Extraction Guards
 
-For multi-step workstations (such as Furnaces, Stonecutters, and Brewing Stands), CraftingBlueprints implements double-barrier verification:
+Multi-step stations (Furnaces, Blast Furnaces, Smokers, Campfires, and Brewing Stands) enforce two verification barriers:
 
-1. **Pre-Processing Barrier**: Intercepts the initiation of the craft, smelt, or brew cycle (e.g. `FurnaceSmeltEvent`, `BrewEvent`, `PrepareResultEvent`).
-2. **Extraction Barrier**: Intercepts `InventoryClickEvent` on the output slot. If an unauthorized player accesses a completed station, item extraction is cancelled, preventing inventory theft.
+1. **Processing Barrier**: Validates blueprint access when the smelt or brew cycle finishes.
+2. **Extraction Barrier**: Validates access when a player clicks the output slot, preventing unauthorized players from extracting restricted outputs.
+
+### Claim Stations & Team Sharing
+
+* **Claim Station Automation**: When `integrations.claims.claim-station-automation: true`, automated Furnaces, Brewing Stands, and 1.21 Crafter blocks inside a supported claim or island (**WorldGuard, GriefPrevention, Lands, SuperiorSkyblock2, BentoBox**) inherit **unlimited** personal (permanent or active timed) and **permission-group** unlocks from any covering claim owner. Finite-use blueprints (`uses > 0`) never authorize automated stations.
+* **Team Sharing**: Active party, team, or island integrations share eligible permanent, timed, and group blueprints with teammates. See [Claim Stations & Team Sharing](../operations/integrations-claims-parties.md).
 
 ---
 
-## Asynchronous Join Protection (`CheckUserLoadedRule`)
+## Bypass Permissions
 
-In high-concurrency environments using remote MySQL databases, player profiles (unlocked blueprints, group memberships, remaining uses) are loaded asynchronously when a player joins the network.
+| Permission Node | Scope |
+| :--- | :--- |
+| `craftingblueprints.bypass` | Grants all workstation bypasses plus ownership, requirement, buy-limit, and sneak-redeem bypasses. |
+| `craftingblueprints.craft.bypass` | Bypasses Crafting Table and 2×2 inventory grid restrictions. |
+| `craftingblueprints.smith.bypass` | Bypasses Smithing Table restrictions (**independent** from `craft.bypass`). |
+| `craftingblueprints.smelt.bypass` | Bypasses Furnace, Blast Furnace, Smoker, and Campfire restrictions. |
+| `craftingblueprints.stonecut.bypass` | Bypasses Stonecutter restrictions. |
+| `craftingblueprints.brew.bypass` | Bypasses Brewing Stand restrictions. |
+| `craftingblueprints.enchant.bypass` | Grants both `craftingblueprints.anvil.bypass` and `craftingblueprints.enchant-table.bypass`. |
+| `craftingblueprints.anvil.bypass` | Bypasses Anvil enchantment restrictions only. |
+| `craftingblueprints.enchant-table.bypass` | Bypasses Enchanting Table restrictions only. |
 
-To eliminate race conditions where a player connects and immediately interacts with a workstation before their database profile is loaded into local memory:
-
-1. Every rule pipeline begins with `CheckUserLoadedRule`.
-2. If `PlayerDB.isUserLoaded(uuid)` returns `false`, the interaction is immediately blocked.
-3. The engine cancels the workstation event and dispatches the warning notification:
-   ```text
-   warning.wait_for_craft: "Your profile data is still synchronizing. Please wait a moment before crafting."
-   ```
-
-4. As soon as the asynchronous database handshake completes (typically within 10–50 milliseconds), full workstation access is automatically restored.
-
-!!! tip "No Crafting Duplication or Bypasses"
-    The asynchronous join safeguard guarantees that players can never craft restricted recipes for free during network lag spikes or slow database responses.
+Operators bypass station restrictions automatically only when `permissions.op-bypass: true` in `config.yml`. Set `permissions.op-bypass: false` when testing progression as an OP.
 
 ---
 
 ## Workstation Configuration (`config.yml`)
-
-Station-level interception can be enabled, disabled, or fine-tuned under the `stations:` section of `config.yml`:
 
 ```yaml
 # ==============================================================================
 # CraftingBlueprints - Workstations Configuration
 # ==============================================================================
 
+permissions:
+  op-bypass: true
+
 stations:
-  # Smelting Stations (Furnaces, Blast Furnaces, Smokers, Campfires)
+  crafting:
+    enabled: true
+
+  smithing:
+    enabled: true
+
+  brewing:
+    enabled: true
+    track-hoppers: true
+    fail-effect: true
+
+  crafter:
+    block-restricted: true
+    fail-effect: true
+
   smelting:
     enabled: true
     restrict-furnace: true
     restrict-blast-furnace: true
     restrict-smoker: true
     restrict-campfire: true
-    # Track player ownership of hoppers feeding into furnaces
     track-hoppers: true
-    # Play failure sound and smoke particles when smelting is blocked
     fail-effect: true
 
-  # Stonecutter Station
   stonecutter:
     enabled: true
-    # Display locked preview item in the Stonecutter result slot
     prepare-preview: true
 
-  # Anvil Enchanting Station
   anvil:
     enabled: true
     enforce-level-caps: true
-    # Policy when an Anvil combination exceeds unlocked cap: BLOCK | CLAMP_LEVEL
-    level-cap-mode: "BLOCK"
+    level-cap-mode: "BLOCK" # BLOCK | CLAMP_LEVEL
     respect-custom-max-repair-cost: true
 
-  # Enchantment Table Station
-  enchanting-table:
+  enchant-table:
     enabled: true
     enforce-level-caps: true
-    # Policy when rolled enchantments are locked or over-cap: CANCEL | STRIP_LOCKED | CLAMP_LEVEL
-    mode: "CANCEL"
+    mode: "CANCEL" # CANCEL | STRIP_LOCKED | CLAMP_LEVEL
     clamp-unowned-fallback: "CANCEL"
     clamp-prepare-offers: true
     warn-on-prepare: true
+    prepare-warn-cooldown-ms: 3000
     send-fail-message: true
 ```
 
@@ -161,41 +182,37 @@ stations:
 
 ## Diagnostics & Edge Cases
 
-### 1. In-Game Permission Inspection (`/cb cani`)
+### Diagnostic Commands & Reports
 
-Administrators and players can verify whether an item is restricted and whether the player has access across any workstation:
-
-```text
-/cb cani <item>
-```
-
-* **Targeting specific stations**: Prepend the station prefix:
+* **`/cb cani <target>`**: Check restriction state and player access for any canonical target:
   ```text
   /cb cani craft:diamond_pickaxe
+  /cb cani smithing:netherite_chestplate
   /cb cani smelt:ancient_debris
-  /cb cani stonecut:stone_bricks
-  /cb cani enchant:sharpness_5
+  /cb cani stonecutter:stone_bricks
+  /cb cani enchantment:sharpness@5
   /cb cani potion:strength_2
   ```
+* **`/cb status`**: Inspect active station modules, claim/team integrations, database status, and loaded blueprint counts.
+* **`/cb validate`**: Dry-run YAML validation for `blueprints/`, `configs/`, `loot/`, and `menus/` before applying changes.
+* **`exports/`**: Inspect generated diagnostic summaries (`system_summary.txt`, `minecraft_recipes.txt`, `groups_recipes.txt`, `registered_blueprints.txt`) inside `plugins/CraftingBlueprints/exports/`.
 
-### 2. Common Edge Cases & Resolution
+### Common Edge Cases & Resolution
 
 | Symptom / Message | Cause | Resolution |
 | :--- | :--- | :--- |
-| **`warning.wait_for_craft` right after join** | Player clicked a workstation before MySQL finished loading their profile. | Wait 1 second for profile load to finish and retry. |
-| **Cannot craft, no plugin message** | A region plugin (WorldGuard, Towny, GP) cancelled the interaction. | Verify region trust (`/rg info`, `/plot trust`). CraftingBlueprints ignores already-cancelled events. |
-| **Station pauses cooking/brewing with fail particles** | Furnace or Brewing Stand was placed by an untracked source or hopper. | Break and re-place the workstation, or open its GUI once to claim ownership. |
-| **Operators craft restricted items without blueprints** | `permissions.op-bypass: true` in `config.yml` grants operators automatic bypass. | Set `permissions.op-bypass: false` in `config.yml` to test progression accurately. |
+| **`warning.wait_for_craft` right after join** | Player attempted a restricted recipe before asynchronous profile loading completed. | Wait a moment and retry; unrestricted recipes are not affected. |
+| **Cannot interact, no plugin message** | A claim or region plugin cancelled the event before CraftingBlueprints ran. | Verify region trust (`/rg info`, `/plot trust`). |
+| **Station pauses cooking/brewing with smoke** | Furnace or Brewing Stand is automated via an unauthorized hopper/minecart or lacks an eligible owner. | Re-place the hopper with an authorized account, enable claim automation, or load items manually. |
+| **Operators bypass locked recipes during testing** | `permissions.op-bypass: true` in `config.yml`. | Set `permissions.op-bypass: false` and run `/cb reload config`. |
 
 ---
 
 ## Next Steps
 
-Explore the detailed mechanics and configuration for each individual workstation:
-
-* [Crafting Table & Shift-Craft Math](crafting-table.md) — 3×3 grid mathematics, capacity bounds, and smithing tables.
-* [1.21 Crafter Block Automation](crafter-automation.md) — Redstone crafter interception and anti-exploit policies.
-* [Smelting Stations & Hopper Tracking](smelting-and-furnaces.md) — Furnace ownership, tile PDC tracking, and hoppers.
-* [Stonecutter Recipe Gating](stonecutter.md) — Slicing stone variants and shift-click capacity bounds.
-* [Enchanting Tables & Anvil Rules](enchanting-and-anvils.md) — Differential level checks and XP transaction guards.
-* [Brewing Stands & Potion Alchemy](brewing-stand.md) — Potion gating, active brew lock, and ingredient refunds.
+* [Crafting Table & Smithing Rules](crafting-table.md) — 3×3 grid rules, shift-craft safeguards, smithing tables, and redemption guards.
+* [1.21 Crafter Block Automation](crafter-automation.md) — Redstone crafter policies, claim owner inheritance, and anti-duplication guards.
+* [Smelting Stations & Hopper Tracking](smelting-and-furnaces.md) — Furnace ownership, hopper tracking, and claim automation.
+* [Stonecutter Recipe Gating](stonecutter.md) — Slicing stone variants, previews, and shift-click guards.
+* [Enchanting Tables & Anvil Rules](enchanting-and-anvils.md) — Level caps, threshold clamping, and pre-deduction guards.
+* [Brewing Stands & Potion Alchemy](brewing-stand.md) — Potion gating, active brew lock, and hopper automation.

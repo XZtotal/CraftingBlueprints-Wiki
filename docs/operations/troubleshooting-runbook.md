@@ -2,7 +2,7 @@
 
 When operational issues occur on a production server, administrators need rapid, deterministic diagnostics and actionable remediation steps rather than vague advice.
 
-This troubleshooting guide is structured as **five incident runbooks** covering the most common operational challenges encountered in CraftingBlueprints deployments.
+This troubleshooting guide is structured as **six incident runbooks** covering the most common operational challenges encountered in CraftingBlueprints deployments. All administrative diagnostic commands (`/cb status`, `/cb validate`, `/cb reload`, `/cb update`, `/cb cluster`, `/cb db`) require `craftingblueprints.admin.*` or their corresponding granular node (`craftingblueprints.admin.status`, `.validate`, `.reload`, `.update`, etc.).
 
 ---
 
@@ -106,20 +106,21 @@ Ensure `plugins/CraftingBlueprints/` resides on a local high-speed SSD or NVMe d
 ### Root Cause Analysis
 
 1. **Wildcard OP Permissions**: On Paper servers, operators are automatically granted the wildcard node `*`. This grants `craftingblueprints.admin.bypass`, which permits crafting all restricted recipes without possessing blueprints.
-2. **`op-bypass` Configuration State**: The setting `op-bypass` in `config.yml` controls whether server operators ignore recipe restrictions.
+2. **`permissions.op-bypass` Configuration State**: The setting `permissions.op-bypass` in `config.yml` controls whether server operators ignore recipe restrictions.
 
 ### Remediation Workflow
 
 #### Step 1: Configure OP Isolation in `config.yml`
-To ensure server administrators experience exact player progression during gameplay testing, set `op-bypass: false`:
+To ensure server administrators experience exact player progression during gameplay testing, set `permissions.op-bypass: false`:
 
 ```yaml
 # ------------------------------------------------------------
 # PERMISSION & OPERATOR RULES
 # ------------------------------------------------------------
-# If false, server operators (OPs) MUST possess blueprints to craft
-# restricted recipes, guaranteeing authentic gameplay testing.
-op-bypass: false
+permissions:
+  # If false, server operators (OPs) MUST possess blueprints to craft
+  # restricted recipes, guaranteeing authentic gameplay testing.
+  op-bypass: false
 ```
 
 #### Step 2: Negate the Admin Bypass Node in LuckPerms
@@ -198,8 +199,8 @@ stations:
 
 ### Root Cause Analysis
 
-1. **`images-on-maps` Disabled**: The map drafting compositor is toggled off in `config.yml`.
-2. **Missing PNG Assets on Worker Disks**: The Master server configured custom background PNGs in `images/backgrounds/`, but the image files were never synchronized to Worker nodes.
+1. **`items.images-on-maps` Disabled**: The map drafting compositor is toggled off in `config.yml`.
+2. **Missing PNG Assets on Worker Disks**: The Master server configured custom background PNGs in `images/backgrounds/`, but `cluster.file-sync.enabled` was disabled or files were never synced to Worker nodes.
 3. **Invalid Image Dimensions**: Custom textures are not exactly 128×128 pixels, or use unsupported color palettes (CMYK instead of sRGB/RGBA).
 
 ### Remediation Workflow
@@ -207,7 +208,8 @@ stations:
 #### Step 1: Verify Master Map Settings
 Open `plugins/CraftingBlueprints/config.yml` and confirm map rendering is active:
 ```yaml
-images-on-maps: true
+items:
+  images-on-maps: true
 ```
 
 #### Step 2: Verify Image Resolution & Color Space
@@ -217,11 +219,18 @@ Check all custom PNG images placed under `plugins/CraftingBlueprints/images/`:
 - **Color Format**: **sRGB / 32-bit RGBA** (with standard 8-bit alpha channel). Non-standard color profiles cause Java `ImageIO` to fail silently.
 
 #### Step 3: Synchronize Cluster Assets via Database Bus
-If running a multi-server cluster, pull missing binary assets from MySQL to Worker disks:
+In a multi-server MySQL/MariaDB cluster, verify that your primary node has `cluster.is-master: true`, all Worker nodes keep `cluster.is-master: false` (the fail-closed default for MySQL/MariaDB), and `cluster.file-sync.enabled: true` is enabled on all nodes.
 
-On the Worker node:
+Inspect drift, push from Master, or pull on Worker:
 ```bash
-/cb cluster files pull --force
+# Compare local disk against database manifest
+/cb cluster diff
+
+# On Master: push local blueprints/, images/, configs/, loot/, menus/ to MySQL
+/cb cluster push
+
+# On Worker: pull latest mirrored assets from MySQL
+/cb cluster pull
 ```
 
 #### Step 4: Refresh Map Renderers
@@ -230,3 +239,17 @@ Force the map graphics engine to re-render all active canvas buffers:
 /cb reload
 ```
 Players holding blueprint maps will see the graphics update instantly without re-logging.
+
+---
+
+## Diagnostic Runbook 6: Ignored Example Files, Default Loot, Ownership & Cluster Master Role
+
+### Common Configuration Gotchas
+
+| Symptom | Root Cause | Remediation |
+| :--- | :--- | :--- |
+| **Edits to `example_blueprints.yml` do not load** | Any file starting with `example_` in `blueprints/` is intentionally ignored at runtime so starter templates never pollute production catalogs. | Rename or copy the file to a non-`example_` filename (e.g. `blueprints/server_blueprints.yml`) and run `/cb reload`. |
+| **World chest loot never spawns blueprints** | The default `loot/loot.yml` ships with `loot.enabled: false`. | Set `loot.enabled: true` in `plugins/CraftingBlueprints/loot/loot.yml` and reload with `/cb reload loot`. Verify drop rates with `/cb loot test <table_key> 100`. |
+| **MySQL server rejects `/cb preset apply` or ignores local YAML edits** | On MySQL/MariaDB, `cluster.is-master` defaults to `false` (fail-closed Worker mode) to prevent split-brain writes. Standalone SQLite servers automatically run as Master regardless of this setting. | Set `cluster.is-master: true` on **one** designated Master node in your MySQL/MariaDB network, keep `false` on all Workers, and restart or reload. |
+| **Players can trade or redeem each other's physical scrolls** | `items.ownership.enabled` defaults to `false` so physical blueprints are freely tradeable out of the box. | Set `items.ownership.enabled: true` in `config.yml` for global player binding, or add `ownership: true` on individual blueprints/templates to override the global default. |
+| **Want to inspect web catalog exports or check for security advisories** | Outdated command syntax or disabled update alerts. | Use `/cb export web-export` (full admin catalog) or `/cb export web-export-public` (player-safe catalog). Check plugin updates and advisories with `/cb update` or `/cb update check` (`craftingblueprints.admin.update`), and configure join alerts under `updates.version-check.*` (`craftingblueprints.admin.notifications`). |

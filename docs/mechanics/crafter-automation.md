@@ -1,150 +1,149 @@
 # 1.21 Crafter Block Automation
 
-Minecraft 1.21 introduced the **Crafter** (`Material.CRAFTER`), a redstone-powered automated crafting table. When powered by a redstone pulse, the Crafter evaluates its internal 3×3 grid, crafts the corresponding recipe, and ejects the resulting item into a chest, hopper, or the surrounding world.
+Minecraft 1.21 introduced the **Crafter** (`Material.CRAFTER`), a redstone-powered automated crafting table. When triggered by a redstone pulse, the Crafter evaluates its 3×3 grid, crafts the matching recipe, and ejects the output without a player clicking an inventory slot.
 
-Because Crafters operate autonomously without a human player clicking an inventory slot, they present a fundamental challenge to progression systems: without dedicated interception, automated redstone factories can mass-produce late-game equipment (such as Netherite weapons, beacons, and custom gear) without any player ever unlocking the required blueprints.
-
----
-
-## The Redstone Automation Hazard
-
-In standard Minecraft servers, players interact with crafting tables through client clicks (`CraftItemEvent`). However, Crafter blocks are triggered exclusively by environmental redstone signals:
-
-```mermaid
-flowchart LR
-    Clock["<b>Redstone Trigger</b><br/>Clock, Pulse, or Lever"] --> Crafter["<b>Crafter Block (1.21)</b><br/><i>Autonomous Block Execution<br/>No Human Player Session!</i>"] --> Output["<b>Output Container</b><br/>Chest or Hopper"]
-```
-
-If an automated Crafter is permitted to craft restricted recipes without blueprint verification:
-
-1. **Progression Collapse**: A single player could unlock a blueprint, build a Crafter contraption, and supply an entire faction or server network with endgame gear.
-2. **Exploit Bypasses**: Players who have not earned or purchased blueprints could simply funnel raw materials into a Crafter to bypass the restriction engine entirely.
-3. **Finite Uses Invalidation**: Crafters have no concept of player durability limits, rendering use-limited blueprints (`uses: 5`) obsolete.
+Because Crafters execute autonomously without a player session, CraftingBlueprints intercepts redstone crafting pulses to protect restricted recipes, prevent blueprint duplication, and optionally inherit unlimited unlocks from land-claim owners.
 
 ---
 
 ## Interception Architecture
 
-CraftingBlueprints intercepts automated Crafters before any items are produced using the `CrafterRulePipeline`:
+When a Crafter receives a redstone pulse on Minecraft 1.21+, CraftingBlueprints evaluates the craft in order:
 
 ```mermaid
 flowchart TD
-    Pulse["<b>1. Redstone Pulse</b><br/>Triggers Crafter block cycle"]
-    Intercept["<b>2. Craft Interception</b><br/>Inspects recipe target item"]
-    Check{"Restricted Recipe?"}
+    Pulse["<b>1. Redstone Pulse</b><br/>Crafter attempts craft cycle"]
+    AntiDup{"Input or Output contains<br/>Blueprint or Preview?"}
+    AlwaysBlock["<b>ALWAYS DENY</b><br/>Unconditional anti-duplication guard"]
+    World{"World enabled by<br/>worlds: filter?"}
     Allow["<b>Allow Craft</b><br/>Vanilla craft &amp; dispense"]
-    Config{"crafter.block-restricted?"}
-    Block["<b>DENY CRAFT</b><br/>Cancel craft event &amp; retain items"]
-    Pass["<b>PASS CRAFT</b><br/>Autonomous craft allowed"]
+    Restricted{"Restricted Recipe?"}
+    Config{"stations.crafter.<br/>block-restricted?"}
+    Claim{"Default-Unlocked or<br/>Claim Owner Unlimited?"}
+    Block["<b>DENY CRAFT</b><br/>Cancel pulse &amp; play fail-effect"]
 
-    Pulse --> Intercept
-    Intercept --> Check
-    Check -->|No| Allow
-    Check -->|Yes| Config
-    Config -->|"true (Default)"| Block
-    Config -->|false| Pass
+    Pulse --> AntiDup
+    AntiDup -->|Yes| AlwaysBlock
+    AntiDup -->|No| World
+    World -->|No| Allow
+    World -->|Yes| Restricted
+    Restricted -->|No| Allow
+    Restricted -->|Yes| Config
+    Config -->|false| Allow
+    Config -->|"true (Default)"| Claim
+    Claim -->|Yes| Allow
+    Claim -->|No| Block
 ```
 
-### Version Abstraction Layer (VAL)
+### Multi-Version Compatibility
 
-The `CrafterCraftEvent` exists only in Paper/Bukkit API 1.21 and higher. Referencing this event directly on multi-version servers (such as 1.18.2 or 1.20.4) would trigger fatal `NoClassDefFoundError` crashes on server startup.
+The Crafter block and its server event exist only on **Minecraft 1.21+**. On Minecraft 1.18.2 – 1.20.4, CraftingBlueprints automatically disables Crafter hooks with zero startup errors or runtime overhead.
 
-CraftingBlueprints resolves this via a decoupled **Version Abstraction Layer (VAL)**:
+### World Filtering
 
-* **Paper 1.21+ (`supportsCrafterBlock = true`)**: The engine loads native Crafter event adapters (`CrafterAdapterImpl`) that hook directly into the server's redstone event dispatching pipeline.
-* **Paper 1.18.2 – 1.20.4 (`supportsCrafterBlock = false`)**: The engine automatically binds a lightweight `NoOpCrafterAdapter`. The plugin boots cleanly across all legacy versions with zero memory footprint and zero missing class warnings.
-
-### Performance on Redstone Clocks
-
-Redstone contraptions often trigger Crafters multiple times per second (e.g. 1-tick or 4-tick redstone clocks). To ensure zero server tick lag:
-
-* **Fast Recipe Matching**: Unrestricted items (such as iron blocks, paper, gold nuggets, or bread) are validated via high-speed hash lookups and permitted instantly.
-* **Cached Reflection Handles**: On multi-version fallbacks, all internal method handles (`getResult`, `getRecipe`, `getBlock`, `setCancelled`) are cached once at startup, eliminating per-tick reflection overhead.
+Recipe gating on Crafters respects the `worlds:` filter (`mode: BLACKLIST | WHITELIST` and `list:`) in `config.yml`. In worlds excluded from enforcement, restricted recipes craft normally—except for the unconditional anti-duplication guard below.
 
 ---
 
-## Anti-Exploit Enforcement Policy
+## Anti-Exploit & Claim Inheritance Policies
 
-Because an inanimate Crafter block cannot authenticate as a player or hold blueprint permissions, CraftingBlueprints applies a strict anti-exploit policy:
+### 1. Unconditional Anti-Duplication Guard
 
-### Default Operating Modes
+A Crafter is **always blocked** if its result or **any input slot** contains a physical blueprint item or a protected locked preview item.
 
-1. **Restricted Recipes (Blocked)**:  
-   If an item matches `restrictions.restricted-items` (e.g. `craft:netherite_chestplate`, `craft:diamond_sword`, `craft:beacon`), the craft is **strictly cancelled**. The Crafter refuses to cycle, leaving all ingredients safely inside the block's inventory.
+* This safeguard runs unconditionally—**even when `stations.crafter.block-restricted: false`** or when the Crafter is placed in a world disabled by `worlds:`.
 
-2. **Unrestricted Recipes (Allowed)**:  
-   Basic materials, utility blocks, and intermediate components that do not match `restricted-items` (e.g., crafting copper ingots into copper blocks, wheat into bread, or iron ingots into iron bars) craft at full vanilla speeds.
+### 2. Default Recipe Gating
 
-3. **Universal Unlocks (Allowed)**:  
-   If a recipe is configured in `default-unlocked-blueprints` (recipes unlocked for all players by default), Crafters are permitted to assemble it automatically.
+* **Unrestricted Recipes (Allowed)**: Recipes not matching `restrictions.restricted-items` (or listed in `restrictions.exempt-items`) craft at full vanilla speed.
+* **Default-Unlocked Recipes (Allowed)**: Recipes granted to all players via default unlocks can be crafted automatically.
+* **Restricted Recipes (Blocked by Default)**: When `stations.crafter.block-restricted: true`, restricted recipes (such as `craft:netherite_chestplate` or `craft:beacon`) are cancelled unless authorized by Claim Owner Inheritance. All ingredients remain safely inside the Crafter.
 
-4. **WorldGuard Claim Inheritance (Allowed for Claim Owners)**:  
-   When `integrations.claims.claim-station-automation: true` is enabled, Crafter blocks residing within a registered claim/region (WorldGuard, GriefPrevention, Lands, SuperiorSkyblock2, BentoBox) can automatically assemble restricted recipes if **any claim owner** has unlocked the required blueprint permanently or via an active timed grant.  
-   * **Limited-Use Protection**: If the blueprint has finite charges (`uses > 0`), automation is **strictly forbidden**. The Crafter emits smoke particles and clicks, ensuring that rare blueprints are never drained by redstone clocks while players are offline.
+### 3. Claim Owner Inheritance
 
-### Audio & Visual Feedback (`fail-effect`)
+When `integrations.claims.claim-station-automation: true`, Crafter blocks located inside a supported claim or island (**WorldGuard, GriefPrevention, Lands, SuperiorSkyblock2, BentoBox**) can automatically craft restricted recipes if **any covering claim owner** holds an **unlimited** blueprint for that recipe:
 
-When a Crafter attempts to assemble a restricted recipe, it provides immediate physical feedback in the game world:
+* **Allowed Sources**:
+  * **Permanent** personal blueprint.
+  * Active **timed** personal blueprint.
+  * **Permission-group** blueprint (`craftingblueprints.group.<id>`).
+* **Strictly Prohibited**:
+  * **Finite-use blueprints (`uses > 0`) never authorize Crafters.** Even if a claim owner holds a use-limited scroll, automated redstone pulses cannot drain finite charges while players are away.
 
-* **Sound Feedback**: A mechanical dispenser click sound (`Sound.BLOCK_DISPENSER_FAIL` at volume 1.0, pitch 1.2) alerts nearby players that the craft was rejected.
-* **Visual Particles**: Dark smoke particles (`Particle.SMOKE`) emit from the center of the Crafter block $(x+0.5, y+0.5, z+0.5)$, visually indicating that the machine is blocked by a progression rule.
-* **Ingredient Safety**: Ingredients are never voided, dropped, or duplicated. The matrix remains in its exact state.
+### 4. Audio & Visual Feedback (`fail-effect`)
+
+When a Crafter attempt is blocked and `stations.crafter.fail-effect: true`:
+
+* Plays a dispenser fail sound (`Sound.BLOCK_DISPENSER_FAIL`) at the Crafter location.
+* Spawns smoke particles (`Particle.SMOKE`) at the center of the Crafter block.
+* Leaves all ingredients intact inside the Crafter inventory.
 
 ---
 
 ## Configuration Schema (`config.yml`)
 
-Crafter behavior is configured under the `crafter:` section in `config.yml`:
+Crafter settings live under `stations.crafter:` in `config.yml`:
 
 ```yaml
 # ==============================================================================
 # CraftingBlueprints - Automated Crafter Interception (Minecraft 1.21+)
 # ==============================================================================
 
-crafter:
-  # If true, redstone Crafters are blocked from crafting restricted recipes.
-  # If false, Crafters can autonomously craft all recipes without player blueprints.
-  # (Default: true - Recommended for progression economies)
-  block-restricted: true
+stations:
+  crafter:
+    # If true, Crafter blocks cannot craft restricted recipes unless authorized
+    # via default unlocks or Claim Owner Inheritance (unlimited blueprints only).
+    # (Default: true)
+    block-restricted: true
 
-  # If true, plays a dispenser click sound and emits smoke particles
-  # at the Crafter block when a craft attempt is blocked.
-  # (Default: true)
-  fail-effect: true
+    # If true, plays a dispenser fail click and emits smoke particles at the
+    # Crafter block when a craft attempt is blocked.
+    # (Default: true)
+    fail-effect: true
+
+integrations:
+  claims:
+    enabled: true
+    # Allow Crafters (and hopper-fed furnaces/brewing stands) inside claims/islands
+    # to inherit unlimited personal or permission-group unlocks from claim owners.
+    claim-station-automation: true
+    max-owners-per-claim: 10
+    providers:
+      worldguard: true
+      griefprevention: true
+      lands: true
+      superiorskyblock2: true
+      bentobox: true
 ```
-
-!!! tip "Choosing the Right Policy"
-    * Keep `block-restricted: true` on RPG, SMP, and Economy networks where high-tier weapons, armors, and tools should require personal player effort and progression.  
-    * Set `block-restricted: false` only on pure technical anarchy or creative automation servers where fully automated factory production of all items is explicitly intended.
 
 ---
 
 ## Diagnostics & Edge Cases
 
-### 1. In-Game Restriction Inspection (`/cb cani`)
+### Diagnostic Commands & Reports
 
-To verify whether a recipe will be blocked from automated Crafter production:
+* **`/cb cani craft:<item>`**: Verify whether a recipe is restricted and therefore gated in Crafters:
+  ```text
+  /cb cani craft:diamond_pickaxe
+  ```
+* **`/cb status`**: Confirm `stations.crafter` status, active claim providers, and loaded world filters.
+* **`/cb validate`**: Validate YAML configuration and blueprint definitions before reloading.
+* **`exports/`**: Inspect `plugins/CraftingBlueprints/exports/system_summary.txt` and `groups_recipes.txt` to confirm which recipes are covered by permission groups or restrictions.
 
-```text
-/cb cani craft:<item>
-```
-
-* **If Restricted**: The command outputs `Status: Restricted`. The recipe will be blocked from automated Crafters when `block-restricted: true`.
-* **If Unrestricted**: The command outputs `Status: Unrestricted`. The recipe will craft automatically inside Crafters without obstruction.
-
-### 2. Common Edge Cases & Troubleshooting
+### Common Edge Cases & Troubleshooting
 
 | Symptom | Cause | Solution |
 | :--- | :--- | :--- |
-| **Crafter clicks and smokes continuously** | A redstone clock is pulsing a Crafter loaded with ingredients for a restricted recipe. | The recipe requires a player blueprint. Remove the ingredients or adjust `restrictions.restricted-items`. |
-| **Crafter crafts restricted items** | `crafter.block-restricted` is set to `false`. | Open `config.yml`, set `crafter.block-restricted: true`, and run `/cb reload`. |
-| **Crafter not working on 1.20 or older** | The Crafter block only exists in Minecraft 1.21+. | On Minecraft 1.18.2–1.20.4, the Version Abstraction Layer safely operates in `NoOp` mode. Crafter features require Paper 1.21+. |
-| **High Redstone Clock Noise** | A fast 1-tick redstone clock is triggering loud fail clicks repeatedly. | Set `crafter.fail-effect: false` in `config.yml` to mute the sound and particle feedback on high-frequency machines. |
+| **Crafter clicks and smokes on every pulse** | A redstone clock is pulsing a Crafter loaded with ingredients for a restricted recipe without claim authorization. | Unlock an unlimited personal or group blueprint for a claim owner (with `claim-station-automation: true`), or craft manually. |
+| **Crafter still blocked even though claim owner has a blueprint** | The claim owner only holds a **finite-use** (`uses > 0`) blueprint, or `integrations.claims.claim-station-automation` is `false`. | Finite-use blueprints never automate. Grant an unlimited blueprint or verify claim integration settings in `config.yml`. |
+| **Crafter crafts restricted items freely** | `stations.crafter.block-restricted` is `false`, or the world is excluded by `worlds:`. | Set `stations.crafter.block-restricted: true`, verify `worlds:`, and run `/cb reload config`. |
+| **Crafter refuses to craft even with `block-restricted: false`** | An input slot or the result contains a physical blueprint or protected preview item. | Expected behavior from the unconditional anti-duplication guard. |
+| **Repeated fail sounds on fast redstone clocks** | `stations.crafter.fail-effect` is enabled on a high-frequency clock. | Set `stations.crafter.fail-effect: false` in `config.yml` and run `/cb reload config`. |
 
 ---
 
 ## Next Steps
 
-* [Smelting Stations & Hopper Tracking](smelting-and-furnaces.md) — How furnaces and hoppers prevent automated smelting exploits.
-* [Workstations Interception Matrix](workstations-matrix.md) — Comprehensive overview across all 7 workstation domains.
-* [Recipe Restriction Engine](../progression/recipe-restrictions.md) — Syntax rules for selective vs universal recipe gating.
+* [Smelting Stations & Hopper Tracking](smelting-and-furnaces.md) — How furnaces, hoppers, and claims control automated smelting.
+* [Workstations Interception Matrix](workstations-matrix.md) — Full overview of all intercepted workstations and bypass permissions.
+* [Claim Stations & Team Sharing](../operations/integrations-claims-parties.md) — Detailed setup for claim automation and party sharing.
