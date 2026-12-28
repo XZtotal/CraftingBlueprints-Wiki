@@ -883,7 +883,6 @@
       catSearch.addEventListener('input', () => {
         const pos = catSearch.selectionStart;
         CB.state.catalog.search = catSearch.value;
-        CB.state.catalog.page = 1;
         CB.render();
         const next = document.getElementById('cat-search-input');
         if (next) { next.focus(); next.setSelectionRange(pos, pos); }
@@ -891,64 +890,56 @@
     }
     const minP = document.getElementById('cat-min-price');
     const maxP = document.getElementById('cat-max-price');
-    if (minP) minP.addEventListener('change', () => { CB.state.catalog.minPrice = minP.value; CB.state.catalog.page = 1; CB.render(); });
-    if (maxP) maxP.addEventListener('change', () => { CB.state.catalog.maxPrice = maxP.value; CB.state.catalog.page = 1; CB.render(); });
+    if (minP) minP.addEventListener('change', () => { CB.state.catalog.minPrice = minP.value; CB.render(); });
+    if (maxP) maxP.addEventListener('change', () => { CB.state.catalog.maxPrice = maxP.value; CB.render(); });
 
     root.querySelectorAll('[data-cat-toggle-rail]').forEach((b) => b.addEventListener('click', () => { CB.state.catalog.railOpen = !CB.state.catalog.railOpen; CB.render(); }));
-    root.querySelectorAll('[data-cat-kind]').forEach((b) => b.addEventListener('click', () => { CB.state.catalog.kind = b.getAttribute('data-cat-kind'); CB.state.catalog.page = 1; CB.render(); }));
-    root.querySelectorAll('[data-cat-mode]').forEach((b) => b.addEventListener('click', () => { CB.state.catalog.displayMode = b.getAttribute('data-cat-mode'); CB.state.catalog.page = 1; CB.render(); }));
-    root.querySelectorAll('[data-cat-sort]').forEach((b) => b.addEventListener('click', () => { CB.state.catalog.sortBy = b.getAttribute('data-cat-sort'); CB.state.catalog.page = 1; CB.render(); }));
+    root.querySelectorAll('[data-cat-kind]').forEach((b) => b.addEventListener('click', () => { CB.state.catalog.kind = b.getAttribute('data-cat-kind'); CB.render(); }));
+    root.querySelectorAll('[data-cat-mode]').forEach((b) => b.addEventListener('click', () => { CB.state.catalog.displayMode = b.getAttribute('data-cat-mode'); CB.render(); }));
+    root.querySelectorAll('[data-cat-sort]').forEach((b) => b.addEventListener('click', () => { CB.state.catalog.sortBy = b.getAttribute('data-cat-sort'); CB.render(); }));
     root.querySelectorAll('[data-cat-rarity]').forEach((b) => b.addEventListener('click', () => {
       const r = b.getAttribute('data-cat-rarity');
       const s = CB.state.catalog.rarities;
       if (s.has(r)) s.delete(r); else s.add(r);
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-mod]').forEach((b) => b.addEventListener('click', () => {
       const m = b.getAttribute('data-cat-mod');
       const s = CB.state.catalog.modalities;
       if (s.has(m)) s.delete(m); else s.add(m);
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-domain]').forEach((b) => b.addEventListener('click', () => {
       const d = b.getAttribute('data-cat-domain');
       const s = CB.state.catalog.domains;
       if (s.has(d)) s.delete(d); else s.add(d);
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-bool]').forEach((b) => b.addEventListener('click', () => {
       const k = b.getAttribute('data-cat-bool');
       CB.state.catalog[k] = !CB.state.catalog[k];
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-group]').forEach((b) => b.addEventListener('click', () => {
       const g = b.getAttribute('data-cat-group');
       CB.state.catalog.group = CB.state.catalog.group === g ? 'ALL' : g;
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-currency]').forEach((b) => b.addEventListener('click', () => {
       const c = b.getAttribute('data-cat-currency');
       CB.state.catalog.currency = CB.state.catalog.currency === c ? 'ALL' : c;
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-price-preset]').forEach((b) => b.addEventListener('click', () => {
       const [lo, hi] = b.getAttribute('data-cat-price-preset').split(':');
       CB.state.catalog.minPrice = lo;
       CB.state.catalog.maxPrice = hi;
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-clear-group]').forEach((b) => b.addEventListener('click', () => {
       const g = b.getAttribute('data-cat-clear-group');
       if (g === 'price') { CB.state.catalog.minPrice = ''; CB.state.catalog.maxPrice = ''; }
       else CB.state.catalog[g].clear();
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-rm]').forEach((b) => b.addEventListener('click', () => {
@@ -961,11 +952,9 @@
       else if (key.startsWith('mod:')) CB.state.catalog.modalities.delete(key.slice(4));
       else if (key.startsWith('domain:')) CB.state.catalog.domains.delete(key.slice(7));
       else CB.state.catalog[key] = false;
-      CB.state.catalog.page = 1;
       CB.render();
     }));
     root.querySelectorAll('[data-cat-reset]').forEach((b) => b.addEventListener('click', () => { CB.resetCatalogFilters(); CB.render(); }));
-    root.querySelectorAll('[data-cat-page]').forEach((b) => b.addEventListener('click', () => { CB.state.catalog.page = Number(b.getAttribute('data-cat-page')); CB.render(); window.scrollTo(0, 0); }));
     const csvBtn = document.getElementById('cat-csv-btn');
     if (csvBtn) csvBtn.onclick = () => CB.exportCsv(CB.getFilteredCatalog());
 

@@ -65109,7 +65109,7 @@
       "packages": 34,
       "lootPools": 16
     },
-    "siteTitle": "Survival Master \u2014 Admin Blueprint Catalog",
+    "siteTitle": "CraftingBlueprints Catalog Example",
     "renderMapImages": true,
     "currencySymbol": "$",
     "economy": {
@@ -65176,7 +65176,7 @@
     "priceInversions": [],
     "totalFindings": 0
   },
-  "generatedAt": "2026-12-28T01:58:21.149578Z",
+  "generatedAt": "2026-12-28T02:43:58.827516600Z",
   "domainFamilies": [
     {
       "mysteriesCount": 2,

@@ -226,11 +226,6 @@
     const showGroups = CB.isSectionEnabled('groups');
     const showCsv = CB.isSectionEnabled('csvExport');
     const filtered = CB.getFilteredCatalog();
-    const pageSize = f.displayMode === 'showcase' ? 32 : f.displayMode === 'table' ? 60 : 48;
-    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-    if (f.page > totalPages) f.page = totalPages;
-    const start = (f.page - 1) * pageSize;
-    const paged = filtered.slice(start, start + pageSize);
 
     const modalities = [
       ['PERMANENT', 'PERM'],
@@ -506,7 +501,7 @@
                 </tr>
               </thead>
               <tbody>
-                ${paged.map((bp) => `
+                ${filtered.map((bp) => `
                   <tr class="clickable" data-inspect="${CB.esc(bp.id)}">
                     <td style="padding:6px 10px;">${CB.mapThumbHtml(bp.mapImage, bp.displayNamePlain, 48, { rarityColor: bp.rarityColor })}</td>
                     <td>
@@ -539,7 +534,7 @@
     } else if (f.displayMode === 'compact') {
       bodyHtml = `
         <div class="bp-grid-compact">
-          ${paged.map((bp) => `
+          ${filtered.map((bp) => `
             <article class="bp-card-h" data-inspect="${CB.esc(bp.id)}">
               ${CB.mapThumbHtml(bp.mapImage, bp.displayNamePlain, 64, { glow: bp.mapMeta.glowing, rarityColor: bp.rarityColor })}
               <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;">
@@ -566,7 +561,7 @@
       const imgSize = isLarge ? 192 : 128;
       bodyHtml = `
         <div class="${isLarge ? 'bp-grid-showcase' : 'bp-grid-gallery'}">
-          ${paged.map((bp) => `
+          ${filtered.map((bp) => `
             <article class="bp-card-v" data-inspect="${CB.esc(bp.id)}">
               <div class="bp-card-accent" style="background:${CB.safeColor(bp.rarityColor)};"></div>
               <div class="bp-card-stage">
@@ -649,14 +644,6 @@
 
           ${bodyHtml}
           ${serverMatchesHtml}
-
-          ${totalPages > 1 ? `
-            <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;">
-              <button class="btn" ${f.page <= 1 ? 'disabled' : ''} data-cat-page="${f.page - 1}">← ${CB.esc(CB.t('common.prev'))}</button>
-              <span class="mono" style="font-size:11.5px;color:var(--ink-3);">${CB.esc(CB.t('common.page'))} ${f.page} / ${totalPages}</span>
-              <button class="btn" ${f.page >= totalPages ? 'disabled' : ''} data-cat-page="${f.page + 1}">${CB.esc(CB.t('common.next'))} →</button>
-            </div>
-          ` : ''}
         </div>
       </div>
     `;

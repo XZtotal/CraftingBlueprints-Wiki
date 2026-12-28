@@ -528,8 +528,7 @@
       maxPrice: '',
       sortBy: 'rarityDesc',
       displayMode: 'gallery', // gallery (128) | showcase (192) | compact (64) | table
-      railOpen: true,
-      page: 1
+      railOpen: true
     },
     families: {
       mode: 'target',
@@ -993,7 +992,7 @@
     const borderCol = o.glow && o.rarityColor ? `border-color:${safeCol}88;` : '';
     const grid = o.grid ? '<div class="pixel-grid"></div>' : '';
     const inner = src
-      ? `<img src="./${CB.esc(src)}" alt="${CB.esc(alt)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div class="map-fallback" style="display:none;color:${safeCol}">BP</div>`
+      ? `<img src="./${CB.esc(src)}" alt="${CB.esc(alt)}" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div class="map-fallback" style="display:none;color:${safeCol}">BP</div>`
       : `<div class="map-fallback" style="color:${safeCol}">BP</div>`;
     return `<div class="map-box${glow}" style="width:${Number(size) || 40}px;height:${Number(size) || 40}px;${borderCol}">${inner}${grid}</div>`;
   };
@@ -1169,6 +1168,5 @@
     f.group = 'ALL';
     f.minPrice = '';
     f.maxPrice = '';
-    f.page = 1;
   };
 })();
