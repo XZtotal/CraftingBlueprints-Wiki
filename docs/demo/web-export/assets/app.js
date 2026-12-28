@@ -154,7 +154,7 @@
           ${version ? `<span class="mono site-footer-ver">${CB.esc(version)}</span>` : ''}
         </div>
         <div class="site-footer-right">
-          <a class="site-footer-link" href="https://xztotal.github.io/CraftingBlueprints-Wiki/" target="_blank" rel="noopener noreferrer">
+          <a class="site-footer-link" href="https://cb.xztotal.com/" target="_blank" rel="noopener noreferrer">
             <span>${CB.esc(CB.t('footer.wiki'))}</span>
             <span class="site-footer-ext" aria-hidden="true">↗</span>
           </a>
