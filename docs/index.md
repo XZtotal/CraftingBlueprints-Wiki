@@ -34,12 +34,12 @@ The **Extended Edition** is a supporter upgrade that unlocks cosmetic and UI cus
 | **Multi-Currency Economy (Vault, PlayerPoints, CoinsEngine), Purchase Limits, Rarities & PlaceholderAPI** | :white_check_mark: Included | :white_check_mark: Included |
 | **Claim Stations & Team Sharing** (WorldGuard, GriefPrevention, Lands, Skyblock, Parties, BetterTeams) | :white_check_mark: Included | :white_check_mark: Included |
 | **All Built-In In-Game Menus & Blueprint Shop** (`/cb menu`, `/cb shop`, Recipe Viewer, Info, Admin Catalog) | :white_check_mark: Included | :white_check_mark: Included |
-| **In-Game Map Rendering & All 26 Built-In Themes** (`FILLED_MAP` via `map: theme`) | :white_check_mark: Included | :white_check_mark: Included |
+| **In-Game Map Rendering & All 25 Built-In Themes** (`FILLED_MAP` via `map: { theme: <name> }`) | :white_check_mark: Included | :white_check_mark: Included |
 | **Custom Menu Configuration (`menus/*.yml`)** (Custom layouts, menu overrides, custom hubs, custom `shop_categories.yml`, resource-pack UI models, states & actions) | :x: *(Built-in defaults only)* | :white_check_mark: Supporter Feature |
 | **Layer-by-Layer Map Customization (Canonical v2)** (Custom 128×128 PNGs, `raw_image`, custom frames/badges/stamps, level badges, free `texts:`, contours & gradients) | :x: *(Built-in themes only)* | :white_check_mark: Supporter Feature |
 
 !!! tip "Maps & Built-In Menus Are Included in the Base Version"
-    You do **not** need Extended to use map blueprints or in-game menus. Enable `items.images-on-maps: true` in `config.yml` to use all 26 built-in themes (`map: steel`, `map: royal`, etc.), and use `/cb menu`, `/cb shop`, the 3×3 Recipe Viewer, and `/cb info` out of the box. Extended unlocks deep YAML customization for both maps and menus.
+    You do **not** need Extended to use map blueprints or in-game menus. Enable `items.images-on-maps: true` in `config.yml` to use all 25 built-in themes (`map: { theme: steel }`, `map: { theme: royal }`, etc.), and use `/cb menu`, `/cb shop`, the 3×3 Recipe Viewer, and `/cb info` out of the box. Extended unlocks deep YAML customization for both maps and menus.
 
 ---
 
@@ -69,7 +69,7 @@ Players immediately understand their progression boundaries:
 * **Recipe Book Synchronization**: Automatically removes restricted recipes from the vanilla Minecraft Recipe Book until unlocked, preventing player confusion.
 
 ### 5. 1-Click Presets (`/cb preset`) & Static Web Catalog (`/cb export web-export`)
-Deploy pre-configured progression packs—including **Survival Master** (`450+` blueprints with modular loot tables), **Hardcore SMP**, **RPG Tiers**, **Skyblock Co-op**, or **OP Prison**—in one command without modifying `config.yml`. Generate an offline admin catalog (`/cb export web-export`) or a sanitized public player site (`/cb export web-export-public`) at any time.
+Deploy pre-configured progression packs—including **Survival Master** (`450` blueprints with modular loot tables), **Hardcore SMP**, **RPG Tiers**, **Skyblock Co-op**, or **OP Prison**—in one command without modifying `config.yml`. Generate an offline admin catalog (`/cb export web-export`) or a sanitized public player site (`/cb export web-export-public`) at any time—or explore the [Live Admin Web Catalog Demo (`survival_master`) :material-open-in-new:](demo/web-export/index.html){ target="_blank" rel="noopener" }.
 
 ---
 

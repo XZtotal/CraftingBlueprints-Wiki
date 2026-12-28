@@ -7,6 +7,11 @@ Generate self-contained static web catalogs of your server's blueprints—includ
 
 No backend server, database connection, Node.js runtime, or external CDN is required. Open `exports/web-export/index.html` directly from your computer (`file://`) for private administration, or upload `exports/web-export-public/` to GitHub Pages, Cloudflare Pages, Netlify, or Nginx as a public catalog for your players.
 
+!!! example "Live Interactive Admin Demo (`survival_master` Preset)"
+    Explore a real full **Admin (`web-export`)** build generated from the built-in `survival_master` preset—complete with all **450 blueprints**, 128×128 map renders, the 2D Price Positioning Map, Economy Analytics, World Loot Explorer, Permission Groups, YAML Validation, and the Economy & Integrity Audit:
+
+    [Open Live Admin Web Catalog Demo :material-open-in-new:](../demo/web-export/index.html){ .md-button .md-button--primary target="_blank" rel="noopener" }
+
 ---
 
 ## Generating the Web Catalog
