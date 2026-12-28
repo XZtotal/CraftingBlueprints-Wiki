@@ -1,0 +1,353 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cb.xztotal.com/schemas/menu.schema.json",
+  "title": "CraftingBlueprints Declarative Menu Configuration",
+  "description": "Schema for declarative YAML GUI menus in plugins/CraftingBlueprints/menus/.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema reference for IDE autocomplete and validation."
+    },
+    "default": {
+      "description": "Folder-scoped default properties cascading recursively to all menus in this directory and its subdirectories.",
+      "$ref": "#/definitions/menuTemplate"
+    },
+    "file_default": {
+      "description": "File-scoped default properties applying only to menus declared in this YAML file.",
+      "$ref": "#/definitions/menuTemplate"
+    },
+    "templates": {
+      "description": "Reusable named menu mixins using downward lexical scoping.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/menuTemplate"
+      }
+    },
+    "menus": {
+      "description": "Declarative menu definitions keyed by lowercase menu ID.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/menuDefinition"
+      }
+    },
+    "shop_categories": {
+      "description": "Flat 1-level declarative shop category definitions keyed by lowercase slug (no '/').",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/shopCategorySpec"
+      }
+    }
+  },
+  "definitions": {
+    "soundSpec": {
+      "oneOf": [
+        {
+          "type": "boolean",
+          "enum": [false],
+          "description": "Disable this sound effect."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sound"],
+          "properties": {
+            "sound": {
+              "type": "string",
+              "description": "Bukkit Sound enum name (e.g. UI_BUTTON_CLICK, ITEM_BOOK_PAGE_TURN)."
+            },
+            "volume": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0.7
+            },
+            "pitch": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "default": 1.0
+            }
+          }
+        }
+      ]
+    },
+    "soundsConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replace": { "type": "boolean", "description": "Set true to discard inherited sounds from templates/defaults before applying these keys." },
+        "open": { "$ref": "#/definitions/soundSpec" },
+        "click": { "$ref": "#/definitions/soundSpec" },
+        "page_turn": { "$ref": "#/definitions/soundSpec" },
+        "error": { "$ref": "#/definitions/soundSpec" },
+        "success": { "$ref": "#/definitions/soundSpec" },
+        "back": { "$ref": "#/definitions/soundSpec" }
+      }
+    },
+    "progressBarConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replace": { "type": "boolean", "description": "Set true to discard inherited progress bar settings before applying these keys." },
+        "length": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 },
+        "filled_char": { "type": "string", "default": "█" },
+        "empty_char": { "type": "string", "default": "█" },
+        "filled_color": { "type": "string", "default": "<green>" },
+        "empty_color": { "type": "string", "default": "<dark_gray>" }
+      }
+    },
+    "actionList": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "actionsMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replace": { "type": "boolean", "description": "Set true to discard inherited actions before applying these click handlers." },
+        "left": { "$ref": "#/definitions/actionList" },
+        "right": { "$ref": "#/definitions/actionList" },
+        "shift_left": { "$ref": "#/definitions/actionList" },
+        "shift_right": { "$ref": "#/definitions/actionList" },
+        "middle": { "$ref": "#/definitions/actionList" },
+        "any": { "$ref": "#/definitions/actionList" }
+      }
+    },
+    "itemSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "material": {
+          "type": "string",
+          "description": "Bukkit Material name or dynamic token ({target_material}, {blueprint_item}, {station_icon}, {recipe_result})."
+        },
+        "fallback_material": {
+          "type": "string",
+          "default": "PAPER",
+          "description": "Fallback Bukkit Material when 'material' does not exist on older Minecraft versions."
+        },
+        "external_item": {
+          "type": "string",
+          "description": "External plugin item reference (e.g. ia:ns:id, nexo:id, oraxen:id, mmoitems:type:id)."
+        },
+        "custom_model_data": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "item_model": {
+          "type": "string",
+          "description": "Minecraft 1.21.4+ / 26.x NamespacedKey for minecraft:item_model."
+        },
+        "skull_texture": {
+          "type": "string",
+          "description": "Base64 texture or Mojang texture URL when material is PLAYER_HEAD."
+        },
+        "skull_owner": {
+          "type": "string",
+          "description": "Player name, UUID, or token ({player}, {target_player}, {owner}) for PLAYER_HEAD."
+        },
+        "glowing": { "type": "boolean" },
+        "hide_tooltip": {
+          "type": "boolean",
+          "default": false,
+          "description": "Hides item tooltip completely on Minecraft 1.20.5+ (ideal for resource-pack filler panes)."
+        },
+        "item_flags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "amount": {
+          "oneOf": [
+            { "type": "integer", "minimum": 1, "maximum": 64 },
+            { "type": "string" }
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex RGB color (#RRGGBB) for leather armor or potions."
+        },
+        "name": {
+          "type": "string",
+          "description": "MiniMessage display name or 'lang:<translation_key>' for per-player locale rendering."
+        },
+        "lore": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "MiniMessage lore lines, 'lang:<key>' entries, or conditional lines prefixed with '{?flag}' / '{?!flag}'."
+        },
+        "inherit_item": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1,
+          "description": "Single-character symbol in the same menu whose properties this item inherits."
+        },
+        "widget": {
+          "type": "string",
+          "enum": [
+            "CATEGORY_FILTER",
+            "STATION_FILTER",
+            "STATE_FILTER",
+            "SOURCE_FILTER",
+            "RARITY_FILTER",
+            "SORT_ORDER",
+            "PROGRESS_AND_MISSING_TOGGLE",
+            "SEARCH_BUTTON",
+            "PAGE_INDICATOR",
+            "BACK_OR_CLOSE",
+            "BLUEPRINT_PREVIEW",
+            "OWNER_BADGE",
+            "PERMANENT_STATUS",
+            "USES_STATUS",
+            "TIME_STATUS",
+            "MAX_LEVEL_CAP",
+            "STATION_SCOPE",
+            "RARITY_BADGE",
+            "DISCOVERY_COMPASS",
+            "REQUIREMENTS_CHECKLIST",
+            "RECIPE_BUTTON",
+            "RECIPE_GRID",
+            "RECIPE_RESULT",
+            "RECIPE_STATION",
+            "DUPLICATE_POLICY_BADGE",
+            "BUY_BUTTON",
+            "CONFIRM_BUTTON",
+            "CONFIRM_UNLOCK_BUTTON",
+            "CONFIRM_ITEM_BUTTON",
+            "CANCEL_BUTTON",
+            "BALANCE_DISPLAY",
+            "SHOP_FILTER"
+          ]
+        },
+        "states": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/itemSpec" },
+          "description": "Ordered conditional state entries evaluated top-to-bottom."
+        },
+        "when": {
+          "type": "string",
+          "description": "Condition predicate string for a conditional state entry (combine with && / ||)."
+        },
+        "fallback": {
+          "type": "boolean",
+          "description": "Marks a state entry as the unconditional fallback."
+        },
+        "actions": { "$ref": "#/definitions/actionsMap" },
+        "slot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 53
+        },
+        "replace": {
+          "type": "boolean",
+          "description": "When true inside an override, replaces the inherited map instead of deep-merging."
+        }
+      }
+    },
+    "contentConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replace": { "type": "boolean", "description": "Set true to discard inherited content settings before applying these keys." },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1,
+          "default": "."
+        },
+        "empty_item": { "$ref": "#/definitions/itemSpec" },
+        "entries": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/itemSpec" }
+        }
+      }
+    },
+    "menuTemplate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inherit": { "type": "boolean" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "MAIN_HUB",
+            "PLAYER_BLUEPRINTS",
+            "SHOP_HOME",
+            "SHOP_CATEGORY",
+            "SINGLE_INFO",
+            "RECIPE_VIEWER",
+            "RECIPE_SOURCES",
+            "PACKAGE_INFO",
+            "MYSTERY_INFO",
+            "CONFIRM_ACTION",
+            "CUSTOM"
+          ]
+        },
+        "priority": { "type": "integer" },
+        "templates": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "title": { "type": "string" },
+        "inventory_type": {
+          "type": "string",
+          "enum": ["CHEST", "HOPPER", "DROPPER"],
+          "default": "CHEST"
+        },
+        "rows": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "permission": { "type": "string" },
+        "update_interval_ticks": { "type": "integer", "minimum": 0, "default": 0 },
+        "click_cooldown_ms": { "type": "integer", "minimum": 0 },
+        "sounds": { "$ref": "#/definitions/soundsConfig" },
+        "progress_bar": { "$ref": "#/definitions/progressBarConfig" },
+        "layout": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "extra_slots": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/itemSpec" }
+        },
+        "content": { "$ref": "#/definitions/contentConfig" },
+        "items": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/itemSpec" }
+        }
+      }
+    },
+    "menuDefinition": {
+      "$ref": "#/definitions/menuTemplate"
+    },
+    "shopCategorySpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Visual and routing configuration for a flat 1-level shop category.",
+      "properties": {
+        "priority": { "type": "integer" },
+        "name": { "type": "string" },
+        "material": { "type": "string" },
+        "fallback_material": { "type": "string", "default": "CHEST" },
+        "external_item": { "type": "string" },
+        "custom_model_data": { "type": "integer", "minimum": 1 },
+        "item_model": { "type": "string" },
+        "glowing": { "type": "boolean", "default": false },
+        "order": { "type": "integer", "default": 1000 },
+        "slot": { "type": ["integer", "null"], "minimum": 0, "maximum": 44 },
+        "permission": { "type": ["string", "null"] },
+        "hide_without_permission": { "type": "boolean", "default": false },
+        "show_when_empty": { "type": "boolean", "default": false },
+        "menu_id": { "type": ["string", "null"] },
+        "sort_default": {
+          "type": "string",
+          "enum": ["ORDER", "PRICE_ASC", "PRICE_DESC", "RARITY_DESC", "NAME_ASC"],
+          "default": "ORDER"
+        },
+        "lore": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}
